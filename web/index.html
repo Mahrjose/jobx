@@ -69,15 +69,16 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
 .facts,.must{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:14px;font-weight:500}
 .facts{grid-column:1/-1;margin-top:6px}
-.side~.facts{grid-column:1}
-.must{align-self:end;flex-direction:column;align-items:flex-end}
-.side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;grid-row:span 2}
-.pay{margin:0;text-align:right;line-height:1.35;font-size:15px;color:var(--soft);cursor:help}
+.pay~.acts{grid-column:1;grid-row:3}
+.pay~.more{grid-row:4}
+.must{align-self:start;justify-self:end;flex-direction:column;align-items:flex-end}
+.pay{grid-column:2;grid-row:3;align-self:end;margin:0;text-align:right;line-height:1.35;font-size:15px;color:var(--soft);cursor:help}
 .pay b{display:block;font-size:17px;color:var(--ink)}
 .tag{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:3px 10px 3px 8px;white-space:nowrap;background:light-dark(#e9ecf1,#2a2f39)}
 .tag svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tag[data-why]{cursor:help}
 .blue{background:light-dark(#dfe9ff,#1d3157);color:light-dark(#12439f,#b3ccff)}
+.violet{background:light-dark(#ece4ff,#33265a);color:light-dark(#55309f,#cfbcff)}
 .green{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
 .amber{background:light-dark(#ffedc2,#40320f);color:light-dark(#6f4600,#ffd47d)}
 .red{background:light-dark(#ffdedb,#4e1c1d);color:light-dark(#a80f17,#ffb1ac)}
@@ -125,7 +126,7 @@ footer p{margin:0 0 20px;max-width:70ch}
 .me a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);text-decoration:none}
 .me a:hover{color:var(--blue);text-decoration:underline}
 .me svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.side{display:contents}.pay{text-align:start}.must{order:-1;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
+@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.pay{grid-column:1;grid-row:auto;text-align:start;margin-top:6px}.pay~.acts,.pay~.more{grid-row:auto}.must{order:-1;justify-self:start;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
 button,.acts a,#list>li{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s}
 button:hover,.acts a:hover{border-color:var(--blue)}
 .acts .main:hover{background:light-dark(#0f49bb,#8fb5ff);border-color:transparent;box-shadow:0 3px 12px light-dark(#1c5bd966,#6d9eff55);transform:translateY(-1px)}
@@ -216,6 +217,7 @@ const SORT = {
 // Icon outlines on a 24 by 24 grid.
 const ICONS = {
   type: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
+  field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
   language: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5',
   hours: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3',
   pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10',
@@ -253,7 +255,6 @@ function payEstimate(job){
   box.dataset.why = e.why;
   return box;
 }
-const side = job => job.alerts.length || job.estimate ? make('div', {className:'side'}, warning(job), payEstimate(job)) : null;
 function noteForm(job){
   const input = make('input', {type:'text', id:'note-' + job.id, maxLength:300, value: notes[job.id] || ''});
   const form = make('form', {}, make('label', {htmlFor: input.id}, 'Your note', input), make('button', {type:'submit'}, 'Save Note'));
@@ -300,7 +301,7 @@ function foldable(li, acts, job, content){
 }
 function row(job){
   const state = stateOf(job);
-  const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), side(job), facts(job));
+  const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), warning(job), facts(job), payEstimate(job));
   const acts = make('div', {className:'acts'}, adLink(job, true));
   for (const [key, off, on] of [['saved','Save','Saved'],['applied','I Applied','Applied'],['hidden','Hide','Hidden']]){
     const b = button(state === key ? on : off, () => mark(job, state === key ? null : key));
@@ -377,7 +378,7 @@ function application(job){
   }[group];
   const li = make('li', {className: group === 'closed' ? 'closed' : ''}, head(job, job.gone && 'ad is offline'),
     make('ul', {className:'must'}, tag({icon: badge[0], text: badge[1], color: badge[2]})),
-    make('ul', {className:'facts'}, ...job.tags.filter(t => ['type','hours','pay'].includes(t.icon)).map(t => tag(t))),
+    make('ul', {className:'facts'}, ...job.tags.filter(t => ['type','field','hours','pay'].includes(t.icon)).map(t => tag(t))),
     make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' || group === 'closed' ? 'hours' : 'check'), next));
   const acts = make('div', {className:'acts'}, adLink(job));
   const followUp = () => moveTo(job, 'waiting', 'Followed up', {followed: [...(m.followed || []), new Date().toISOString()]});
