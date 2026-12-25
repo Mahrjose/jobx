@@ -38,6 +38,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 #filters .wide{grid-column:1/-1}
 #filters label{display:block;font-size:14px;color:var(--soft)}
 #filters select,#filters input[type=search]{width:100%;font-size:16px}
+#filters .ticks[hidden]{display:none!important}
 .ticks{display:flex;flex-wrap:wrap;gap:0 20px}
 .ticks label{display:flex!important;align-items:center;gap:8px;min-height:44px;color:var(--ink)!important;font-size:15px!important}
 .ticks input{width:20px;height:20px;accent-color:var(--blue)}
@@ -83,8 +84,9 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #list>li:hover{background:light-dark(#f7f9fd,#20242c)}
 #list>li:hover h2{color:var(--blue)}
 .more{cursor:auto}
-.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:4px;background:var(--blue);color:var(--onblue);font-weight:700;text-decoration:none}
+.acts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:4px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
+.acts .main,.acts .main:hover{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
 .more p{white-space:pre-line;max-width:70ch;margin:0 0 12px;overflow-wrap:anywhere}
@@ -93,18 +95,32 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .more form input{width:100%;font-size:16px;color:var(--ink)}
 #empty{background:var(--panel);padding:40px 16px;margin:0;text-align:center}
 #next{margin:16px auto 0;display:block}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:4px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)}
-#toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700}
+#toast{position:fixed;z-index:8;right:20px;top:20px;width:min(340px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;min-height:56px;font-weight:500;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
+#toast span{flex:1;overflow-wrap:anywhere}
+#toast svg{width:22px;height:22px;flex:none;fill:none;stroke:light-dark(#0f8a48,#6fdc9d);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#toast button{background:none;border:0;color:var(--blue);font-weight:700}
+#toast.leave{opacity:0;transform:translateX(40px);transition:opacity .2s,transform .2s}
+@keyframes arrive{from{opacity:0;transform:translateX(110%)}}
+#list>.group{display:flex;gap:10px;align-items:baseline;cursor:auto;background:var(--bg)!important;padding:20px 0 8px;font-weight:700;font-size:17px}
+.group small{font-weight:400;font-size:15px;color:var(--soft)}
+.next{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin:8px 0 0;font-weight:500}
+.next svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.closed h2,.closed .facts{opacity:.6}
+.log{list-style:none;margin:0 0 14px;padding:0;font-size:15px}
+.log li{display:flex;gap:12px;padding:3px 0}
+.log time{flex:none;width:64px;color:var(--soft)}
+.fields{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:14px}
+.fields label{flex:1 1 200px;max-width:280px;font-size:14px;color:var(--soft)}
+.fields input{width:100%;min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 12px;font-size:16px;color:var(--ink)}
+.more .acts{margin:0 0 16px;max-width:640px}
 footer{padding:28px 0 90px;color:var(--soft);font-size:14px;max-width:70ch}
-@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto;justify-content:center}}
+@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;flex-direction:row;align-items:flex-start}.acts{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.acts>:first-child:nth-last-child(odd){grid-column:1/-1}#toast{right:16px;top:12px}}
 button,.acts a,#list>li{transition:background-color .15s,border-color .15s,transform .15s}
 button:hover{border-color:var(--blue)}
 button:active,.acts a:active{transform:scale(.96)}
 #list.enter>li{animation:enter .28s ease-out both}
 .more{animation:enter .22s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}}
-#toast{animation:rise .25s ease-out}
-@keyframes rise{from{opacity:0;transform:translate(-50%,16px)}}
 </style>
 <ul id="list"></ul>
 <p id="empty" hidden></p>
@@ -112,7 +128,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <footer>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Check the ad before you apply. Your saved jobs and notes stay in this browser.</footer>
 </main>
 <div id="tip" role="tooltip"></div>
-<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+<div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
 <script>
 {
@@ -123,7 +139,7 @@ const FIELDS = ['q','where','german','pay','sort','noqual','nolic','nonight','no
 const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, C1:5, C2:6};
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
 let jobs = [], marks = {}, notes = {}, tab = 'new', shown = PAGE, open = new Set(), undo = null, timer;
-let feedReady = false;
+let feedReady = false, updated = null;
 
 function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
 function put(e, v){ if (e.type === 'checkbox') e.checked = v; else { const old = e.value; e.value = v; if (e.value !== v) e.value = old } }
@@ -182,6 +198,9 @@ const ICONS = {
   home: 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6',
   night: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',
   weekend: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  check: 'M5 13l4 4L19 7',
+  close: 'M6 6l12 12M18 6L6 18',
   alert: 'M12 3l10 18H2zM12 10v5M12 18v.01'
 };
 function icon(name){
@@ -199,12 +218,9 @@ function tag(t, element = 'li'){
 }
 const facts = job => make('ul', {className:'facts'}, ...job.tags.map(t => tag(t)));
 const warning = job => job.alerts.length ? make('ul', {className:'must'}, ...job.alerts.map(t => tag(t))) : null;
-function more(job){
-  const box = make('div', {className:'more'});
-  box.append(make('p', {}, job.text ? job.text + (job.text.length >= 690 ? '…' : '') : 'This ad has no description.'));
+function noteForm(job){
   const input = make('input', {type:'text', id:'note-' + job.id, maxLength:300, value: notes[job.id] || ''});
-  const button = make('button', {type:'submit'}, 'Save note');
-  const form = make('form', {}, make('label', {htmlFor: input.id}, 'Your note', input), button);
+  const form = make('form', {}, make('label', {htmlFor: input.id}, 'Your note', input), make('button', {type:'submit'}, 'Save Note'));
   form.addEventListener('submit', event => {
     event.preventDefault();
     const text = input.value.trim();
@@ -212,39 +228,133 @@ function more(job){
     loadMine();
     toast(text ? 'Note saved' : 'Note removed');
   });
-  box.append(form);
-  return box;
+  return form;
 }
-function row(job){
-  const state = stateOf(job);
+const adText = job => make('p', {lang:'de'}, job.text ? job.text + (job.text.length >= 690 ? '…' : '') : 'This ad has no description.');
+const more = job => make('div', {className:'more'}, adText(job), noteForm(job));
+function button(text, onClick, main){
+  const b = make('button', {type:'button', className: main ? 'main' : ''}, text);
+  b.addEventListener('click', onClick);
+  return b;
+}
+function adLink(job, main){
+  return /^https?:\/\//.test(job.url) && make('a', {className: main ? 'main' : '', href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, 'Open Ad');
+}
+function head(job, extra){
   const where = job.remote ? 'Remote' : job.place + (job.km ? ` (${job.km} km)` : '');
-  const by = [job.company, where, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)].filter(Boolean).join(' · ');
-  const li = make('li', {}, make('div', {className:'head'}, make('h2', {lang:'de'}, cleanTitle(job.title)), make('p', {className:'by'}, by)), warning(job), facts(job));
-  li.dataset.id = job.id;
-  const acts = make('div', {className:'acts'});
-  if (/^https?:\/\//.test(job.url)) acts.append(make('a', {href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, 'Open ad'));
-  for (const [key, off, on] of [['saved','Save','Saved'],['applied','I applied','Applied'],['hidden','Hide','Hidden']]){
-    const pressed = state === key;
-    const b = make('button', {type:'button'}, pressed ? on : off);
-    b.setAttribute('aria-pressed', pressed);
-    b.addEventListener('click', () => mark(job, pressed ? null : key));
-    acts.append(b);
-  }
-  const d = make('button', {type:'button'}, open.has(job.id) ? 'Less' : 'Details');
-  d.setAttribute('aria-expanded', open.has(job.id));
-  d.addEventListener('click', () => {
-    if (open.delete(job.id)) li.querySelector('.more').remove(); else { open.add(job.id); li.append(more(job)) }
+  const by = [job.company, where, extra].filter(Boolean).join(' · ');
+  return make('div', {className:'head'}, make('h2', {lang:'de'}, cleanTitle(job.title)), make('p', {className:'by'}, by));
+}
+// Adds the Details button, and lets a click anywhere on the card open it.
+function foldable(li, acts, job, content){
+  const d = button(open.has(job.id) ? 'Less' : 'Details', () => {
+    if (open.delete(job.id)) li.querySelector('.more').remove(); else { open.add(job.id); li.append(content(job)) }
     d.textContent = open.has(job.id) ? 'Less' : 'Details';
     d.setAttribute('aria-expanded', open.has(job.id));
   });
+  d.setAttribute('aria-expanded', open.has(job.id));
   acts.append(d);
-  // Anywhere on the card opens it, except its own controls and while selecting text.
+  li.dataset.id = job.id;
+  li.append(acts);
+  if (open.has(job.id)) li.append(content(job));
   li.addEventListener('click', event => {
     if (!event.target.closest('a,button,input,label,.more,[data-why]') && !String(getSelection())) d.click();
   });
-  li.append(acts);
-  if (open.has(job.id)) li.append(more(job));
   return li;
+}
+function row(job){
+  const state = stateOf(job);
+  const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), warning(job), facts(job));
+  const acts = make('div', {className:'acts'}, adLink(job, true));
+  for (const [key, off, on] of [['saved','Save','Saved'],['applied','I Applied','Applied'],['hidden','Hide','Hidden']]){
+    const b = button(state === key ? on : off, () => mark(job, state === key ? null : key));
+    b.setAttribute('aria-pressed', state === key);
+    acts.append(b);
+  }
+  return foldable(li, acts, job, more);
+}
+
+// ---- Applied: what stage is each application in, and what comes next? ----
+const FOLLOW_UP_DAYS = 7;
+const CLOSED = {rejected:['Rejected','red'], declined:['I Declined','grey'], silent:['No Reply','grey'], accepted:['Accepted','green']};
+const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+const daysSince = date => Math.round((midnight(new Date()) - midnight(new Date(date))) / 864e5);
+const short = date => new Date(date).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+const daysAgo = n => n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n + ' Days Ago';
+const isoDay = date => { const d = new Date(date); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
+
+function progress(job){
+  const m = marks[job.id], stage = m.stage || 'waiting';
+  const last = m.followed?.at(-1) || m.at, due = midnight(new Date(last));
+  due.setDate(due.getDate() + FOLLOW_UP_DAYS);
+  const late = stage === 'waiting' && due <= new Date();
+  const group = CLOSED[stage] ? 'closed' : stage === 'waiting' ? (late ? 'due' : 'waiting') : stage;
+  return {m, stage, last, due, group, when: m.interview ? new Date(m.interview) : null};
+}
+const GROUPS = [
+  ['offer', 'Offers'], ['interview', 'Interviews'], ['due', 'Time to Follow Up'], ['waiting', 'Waiting for a Reply'], ['closed', 'Closed']
+];
+function moveTo(job, stage, text, extra = {}){
+  const m = marks[job.id];
+  setMark(job, {...m, stage, stageAt: new Date().toISOString(), log: [...history(m), {text, at: new Date().toISOString()}], ...extra}, text);
+}
+const history = m => m.log || [{text:'Applied', at: m.at}];
+
+function applicationDetails(job){
+  const {m, stage} = progress(job), box = make('div', {className:'more'});
+  box.append(make('ol', {className:'log'}, ...history(m).map(e => make('li', {}, make('time', {}, new Date(e.at).toLocaleDateString('en-GB', {day:'numeric', month:'short'})), e.text))));
+  const field = (label, type, value, save) => {
+    const input = make('input', {type, value, id: label.toLowerCase().replace(/ /g, '-') + '-' + job.id});
+    input.addEventListener('change', () => { input.blur(); save(input.value) });
+    return make('label', {}, label, input);
+  };
+  const applied = field('Applied On', 'date', isoDay(m.at), value => {
+    if (!value || value > isoDay(new Date())) return render();
+    const at = new Date(value + 'T12:00').toISOString();
+    setMark(job, {...m, at, log: history(m).map((e, i) => i ? e : {...e, at})}, 'Date changed');
+  });
+  const interview = stage === 'interview' && field('Interview Date and Time', 'datetime-local', m.interview || '', value => setMark(job, {...m, interview: value}, value ? 'Interview date saved' : 'Interview date removed'));
+  box.append(make('div', {className:'fields'}, interview, applied));
+  const extra = make('div', {className:'acts'});
+  if (stage === 'waiting') extra.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
+  extra.append(button('Move Back to New', () => mark(job, null)));
+  box.append(extra, noteForm(job), adText(job));
+  return box;
+}
+function application(job){
+  const {m, stage, due, group, when} = progress(job), count = m.followed?.length || 0;
+  const badge = group === 'due' ? ['bell', 'Follow Up Now', 'amber'] : stage === 'waiting' ? ['hours', 'Applied ' + daysAgo(daysSince(m.at)), 'blue'] :
+    stage === 'interview' ? ['weekend', 'Interview', 'green'] : stage === 'offer' ? ['check', 'Offer', 'green'] :
+    [stage === 'accepted' ? 'check' : 'close', ...CLOSED[stage]];
+  const clock = when?.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  const next = {
+    due: `Applied ${daysAgo(daysSince(m.at)).toLowerCase()}${count ? `, followed up ${count === 1 ? 'once' : count + ' times'}` : ''}. Call or email them now.`,
+    waiting: `${count ? 'Followed up ' + daysAgo(daysSince(m.followed.at(-1))).toLowerCase() + '. ' : ''}If you hear nothing, follow up on ${short(due)}.`,
+    interview: !when ? 'Add the interview date in Details.' : when < new Date() ? `Interview was on ${short(when)}. How did it go?` : `Interview on ${short(when)} at ${clock}.`,
+    offer: 'You have an offer. Accept or decline it.',
+    closed: stage === 'accepted' ? 'You got the job.' : `Closed ${daysAgo(daysSince(m.stageAt || m.at)).toLowerCase()}.`
+  }[group];
+  const li = make('li', {className: group === 'closed' && stage !== 'accepted' ? 'closed' : ''}, head(job, job.gone && 'ad is offline'),
+    make('ul', {className:'must'}, tag({icon: badge[0], text: badge[1], color: badge[2]})),
+    make('ul', {className:'facts'}, ...job.tags.filter(t => ['type','hours','pay'].includes(t.icon)).map(t => tag(t))),
+    make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' ? 'hours' : 'check'), next));
+  const acts = make('div', {className:'acts'}, adLink(job));
+  const followUp = () => moveTo(job, 'waiting', 'Followed up', {followed: [...(m.followed || []), new Date().toISOString()]});
+  const gotInterview = () => { open.add(job.id); moveTo(job, 'interview', 'Got an interview') };
+  const rejected = () => moveTo(job, 'rejected', 'Rejected');
+  if (stage === 'waiting') acts.append(button('I Followed Up', followUp, group === 'due'), button('Got Interview', gotInterview), button('Rejected', rejected));
+  if (stage === 'interview') acts.append(button('Got Offer', () => moveTo(job, 'offer', 'Got an offer'), when && when < new Date()), button('Rejected', rejected), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
+  if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
+  if (CLOSED[stage]) acts.append(button('Reopen', () => moveTo(job, 'waiting', 'Reopened')));
+  return foldable(li, acts, job, applicationDetails);
+}
+function applications(rows){
+  const items = rows.map(job => ({job, ...progress(job)}));
+  const order = {interview: (a, b) => (a.when || 0) - (b.when || 0), closed: (a, b) => (b.m.stageAt || '').localeCompare(a.m.stageAt || '')};
+  return GROUPS.flatMap(([key, name]) => {
+    const group = items.filter(i => i.group === key).sort(order[key] || ((a, b) => a.due - b.due));
+    return group.length ? [make('li', {className:'group'}, name, make('small', {}, String(group.length))), ...group.map(i => application(i.job))] : [];
+  });
 }
 
 function render(enter){
@@ -261,29 +371,37 @@ function render(enter){
     return b;
   }));
   for (const e of $('filters').querySelectorAll('label:not(:has(#q)):not(:has(#sort))')) e.hidden = tab !== 'new';
+  document.querySelector('.ticks').hidden = tab !== 'new';
+  $('sort').closest('label').hidden = tab === 'applied'; // that list is sorted by what comes next
   // Do not rebuild the list under someone who is typing a note.
   if (!$('list').contains(document.activeElement) || document.activeElement.tagName !== 'INPUT')
   {
     $('list').classList.toggle('enter', !!enter);
-    $('list').replaceChildren(...rows.slice(0, shown).map(row));
+    $('list').replaceChildren(...(tab === 'applied' ? applications(rows) : rows.slice(0, shown).map(row)));
   }
   const ready = feedReady;
-  $('counttext').textContent = ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} jobs` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
+  $('counttext').textContent = ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${tab === 'applied' ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => read($(id)) === DEFAULTS[id]);
-  $('next').hidden = rows.length <= shown;
+  $('next').hidden = tab === 'applied' || rows.length <= shown;
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
-    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I applied” after you send an application.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
+    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I Applied” after you send an application.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
 }
 
 let turn = 0;
-async function mark(job, state, quiet){
-  const own = ++turn;
-  const before = marks[job.id];
-  try { keep('marks', job.id, state && {state, at: new Date().toISOString()}) }
+function mark(job, state){
+  const at = new Date().toISOString();
+  return setMark(job, state && {state, at, ...(state === 'applied' && {stage:'waiting', log:[{text:'Applied', at}]})},
+    {saved:'Saved', applied:'Moved to Applied', hidden:'Hidden'}[state] || 'Moved back to New');
+}
+// Saves the new mark, shows a message with Undo, and slides the card out if it leaves this list.
+async function setMark(job, value, text){
+  const own = ++turn, before = marks[job.id];
+  // A copy of the job stays with your saved jobs and applications, so they survive the ad going offline.
+  try { keep('marks', job.id, value && (value.state === 'hidden' ? value : {...value, job})) }
   catch { return toast('Your browser did not let me save that.') }
   loadMine();
-  if (!quiet) toast(state ? {saved:'Saved', applied:'Marked as applied', hidden:'Hidden'}[state] : 'Moved back to New', () => mark(job, before?.state || null, true));
+  if (text) toast(text, () => setMark(job, before, null));
   const li = $('list').querySelector(`[data-id="${CSS.escape(job.id)}"]`);
   if (li && stateOf(job) !== tab && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     await li.animate([{opacity:1, transform:'none'}, {opacity:0, transform:'translateX(40px)'}], {duration:180, easing:'ease-in', fill:'forwards'}).finished;
@@ -294,12 +412,16 @@ async function mark(job, state, quiet){
 }
 function toast(text, onUndo){
   const box = $('toast');
-  box.firstElementChild.textContent = text;
+  box.querySelector('span').textContent = text;
   undo = onUndo || null;
   box.lastElementChild.hidden = !undo;
+  box.querySelector('svg').style.display = text.includes('did not') ? 'none' : '';
+  box.classList.remove('leave');
+  box.hidden = true;
+  void box.offsetWidth; // so the entrance plays again for every message
   box.hidden = false;
   clearTimeout(timer);
-  timer = setTimeout(() => box.hidden = true, 6000);
+  timer = setTimeout(() => { box.classList.add('leave'); timer = setTimeout(() => box.hidden = true, 220) }, 5000);
 }
 $('toast').lastElementChild.addEventListener('click', () => { $('toast').hidden = true; undo?.() });
 $('filters').addEventListener('submit', e => e.preventDefault());
@@ -337,9 +459,17 @@ function keep(kind, id, value){
   if (value) all[kind][id] = value; else delete all[kind][id];
   localStorage.setItem(KEY, JSON.stringify(all));
 }
-function loadMine(){ const all = mine(); marks = all.marks; notes = all.notes }
+let feed = [];
+function loadMine(){
+  const all = mine(), online = new Set(feed.map(j => j.id));
+  marks = all.marks;
+  notes = all.notes;
+  // Jobs you saved or applied to stay listed after their ad has left the feed.
+  const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.gone || updated}));
+  jobs = feedReady ? [...feed, ...kept] : [];
+}
 
-let updated = null, loading = false;
+let loading = false;
 async function file(name){
   const answer = await fetch(`board-data/${name}.json`, {cache:'no-cache'});
   if (!answer.ok) throw new Error(name + ' ' + answer.status);
@@ -352,10 +482,11 @@ async function loadJobs(){
     const meta = await file('meta');
     if (meta.updated !== updated){
       const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)));
-      jobs = parts.flatMap(p => p.jobs);
+      feed = parts.flatMap(p => p.jobs);
       updated = meta.updated;
       const first = !feedReady;
       feedReady = true;
+      loadMine();
       render(first);
     }
     $('status').textContent = `Jobs checked ${ago(updated)}`;
