@@ -69,6 +69,9 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 #list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
 h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
+.pin{display:inline-flex;vertical-align:-5px;padding:8px;margin:-8px -2px;color:var(--blue);border-radius:50%;transition:transform .15s}
+.pin:hover{transform:scale(1.2)}
+.pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .facts,.must{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:14px;font-weight:500}
 .facts{grid-column:1/-1;margin-top:6px}
 .pay~.acts{grid-column:1;grid-row:3}
@@ -240,6 +243,7 @@ const ICONS = {
   home: 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6',
   night: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',
   weekend: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  pin: 'M12 21c-4-5-7-8-7-11.500a7 7 0 0 1 14 0C19 13 16 16 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   check: 'M5 13l4 4L19 7',
   close: 'M6 6l12 12M18 6L6 18',
@@ -293,10 +297,20 @@ function button(text, onClick, main){
 function adLink(job, main){
   return /^https?:\/\//.test(job.url) && make('a', {className: main ? 'main' : '', href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, 'Open Ad');
 }
+// Google Maps starts from the current location when a link names no starting point.
+function directions(job){
+  if (job.remote || !job.place) return null;
+  const to = job.address || [job.company, job.place].filter(Boolean).join(', ');
+  const a = make('a', {className:'pin', target:'_blank', rel:'noopener', href:'https://www.google.com/maps/dir/?' + new URLSearchParams({api:'1', destination:to})}, icon('pin'));
+  a.setAttribute('aria-label', 'Directions to ' + to);
+  a.dataset.why = job.address ? 'Directions to ' + to : `Directions to ${to}. The ad gives no street, so Google Maps searches for the company.`;
+  return a;
+}
 function head(job, extra){
   const where = job.remote ? 'Remote' : job.place + (job.km ? ` (${job.km} km)` : '');
-  const by = [job.company, where, extra].filter(Boolean).join(' · ');
-  return make('div', {className:'head'}, make('h2', {lang:'de'}, cleanTitle(job.title)), make('p', {className:'by'}, by));
+  const rest = [where, extra].filter(Boolean).join(' · '), pin = directions(job);
+  return make('div', {className:'head'}, make('h2', {lang:'de'}, cleanTitle(job.title)),
+    make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest));
 }
 // Adds the Details button, and lets a click anywhere on the card open it.
 function foldable(li, acts, job, content){
