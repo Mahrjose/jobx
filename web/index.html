@@ -35,7 +35,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 <div class="wrap"><nav id="tabs" aria-label="Lists"></nav></div>
 
 <style>
-#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 0 6px;align-items:end}
+#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;padding:14px 0 6px;align-items:end}
 #filters .wide{grid-column:1/-1}
 #filters label{display:block;font-size:14px;color:var(--soft)}
 #filters select,#filters input[type=search]{width:100%;font-size:16px}
@@ -50,6 +50,8 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 <form id="filters">
   <label class="wide">Search title, company or text<input type="search" id="q" autocomplete="off"></label>
   <label>Where<select id="where"><option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
+  <label>Job type<select id="type"><option value="">Any type<option>Mini-Job<option>Werkstudent<option>Student Job<option>Part-Time<option>Full-Time<option>Internship<option>Temporary Help</select></label>
+  <label>Field<select id="field"><option value="">Any field</select></label>
   <label>German asked for<select id="german"><option value="A1">Up to A1<option value="A2">Up to A2<option value="B1">Up to B1<option value="B2">Up to B2<option value="">Any level</select></label>
   <label>Pay per hour<select id="pay"><option value="">Any pay<option value="14">14 € or more<option value="15">15 € or more<option value="16">16 € or more<option value="18">18 € or more</select></label>
   <label>Sort by<select id="sort"><option value="new">Newest<option value="near">Nearest<option value="pay">Best paid</select></label>
@@ -154,14 +156,16 @@ button:active,.acts a:active{transform:scale(.96)}
 const $ = id => document.getElementById(id);
 const PAGE = 40;
 const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Gone']];
-const FIELDS = ['q','where','german','pay','sort','noqual','nolic','nonight','noweekend'];
+const FIELDS = ['q','where','type','field','german','pay','sort','noqual','nolic','nonight','noweekend'];
 const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, C1:5, C2:6};
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
 let jobs = [], marks = {}, notes = {}, tab = 'new', shown = PAGE, open = new Set(), undo = null, timer;
 let feedReady = false, updated = null;
 
 function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
-function put(e, v){ if (e.type === 'checkbox') e.checked = v; else { const old = e.value; e.value = v; if (e.value !== v) e.value = old } }
+function put(e, v){
+  if (e.id === 'field' && v && ![...e.options].some(o => o.value === v)) e.add(new Option(v, v)); // the list fills in once the jobs are loaded
+  if (e.type === 'checkbox') e.checked = v; else { const old = e.value; e.value = v; if (e.value !== v) e.value = old } }
 function make(tag, props = {}, ...kids){
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids.filter(k => k != null && k !== ''));
@@ -198,12 +202,24 @@ function day(text){
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', {day:'numeric', month:'short'});
 }
 
+const fieldOf = job => job.tags.find(t => t.icon === 'field')?.text;
+// Some jobs belong to two types: a student mini-job is also a mini-job.
+const ALSO = {'Student Mini-Job': ['Mini-Job', 'Student Job'], 'Full or Part-Time': ['Full-Time', 'Part-Time']};
+const typesOf = job => ALSO[job.tags[0].text] || [job.tags[0].text];
+function fillFields(){
+  const e = $('field'), chosen = e.value;
+  const names = [...new Set(feed.map(fieldOf).filter(Boolean).concat(chosen || []))].sort();
+  e.replaceChildren(new Option('Any field', ''), ...names.map(n => new Option(n, n)));
+  e.value = chosen;
+}
 function passes(job, f){
   if (f.q){
     const all = `${job.title} ${job.company} ${job.place} ${job.field} ${job.text}`.toLowerCase();
     if (!f.q.toLowerCase().split(/\s+/).every(w => all.includes(w))) return false;
   }
   if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.km == null || job.km > +f.where)) return false;
+  if (f.type && !typesOf(job).includes(f.type)) return false;
+  if (f.field && fieldOf(job) !== f.field) return false;
   if (f.german && job.german && RANK[job.german] > RANK[f.german]) return false;
   if (f.pay && !(hourly(job) >= +f.pay)) return false;
   return !(f.noqual && job.specialized) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
@@ -529,6 +545,7 @@ async function loadJobs(){
       const first = !feedReady;
       feedReady = true;
       loadMine();
+      fillFields();
       render(first);
     }
     $('status').textContent = `Jobs checked ${ago(updated)}`;
