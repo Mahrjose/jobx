@@ -65,14 +65,24 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 #list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
 h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
-.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none;font-size:14px;font-weight:500}
-.facts li{border-radius:5px;padding:2px 9px;background:light-dark(#e9ecf1,#2a2f39)}
-.facts .blue{background:light-dark(#dfe9ff,#1d3157);color:light-dark(#12439f,#b3ccff)}
-.facts .green{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
-.facts .amber{background:light-dark(#ffedc2,#40320f);color:light-dark(#6f4600,#ffd47d)}
-.facts .red{background:light-dark(#ffdedb,#4e1c1d);color:light-dark(#a80f17,#ffb1ac)}
-.facts .none{background:none;color:var(--soft);box-shadow:inset 0 0 0 1px var(--rule)}
-.must{margin:0;align-self:start;border-radius:5px;padding:2px 9px;font-size:14px;font-weight:700;background:light-dark(#c4161f,#e5484d);color:#fff}
+.facts,.must{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:14px;font-weight:500}
+.facts{grid-column:1/-1;margin-top:6px}
+.must{align-self:start;flex-direction:column;align-items:flex-end}
+.tag{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:3px 10px 3px 8px;white-space:nowrap;background:light-dark(#e9ecf1,#2a2f39)}
+.tag svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tag[data-why]{cursor:help}
+.blue{background:light-dark(#dfe9ff,#1d3157);color:light-dark(#12439f,#b3ccff)}
+.green{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
+.amber{background:light-dark(#ffedc2,#40320f);color:light-dark(#6f4600,#ffd47d)}
+.red{background:light-dark(#ffdedb,#4e1c1d);color:light-dark(#a80f17,#ffb1ac)}
+.empty{background:none;color:var(--soft);box-shadow:inset 0 0 0 1px var(--rule)}
+.alert{background:light-dark(#c4161f,#d63038);color:#fff;font-weight:700}
+#tip{position:fixed;z-index:9;max-width:min(340px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 13px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .14s}
+#tip.on{opacity:1;transform:none}
+#list>li{cursor:pointer}
+#list>li:hover{background:light-dark(#f7f9fd,#20242c)}
+#list>li:hover h2{color:var(--blue)}
+.more{cursor:auto}
 .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:4px;background:var(--blue);color:var(--onblue);font-weight:700;text-decoration:none}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -86,7 +96,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:4px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)}
 #toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700}
 footer{padding:28px 0 90px;color:var(--soft);font-size:14px;max-width:70ch}
-@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;justify-self:end}.acts>*{flex:1 1 auto;justify-content:center}}
+@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto;justify-content:center}}
 button,.acts a,#list>li{transition:background-color .15s,border-color .15s,transform .15s}
 button:hover{border-color:var(--blue)}
 button:active,.acts a:active{transform:scale(.96)}
@@ -101,6 +111,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <button type="button" id="next" hidden>Show more</button>
 <footer>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Check the ad before you apply. Your saved jobs and notes stay in this browser.</footer>
 </main>
+<div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 
 <script>
@@ -154,7 +165,7 @@ function passes(job, f){
   if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.km == null || job.km > +f.where)) return false;
   if (f.german && job.german && RANK[job.german] > RANK[f.german]) return false;
   if (f.pay && !(hourly(job) >= +f.pay)) return false;
-  return !(f.noqual && job.required.includes('Training')) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
+  return !(f.noqual && job.training) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
 }
 const SORT = {
   new: (a, b) => (b.posted || '').localeCompare(a.posted || '') || a.title.localeCompare(b.title),
@@ -162,24 +173,32 @@ const SORT = {
   pay: (a, b) => (hourly(b) ?? 0) - (hourly(a) ?? 0) || SORT.new(a, b)
 };
 
-const range = (a, b, f) => a === b ? f(a) : `${f(a)}–${f(b)}`;
-// Always in this order: type, language, hours, pay, then anything else worth knowing.
-function facts(job){
-  const {hours, pay} = job;
-  const rows = [
-    [job.type, job.type === 'Job type N/A' ? 'none' : 'blue'],
-    job.language,
-    hours && [range(hours.min, hours.max, String) + ' h/week', 'plain'],
-    pay && [range(pay.min, pay.max, euro) + ' €/' + pay.unit, 'green'],
-    job.remote ? ['Remote', 'plain'] : job.home_office && ['Partly home office', 'plain'],
-    job.night && ['Night shifts', 'amber'],
-    job.weekend && ['Weekends', 'plain']
-  ];
-  return make('ul', {className:'facts'}, ...rows.filter(Boolean).map(([text, look]) => make('li', {className: look}, text)));
+// Icon outlines on a 24 by 24 grid.
+const ICONS = {
+  type: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
+  language: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5',
+  hours: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3',
+  pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10',
+  home: 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6',
+  night: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',
+  weekend: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  alert: 'M12 3l10 18H2zM12 10v5M12 18v.01'
+};
+function icon(name){
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', ICONS[name] || ICONS.type);
+  svg.append(path);
+  return svg;
 }
-function warning(job){
-  return job.required.length ? make('p', {className:'must'}, '! ' + job.required.join(' and ') + ' required') : null;
+function tag(t, element = 'li'){
+  const e = make(element, {className:'tag ' + t.color}, icon(t.icon), t.text);
+  if (t.why){ e.dataset.why = t.why; e.tabIndex = 0; e.setAttribute('aria-description', t.why) }
+  return e;
 }
+const facts = job => make('ul', {className:'facts'}, ...job.tags.map(t => tag(t)));
+const warning = job => job.alerts.length ? make('ul', {className:'must'}, ...job.alerts.map(t => tag(t))) : null;
 function more(job){
   const box = make('div', {className:'more'});
   box.append(make('p', {}, job.text ? job.text + (job.text.length >= 690 ? '…' : '') : 'This ad has no description.'));
@@ -219,6 +238,10 @@ function row(job){
     d.setAttribute('aria-expanded', open.has(job.id));
   });
   acts.append(d);
+  // Anywhere on the card opens it, except its own controls and while selecting text.
+  li.addEventListener('click', event => {
+    if (!event.target.closest('a,button,input,label,.more,[data-why]') && !String(getSelection())) d.click();
+  });
   li.append(acts);
   if (open.has(job.id)) li.append(more(job));
   return li;
@@ -286,6 +309,24 @@ $('filters').addEventListener('input', () => {
   try { localStorage.setItem('jobx-filters-3', JSON.stringify(Object.fromEntries(FIELDS.filter(i => i !== 'q').map(i => [i, read($(i))])))) } catch {}
 });
 $('reset').addEventListener('click', () => { for (const id of FIELDS) put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
+// One shared bubble shows why a tag is there: on hover, on keyboard focus, and on tap.
+const tip = $('tip');
+let tipFor = null;
+function showTip(e){
+  tipFor = e;
+  if (!e) return tip.classList.remove('on');
+  tip.textContent = e.dataset.why;
+  const box = e.getBoundingClientRect(), above = box.top - tip.offsetHeight - 8;
+  tip.style.left = Math.max(12, Math.min(box.left, document.documentElement.clientWidth - tip.offsetWidth - 12)) + 'px';
+  tip.style.top = (above > 8 ? above : box.bottom + 8) + 'px';
+  tip.classList.add('on');
+}
+for (const type of ['mouseover', 'focusin', 'click']) document.addEventListener(type, event => {
+  const e = event.target.closest?.('[data-why]') || null;
+  if (e !== tipFor) showTip(e);
+});
+addEventListener('scroll', () => tipFor && showTip(null), {passive:true});
+addEventListener('keydown', event => event.key === 'Escape' && showTip(null));
 $('next').addEventListener('click', () => { shown += PAGE; render() });
 
 // Your choices live in this browser only.
