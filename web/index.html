@@ -84,8 +84,8 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #list>li:hover{background:light-dark(#f7f9fd,#20242c)}
 #list>li:hover h2{color:var(--blue)}
 .more{cursor:auto}
-.acts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:10px}
-.acts a,.acts button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:4px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
 .acts .main,.acts .main:hover{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
@@ -112,9 +112,9 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .fields{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:14px}
 .fields label{flex:1 1 200px;max-width:280px;font-size:14px;color:var(--soft)}
 .fields input{width:100%;min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 12px;font-size:16px;color:var(--ink)}
-.more .acts{margin:0 0 16px;max-width:640px}
+.more .acts{margin:0 0 16px}
 footer{padding:28px 0 90px;color:var(--soft);font-size:14px;max-width:70ch}
-@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;flex-direction:row;align-items:flex-start}.acts{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.acts>:first-child:nth-last-child(odd){grid-column:1/-1}#toast{right:16px;top:12px}}
+@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
 button,.acts a,#list>li{transition:background-color .15s,border-color .15s,transform .15s}
 button:hover{border-color:var(--blue)}
 button:active,.acts a:active{transform:scale(.96)}
@@ -134,7 +134,7 @@ button:active,.acts a:active{transform:scale(.96)}
 {
 const $ = id => document.getElementById(id);
 const PAGE = 40;
-const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['hidden','Hidden'],['gone','Gone']];
+const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Gone']];
 const FIELDS = ['q','where','german','pay','sort','noqual','nolic','nonight','noweekend'];
 const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, C1:5, C2:6};
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
@@ -154,7 +154,13 @@ try {
   for (const id of FIELDS) if (id !== 'q' && id in saved) put($(id), saved[id]);
 } catch {}
 
-const stateOf = job => marks[job.id]?.state || (job.gone ? 'gone' : 'new');
+// An application moves through these tabs, depending on its stage.
+const TAB_OF = {waiting:'applied', interview:'interview', offer:'interview', accepted:'interview', rejected:'rejected', silent:'rejected', declined:'declined'};
+const TRACKED = ['applied','interview','rejected','declined'];
+function stateOf(job){
+  const m = marks[job.id];
+  return !m ? (job.gone ? 'gone' : 'new') : m.state === 'applied' ? TAB_OF[m.stage || 'waiting'] : m.state;
+}
 const euro = n => n.toLocaleString('de-DE', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2});
 const hourly = job => job.pay?.unit === 'hour' ? job.pay.max : null;
 
@@ -288,15 +294,19 @@ function progress(job){
   const last = m.followed?.at(-1) || m.at, due = midnight(new Date(last));
   due.setDate(due.getDate() + FOLLOW_UP_DAYS);
   const late = stage === 'waiting' && due <= new Date();
-  const group = CLOSED[stage] ? 'closed' : stage === 'waiting' ? (late ? 'due' : 'waiting') : stage;
+  const group = CLOSED[stage] ? (stage === 'accepted' ? 'accepted' : 'closed') : stage === 'waiting' ? (late ? 'due' : 'waiting') : stage;
   return {m, stage, last, due, group, when: m.interview ? new Date(m.interview) : null};
 }
-const GROUPS = [
-  ['offer', 'Offers'], ['interview', 'Interviews'], ['due', 'Time to Follow Up'], ['waiting', 'Waiting for a Reply'], ['closed', 'Closed']
-];
+const GROUPS = {
+  applied: [['due', 'Time to Follow Up'], ['waiting', 'Waiting for a Reply']],
+  interview: [['offer', 'Offers'], ['interview', 'Interviews'], ['accepted', 'Accepted']],
+  rejected: [['closed', '']],
+  declined: [['closed', '']]
+};
 function moveTo(job, stage, text, extra = {}){
   const m = marks[job.id];
-  setMark(job, {...m, stage, stageAt: new Date().toISOString(), log: [...history(m), {text, at: new Date().toISOString()}], ...extra}, text);
+  setMark(job, {...m, stage, stageAt: new Date().toISOString(), log: [...history(m), {text, at: new Date().toISOString()}], ...extra},
+    TAB_OF[stage] === tab ? text : 'Moved to ' + TABS.find(t => t[0] === TAB_OF[stage])[1]);
 }
 const history = m => m.log || [{text:'Applied', at: m.at}];
 
@@ -332,12 +342,13 @@ function application(job){
     waiting: `${count ? 'Followed up ' + daysAgo(daysSince(m.followed.at(-1))).toLowerCase() + '. ' : ''}If you hear nothing, follow up on ${short(due)}.`,
     interview: !when ? 'Add the interview date in Details.' : when < new Date() ? `Interview was on ${short(when)}. How did it go?` : `Interview on ${short(when)} at ${clock}.`,
     offer: 'You have an offer. Accept or decline it.',
-    closed: stage === 'accepted' ? 'You got the job.' : `Closed ${daysAgo(daysSince(m.stageAt || m.at)).toLowerCase()}.`
+    accepted: 'You got the job.',
+    closed: `Closed ${daysAgo(daysSince(m.stageAt || m.at)).toLowerCase()}.`
   }[group];
-  const li = make('li', {className: group === 'closed' && stage !== 'accepted' ? 'closed' : ''}, head(job, job.gone && 'ad is offline'),
+  const li = make('li', {className: group === 'closed' ? 'closed' : ''}, head(job, job.gone && 'ad is offline'),
     make('ul', {className:'must'}, tag({icon: badge[0], text: badge[1], color: badge[2]})),
     make('ul', {className:'facts'}, ...job.tags.filter(t => ['type','hours','pay'].includes(t.icon)).map(t => tag(t))),
-    make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' ? 'hours' : 'check'), next));
+    make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' || group === 'closed' ? 'hours' : 'check'), next));
   const acts = make('div', {className:'acts'}, adLink(job));
   const followUp = () => moveTo(job, 'waiting', 'Followed up', {followed: [...(m.followed || []), new Date().toISOString()]});
   const gotInterview = () => { open.add(job.id); moveTo(job, 'interview', 'Got an interview') };
@@ -351,9 +362,9 @@ function application(job){
 function applications(rows){
   const items = rows.map(job => ({job, ...progress(job)}));
   const order = {interview: (a, b) => (a.when || 0) - (b.when || 0), closed: (a, b) => (b.m.stageAt || '').localeCompare(a.m.stageAt || '')};
-  return GROUPS.flatMap(([key, name]) => {
+  return GROUPS[tab].flatMap(([key, name]) => {
     const group = items.filter(i => i.group === key).sort(order[key] || ((a, b) => a.due - b.due));
-    return group.length ? [make('li', {className:'group'}, name, make('small', {}, String(group.length))), ...group.map(i => application(i.job))] : [];
+    return group.length ? [name && make('li', {className:'group'}, name, make('small', {}, String(group.length))), ...group.map(i => application(i.job))].filter(Boolean) : [];
   });
 }
 
@@ -372,20 +383,20 @@ function render(enter){
   }));
   for (const e of $('filters').querySelectorAll('label:not(:has(#q)):not(:has(#sort))')) e.hidden = tab !== 'new';
   document.querySelector('.ticks').hidden = tab !== 'new';
-  $('sort').closest('label').hidden = tab === 'applied'; // that list is sorted by what comes next
+  $('sort').closest('label').hidden = TRACKED.includes(tab); // that list is sorted by what comes next
   // Do not rebuild the list under someone who is typing a note.
   if (!$('list').contains(document.activeElement) || document.activeElement.tagName !== 'INPUT')
   {
     $('list').classList.toggle('enter', !!enter);
-    $('list').replaceChildren(...(tab === 'applied' ? applications(rows) : rows.slice(0, shown).map(row)));
+    $('list').replaceChildren(...(TRACKED.includes(tab) ? applications(rows) : rows.slice(0, shown).map(row)));
   }
   const ready = feedReady;
-  $('counttext').textContent = ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${tab === 'applied' ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
+  $('counttext').textContent = ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => read($(id)) === DEFAULTS[id]);
-  $('next').hidden = tab === 'applied' || rows.length <= shown;
+  $('next').hidden = TRACKED.includes(tab) || rows.length <= shown;
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
-    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I Applied” after you send an application.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
+    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Applications they turn down, or never answer, move here.', declined:'You have not declined anything. Jobs you turn down yourself move here.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
 }
 
 let turn = 0;
