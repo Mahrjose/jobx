@@ -44,7 +44,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 .ticks label{display:flex!important;align-items:center;gap:8px;min-height:44px;color:var(--ink)!important;font-size:15px!important}
 .ticks input{width:20px;height:20px;accent-color:var(--blue)}
 #count{margin:6px 0 10px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
-#reset{min-height:44px;border:0;background:none;padding:0;text-decoration:underline;color:var(--blue)}
+.link{min-height:44px;border:0;background:none;padding:0;text-decoration:underline;color:var(--blue)}
 </style>
 <main class="wrap">
 <form id="filters">
@@ -62,7 +62,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
     <label><input type="checkbox" id="noweekend">Hide weekend work</label>
   </div>
 </form>
-<p id="count"><span id="counttext" aria-live="polite"></span><button type="button" id="reset" hidden>Reset filters</button></p>
+<p id="count"><span id="counttext" aria-live="polite"></span><button type="button" id="reset" class="link" hidden>Reset filters</button><button type="button" id="homebtn" class="link">Set home</button></p>
 
 <style>
 #list{list-style:none;margin:0;padding:0;background:var(--panel);border-top:1px solid var(--rule)}
@@ -104,6 +104,14 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .more form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .more form label{flex:1 1 240px;font-size:14px;color:var(--soft)}
 .more form input{width:100%;font-size:16px;color:var(--ink)}
+dialog{width:min(480px,calc(100vw - 32px));border:0;border-radius:12px;padding:22px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog[open]{animation:enter .22s ease-out}
+dialog::backdrop{background:#0a101a99}
+dialog p{margin:6px 0 14px;color:var(--soft)}
+dialog label{font-size:14px;color:var(--soft)}
+dialog input{width:100%;min-height:44px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);padding:0 12px;font-size:16px}
+#homemsg{min-height:24px;margin:8px 0;color:var(--ink)}
+.small{font-size:14px;margin:14px 0 0!important}
 #empty{background:var(--panel);padding:40px 16px;margin:0;text-align:center}
 #next{margin:16px auto 0;display:block}
 #toast{position:fixed;z-index:8;right:20px;top:20px;width:min(340px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;min-height:56px;font-weight:500;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
@@ -151,6 +159,17 @@ button:active,.acts a:active{transform:scale(.96)}
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
 </footer>
 </main>
+<dialog id="homebox" aria-labelledby="hometitle">
+  <form id="homeform">
+    <h2 id="hometitle">Where is home?</h2>
+    <p>Distances are then measured from there. It is saved only in this browser and never published.</p>
+    <label for="homeaddress">Address</label>
+    <input type="text" id="homeaddress" autocomplete="street-address" placeholder="Street 1, 56068 Koblenz">
+    <p id="homemsg" role="status"></p>
+    <div class="acts"><button type="submit" class="main">Save</button><button type="button" id="homehere">Use Current Location</button><button type="button" id="homeclear">Remove</button><button type="button" id="homeclose">Cancel</button></div>
+    <p class="small">The address is looked up once with OpenStreetMap. “Use Current Location” sends nothing to anyone.</p>
+  </form>
+</dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
@@ -220,7 +239,7 @@ function passes(job, f){
     const all = `${job.title} ${job.company} ${job.place} ${job.field} ${job.text}`.toLowerCase();
     if (!f.q.toLowerCase().split(/\s+/).every(w => all.includes(w))) return false;
   }
-  if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.km == null || job.km > +f.where)) return false;
+  if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.dist == null || job.dist > +f.where)) return false;
   if (f.type && !typesOf(job).includes(f.type)) return false;
   if (f.field && fieldOf(job) !== f.field) return false;
   if (f.german && job.german && RANK[job.german] > RANK[f.german]) return false;
@@ -229,7 +248,7 @@ function passes(job, f){
 }
 const SORT = {
   new: (a, b) => (b.posted || '').localeCompare(a.posted || '') || a.title.localeCompare(b.title),
-  near: (a, b) => (a.km ?? 1e4) - (b.km ?? 1e4) || SORT.new(a, b),
+  near: (a, b) => (a.dist ?? 1e4) - (b.dist ?? 1e4) || SORT.new(a, b),
   pay: (a, b) => (hourly(b) ?? 0) - (hourly(a) ?? 0) || SORT.new(a, b)
 };
 
@@ -297,6 +316,27 @@ function button(text, onClick, main){
 function adLink(job, main){
   return /^https?:\/\//.test(job.url) && make('a', {className: main ? 'main' : '', href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, 'Open Ad');
 }
+// Distances are measured here in the browser, so that home never has to leave it.
+const HOME = 'jobx-home';
+function getHome(){ try { return JSON.parse(localStorage.getItem(HOME)) } catch { return null } }
+function kmBetween(a, b){
+  const rad = Math.PI / 180, s = (x, y) => Math.sin((y - x) * rad / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(s(a.lat, b.lat) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * s(a.lon, b.lon)));
+}
+function measure(){
+  const home = getHome();
+  for (const job of jobs){
+    job.fromHome = !!home && job.lat != null && !job.remote;
+    job.dist = job.fromHome ? kmBetween(home, job) : job.km;
+  }
+  $('homebtn').textContent = home ? 'Change home' : 'Set home';
+}
+// Without a street, the ad only gives the middle of the town.
+function distanceText(job){
+  if (job.dist == null || (!job.fromHome && !job.dist)) return '';
+  if (!job.fromHome) return ` (${job.dist} km)`;
+  return ` (${job.address ? '' : '≈ '}${job.dist < 10 ? job.dist.toFixed(1) : Math.round(job.dist)} km)`;
+}
 // Google Maps starts from the current location when a link names no starting point.
 function directions(job){
   if (job.remote || !job.place) return null;
@@ -307,7 +347,7 @@ function directions(job){
   return a;
 }
 function head(job, extra){
-  const where = job.remote ? 'Remote' : job.place + (job.km ? ` (${job.km} km)` : '');
+  const where = job.remote ? 'Remote' : job.place + distanceText(job);
   const rest = [where, extra].filter(Boolean).join(' · '), pin = directions(job);
   return make('div', {className:'head'}, make('h2', {lang:'de'}, cleanTitle(job.title)),
     make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest));
@@ -503,6 +543,39 @@ $('filters').addEventListener('input', () => {
   try { localStorage.setItem('jobx-filters-4', JSON.stringify(Object.fromEntries(FIELDS.filter(i => i !== 'q').map(i => [i, read($(i))])))) } catch {}
 });
 $('reset').addEventListener('click', () => { for (const id of FIELDS) put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
+const homeBox = $('homebox'), say = text => { $('homemsg').textContent = text };
+function setHome(place, text){
+  try { if (place) localStorage.setItem(HOME, JSON.stringify(place)); else localStorage.removeItem(HOME) }
+  catch { return say('Your browser did not let me save that.') }
+  homeBox.close();
+  measure();
+  render(true);
+  toast(text);
+}
+$('homebtn').addEventListener('click', () => { say(''); $('homeaddress').value = ''; $('homeclear').hidden = !getHome(); homeBox.showModal() });
+$('homeclose').addEventListener('click', () => homeBox.close());
+$('homeclear').addEventListener('click', () => setHome(null, 'Home removed'));
+$('homeform').addEventListener('submit', async event => {
+  event.preventDefault();
+  const q = $('homeaddress').value.trim();
+  if (!q) return say('Type your address first.');
+  say('Looking it up…');
+  try {
+    const answer = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({q, format:'jsonv2', limit:'1', countrycodes:'de'}));
+    if (!answer.ok) throw 0;
+    const [hit] = await answer.json();
+    if (!hit) return say('That address was not found. Try only street, number, postcode and city.');
+    setHome({lat: +hit.lat, lon: +hit.lon}, 'Distances are now from home');
+  } catch { say('The lookup did not work. Try again, or use your current location.') }
+});
+$('homehere').addEventListener('click', () => {
+  if (!navigator.geolocation) return say('This browser cannot share its location.');
+  say('Waiting for your location…');
+  navigator.geolocation.getCurrentPosition(
+    p => setHome({lat: p.coords.latitude, lon: p.coords.longitude}, 'Distances are now from home'),
+    () => say('The browser did not share your location. Allow it, or type the address.'),
+    {enableHighAccuracy:true, timeout:15000});
+});
 // One shared bubble shows why a tag is there: on hover, on keyboard focus, and on tap.
 const tip = $('tip');
 let tipFor = null;
@@ -539,6 +612,7 @@ function loadMine(){
   // Jobs you saved or applied to stay listed after their ad has left the feed.
   const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.gone || updated}));
   jobs = feedReady ? [...feed, ...kept] : [];
+  measure();
 }
 
 let loading = false;
