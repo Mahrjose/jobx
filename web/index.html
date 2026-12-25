@@ -6,48 +6,330 @@
 <title>jobx board</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button,select,input[type=search],input[type=text]{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 14px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1080px;margin:auto;padding:0 max(16px,3vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-<header>
-  <div class="wrap top"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p></div>
-  <div class="wrap"><nav id="tabs" aria-label="Lists"></nav></div>
-</header>
+<style>
+header{padding:24px 0 12px}
+header .wrap{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+h1{font-size:34px;line-height:1.05;margin:0}
+#status{margin:0;color:var(--soft)}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
+nav button{flex:none;border:0;background:none;border-radius:4px 4px 0 0;padding:0 14px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+</style>
+<header><div class="wrap"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p></div></header>
+<div class="wrap"><nav id="tabs" aria-label="Lists"></nav></div>
 
+<style>
+#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 0 6px;align-items:end}
+#filters .wide{grid-column:1/-1}
+#filters label{display:block;font-size:14px;color:var(--soft)}
+#filters select,#filters input[type=search]{width:100%;font-size:16px}
+.ticks{display:flex;flex-wrap:wrap;gap:0 20px}
+.ticks label{display:flex!important;align-items:center;gap:8px;min-height:44px;color:var(--ink)!important;font-size:15px!important}
+.ticks input{width:20px;height:20px;accent-color:var(--blue)}
+#count{margin:6px 0 10px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+#reset{min-height:44px;border:0;background:none;padding:0;text-decoration:underline;color:var(--blue)}
+</style>
 <main class="wrap">
-  <form id="filters">
-    <input type="search" id="q" autocomplete="off" placeholder="Search title, company or text" aria-label="Search title, company or text">
-    <fieldset class="where"><legend>Where</legend><div class="seg" id="where"></div></fieldset>
-    <details id="more">
-      <summary>Filters <b id="active" hidden></b></summary>
-      <div class="set">
-        <label>German asked for<select id="german"><option value="A1">A1, or not stated<option value="A2">Up to A2<option value="B1">Up to B1<option value="B2">Up to B2<option value="">Any level</select></label>
-        <label>Pay per hour<select id="pay"><option value="">Any pay<option value="14">14 € or more<option value="15">15 € or more<option value="16">16 € or more<option value="18">18 € or more</select></label>
-        <div class="ticks">
-          <label><input type="checkbox" id="noqual" checked>Hide if qualification needed</label>
-          <label><input type="checkbox" id="nolic">Hide if driving licence needed</label>
-          <label><input type="checkbox" id="nonight">Hide night shifts</label>
-          <label><input type="checkbox" id="noweekend">Hide weekend work</label>
-        </div>
-      </div>
-    </details>
-  </form>
+<form id="filters">
+  <label class="wide">Search title, company or text<input type="search" id="q" autocomplete="off"></label>
+  <label>Where<select id="where"><option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
+  <label>German asked for<select id="german"><option value="A1">Up to A1<option value="A2">Up to A2<option value="B1">Up to B1<option value="B2">Up to B2<option value="">Any level</select></label>
+  <label>Pay per hour<select id="pay"><option value="">Any pay<option value="14">14 € or more<option value="15">15 € or more<option value="16">16 € or more<option value="18">18 € or more</select></label>
+  <label>Sort by<select id="sort"><option value="new">Newest<option value="near">Nearest<option value="pay">Best paid</select></label>
+  <div class="wide ticks">
+    <label><input type="checkbox" id="noqual" checked>Hide jobs that need training</label>
+    <label><input type="checkbox" id="nolic">Hide jobs that need a driving licence</label>
+    <label><input type="checkbox" id="nonight">Hide night shifts</label>
+    <label><input type="checkbox" id="noweekend">Hide weekend work</label>
+  </div>
+</form>
+<p id="count"><span id="counttext" aria-live="polite"></span><button type="button" id="reset" hidden>Reset filters</button></p>
 
-  <section>
-    <div id="kinds" aria-label="Type of work" role="group"></div>
-    <div class="bar">
-      <p><span id="counttext" aria-live="polite"></span> <button type="button" id="reset" class="link" hidden>Reset filters</button></p>
-      <label class="sort">Sort by <select id="sort"><option value="new">Newest<option value="near">Nearest<option value="pay">Best paid</select></label>
-    </div>
-    <ul id="list" aria-busy="true"><li class="bone"></li><li class="bone"></li><li class="bone"></li><li class="bone"></li></ul>
-    <p id="empty" hidden></p>
-    <button type="button" id="next" hidden>Show more jobs</button>
-    <footer>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Check the ad before you apply. Your saved jobs and notes stay in this browser.</footer>
-  </section>
+<style>
+#list{list-style:none;margin:0;padding:0;background:var(--panel);border-top:1px solid var(--rule)}
+#list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
+h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
+.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none;font-size:14px;font-weight:500}
+.facts li{border-radius:5px;padding:2px 9px;background:light-dark(#e9ecf1,#2a2f39)}
+.facts .blue{background:light-dark(#dfe9ff,#1d3157);color:light-dark(#12439f,#b3ccff)}
+.facts .green{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
+.facts .amber{background:light-dark(#ffedc2,#40320f);color:light-dark(#6f4600,#ffd47d)}
+.facts .red{background:light-dark(#ffdedb,#4e1c1d);color:light-dark(#a80f17,#ffb1ac)}
+.facts .none{background:none;color:var(--soft);box-shadow:inset 0 0 0 1px var(--rule)}
+.must{margin:0;align-self:start;border-radius:5px;padding:2px 9px;font-size:14px;font-weight:700;background:light-dark(#c4161f,#e5484d);color:#fff}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:4px;background:var(--blue);color:var(--onblue);font-weight:700;text-decoration:none}
+.acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.more{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
+.more p{white-space:pre-line;max-width:70ch;margin:0 0 12px;overflow-wrap:anywhere}
+.more form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.more form label{flex:1 1 240px;font-size:14px;color:var(--soft)}
+.more form input{width:100%;font-size:16px;color:var(--ink)}
+#empty{background:var(--panel);padding:40px 16px;margin:0;text-align:center}
+#next{margin:16px auto 0;display:block}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:4px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)}
+#toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700}
+footer{padding:28px 0 90px;color:var(--soft);font-size:14px;max-width:70ch}
+@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;justify-self:end}.acts>*{flex:1 1 auto;justify-content:center}}
+button,.acts a,#list>li{transition:background-color .15s,border-color .15s,transform .15s}
+button:hover{border-color:var(--blue)}
+button:active,.acts a:active{transform:scale(.96)}
+#list.enter>li{animation:enter .28s ease-out both}
+.more{animation:enter .22s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+#toast{animation:rise .25s ease-out}
+@keyframes rise{from{opacity:0;transform:translate(-50%,16px)}}
+</style>
+<ul id="list"></ul>
+<p id="empty" hidden></p>
+<button type="button" id="next" hidden>Show more</button>
+<footer>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Check the ad before you apply. Your saved jobs and notes stay in this browser.</footer>
 </main>
+<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 
-<dialog id="panel" aria-labelledby="ptitle"><div id="pbody"></div></dialog>
-<div id="toast" role="status"><span></span><button type="button">Undo</button></div>
-<script src="board.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PAGE = 40;
+const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['hidden','Hidden'],['gone','Gone']];
+const FIELDS = ['q','where','german','pay','sort','noqual','nolic','nonight','noweekend'];
+const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, C1:5, C2:6};
+const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
+let jobs = [], marks = {}, notes = {}, tab = 'new', shown = PAGE, open = new Set(), undo = null, timer;
+let feedReady = false;
+
+function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
+function put(e, v){ if (e.type === 'checkbox') e.checked = v; else { const old = e.value; e.value = v; if (e.value !== v) e.value = old } }
+function make(tag, props = {}, ...kids){
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids.filter(k => k != null && k !== ''));
+  return e;
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem('jobx-filters-3') || '{}');
+  for (const id of FIELDS) if (id !== 'q' && id in saved) put($(id), saved[id]);
+} catch {}
+
+const stateOf = job => marks[job.id]?.state || (job.gone ? 'gone' : 'new');
+const euro = n => n.toLocaleString('de-DE', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2});
+const hourly = job => job.pay?.unit === 'hour' ? job.pay.max : null;
+
+function cleanTitle(title){
+  return title.replace(/\s*[([]?\s*\b(?:[mwdfxi]\s*[/|]\s*){2}[mwdfxi*]\b\s*[)\]]?/gi, ' ').replace(/\s+/g, ' ').replace(/\s+([,.!])/g, '$1').trim() || title;
+}
+function ago(iso){
+  const hours = (Date.now() - new Date(iso)) / 36e5;
+  if (hours < 1) return 'less than an hour ago';
+  if (hours < 24) return `${Math.floor(hours)} h ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? '1 day ago' : `${days} days ago`;
+}
+function day(text){
+  const [y, m, d] = text.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+}
+
+function passes(job, f){
+  if (f.q){
+    const all = `${job.title} ${job.company} ${job.place} ${job.field} ${job.text}`.toLowerCase();
+    if (!f.q.toLowerCase().split(/\s+/).every(w => all.includes(w))) return false;
+  }
+  if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.km == null || job.km > +f.where)) return false;
+  if (f.german && job.german && RANK[job.german] > RANK[f.german]) return false;
+  if (f.pay && !(hourly(job) >= +f.pay)) return false;
+  return !(f.noqual && job.required.includes('Training')) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
+}
+const SORT = {
+  new: (a, b) => (b.posted || '').localeCompare(a.posted || '') || a.title.localeCompare(b.title),
+  near: (a, b) => (a.km ?? 1e4) - (b.km ?? 1e4) || SORT.new(a, b),
+  pay: (a, b) => (hourly(b) ?? 0) - (hourly(a) ?? 0) || SORT.new(a, b)
+};
+
+const range = (a, b, f) => a === b ? f(a) : `${f(a)}–${f(b)}`;
+// Always in this order: type, language, hours, pay, then anything else worth knowing.
+function facts(job){
+  const {hours, pay} = job;
+  const rows = [
+    [job.type, job.type === 'Job type N/A' ? 'none' : 'blue'],
+    job.language,
+    hours && [range(hours.min, hours.max, String) + ' h/week', 'plain'],
+    pay && [range(pay.min, pay.max, euro) + ' €/' + pay.unit, 'green'],
+    job.remote ? ['Remote', 'plain'] : job.home_office && ['Partly home office', 'plain'],
+    job.night && ['Night shifts', 'amber'],
+    job.weekend && ['Weekends', 'plain']
+  ];
+  return make('ul', {className:'facts'}, ...rows.filter(Boolean).map(([text, look]) => make('li', {className: look}, text)));
+}
+function warning(job){
+  return job.required.length ? make('p', {className:'must'}, '! ' + job.required.join(' and ') + ' required') : null;
+}
+function more(job){
+  const box = make('div', {className:'more'});
+  box.append(make('p', {}, job.text ? job.text + (job.text.length >= 690 ? '…' : '') : 'This ad has no description.'));
+  const input = make('input', {type:'text', id:'note-' + job.id, maxLength:300, value: notes[job.id] || ''});
+  const button = make('button', {type:'submit'}, 'Save note');
+  const form = make('form', {}, make('label', {htmlFor: input.id}, 'Your note', input), button);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    try { keep('notes', job.id, text) } catch { return toast('Your browser did not let me save that.') }
+    loadMine();
+    toast(text ? 'Note saved' : 'Note removed');
+  });
+  box.append(form);
+  return box;
+}
+function row(job){
+  const state = stateOf(job);
+  const where = job.remote ? 'Remote' : job.place + (job.km ? ` (${job.km} km)` : '');
+  const by = [job.company, where, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)].filter(Boolean).join(' · ');
+  const li = make('li', {}, make('div', {className:'head'}, make('h2', {lang:'de'}, cleanTitle(job.title)), make('p', {className:'by'}, by)), warning(job), facts(job));
+  li.dataset.id = job.id;
+  const acts = make('div', {className:'acts'});
+  if (/^https?:\/\//.test(job.url)) acts.append(make('a', {href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, 'Open ad'));
+  for (const [key, off, on] of [['saved','Save','Saved'],['applied','I applied','Applied'],['hidden','Hide','Hidden']]){
+    const pressed = state === key;
+    const b = make('button', {type:'button'}, pressed ? on : off);
+    b.setAttribute('aria-pressed', pressed);
+    b.addEventListener('click', () => mark(job, pressed ? null : key));
+    acts.append(b);
+  }
+  const d = make('button', {type:'button'}, open.has(job.id) ? 'Less' : 'Details');
+  d.setAttribute('aria-expanded', open.has(job.id));
+  d.addEventListener('click', () => {
+    if (open.delete(job.id)) li.querySelector('.more').remove(); else { open.add(job.id); li.append(more(job)) }
+    d.textContent = open.has(job.id) ? 'Less' : 'Details';
+    d.setAttribute('aria-expanded', open.has(job.id));
+  });
+  acts.append(d);
+  li.append(acts);
+  if (open.has(job.id)) li.append(more(job));
+  return li;
+}
+
+function render(enter){
+  const f = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
+  f.q = f.q.trim();
+  const inTab = jobs.filter(j => stateOf(j) === tab);
+  // Your own lists always show everything: filters are for finding new jobs.
+  const rows = (tab === 'new' ? inTab.filter(j => passes(j, f)) : inTab.filter(j => passes(j, {q: f.q}))).sort(SORT[f.sort]);
+  $('tabs').replaceChildren(...TABS.map(([key, name]) => {
+    const n = jobs.filter(j => stateOf(j) === key).length;
+    const b = make('button', {type:'button', id:'tab-' + key}, `${name} ${n}`);
+    b.setAttribute('aria-pressed', key === tab);
+    b.addEventListener('click', () => { tab = key; shown = PAGE; render(true); $('tab-' + key).focus() });
+    return b;
+  }));
+  for (const e of $('filters').querySelectorAll('label:not(:has(#q)):not(:has(#sort))')) e.hidden = tab !== 'new';
+  // Do not rebuild the list under someone who is typing a note.
+  if (!$('list').contains(document.activeElement) || document.activeElement.tagName !== 'INPUT')
+  {
+    $('list').classList.toggle('enter', !!enter);
+    $('list').replaceChildren(...rows.slice(0, shown).map(row));
+  }
+  const ready = feedReady;
+  $('counttext').textContent = ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} jobs` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
+  $('reset').hidden = tab !== 'new' || FIELDS.every(id => read($(id)) === DEFAULTS[id]);
+  $('next').hidden = rows.length <= shown;
+  $('empty').hidden = !ready || rows.length > 0;
+  $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
+    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I applied” after you send an application.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
+}
+
+let turn = 0;
+async function mark(job, state, quiet){
+  const own = ++turn;
+  const before = marks[job.id];
+  try { keep('marks', job.id, state && {state, at: new Date().toISOString()}) }
+  catch { return toast('Your browser did not let me save that.') }
+  loadMine();
+  if (!quiet) toast(state ? {saved:'Saved', applied:'Marked as applied', hidden:'Hidden'}[state] : 'Moved back to New', () => mark(job, before?.state || null, true));
+  const li = $('list').querySelector(`[data-id="${CSS.escape(job.id)}"]`);
+  if (li && stateOf(job) !== tab && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    await li.animate([{opacity:1, transform:'none'}, {opacity:0, transform:'translateX(40px)'}], {duration:180, easing:'ease-in', fill:'forwards'}).finished;
+    li.style.overflow = 'hidden';
+    await li.animate([{height: li.offsetHeight + 'px'}, {height:0, paddingBlock:0}], {duration:160, easing:'ease-out', fill:'forwards'}).finished;
+  }
+  if (own === turn) render(); // a newer click draws the list itself
+}
+function toast(text, onUndo){
+  const box = $('toast');
+  box.firstElementChild.textContent = text;
+  undo = onUndo || null;
+  box.lastElementChild.hidden = !undo;
+  box.hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => box.hidden = true, 6000);
+}
+$('toast').lastElementChild.addEventListener('click', () => { $('toast').hidden = true; undo?.() });
+$('filters').addEventListener('submit', e => e.preventDefault());
+$('filters').addEventListener('input', () => {
+  shown = PAGE;
+  render(true);
+  try { localStorage.setItem('jobx-filters-3', JSON.stringify(Object.fromEntries(FIELDS.filter(i => i !== 'q').map(i => [i, read($(i))])))) } catch {}
+});
+$('reset').addEventListener('click', () => { for (const id of FIELDS) put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
+$('next').addEventListener('click', () => { shown += PAGE; render() });
+
+// Your choices live in this browser only.
+const KEY = 'jobx-mine';
+const mine = () => { try { return {marks:{}, notes:{}, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch { return {marks:{}, notes:{}} } };
+function keep(kind, id, value){
+  const all = mine();
+  if (value) all[kind][id] = value; else delete all[kind][id];
+  localStorage.setItem(KEY, JSON.stringify(all));
+}
+function loadMine(){ const all = mine(); marks = all.marks; notes = all.notes }
+
+let updated = null, loading = false;
+async function file(name){
+  const answer = await fetch(`board-data/${name}.json`, {cache:'no-cache'});
+  if (!answer.ok) throw new Error(name + ' ' + answer.status);
+  return answer.json();
+}
+async function loadJobs(){
+  if (loading) return;
+  loading = true;
+  try {
+    const meta = await file('meta');
+    if (meta.updated !== updated){
+      const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)));
+      jobs = parts.flatMap(p => p.jobs);
+      updated = meta.updated;
+      const first = !feedReady;
+      feedReady = true;
+      render(first);
+    }
+    $('status').textContent = `Jobs checked ${ago(updated)}`;
+  } catch {
+    $('status').textContent = updated ? `Can’t check for new jobs right now. Showing jobs from ${ago(updated)}.` : 'Can’t load the jobs. Reload the page to try again.';
+  }
+  loading = false;
+}
+loadMine();
+addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs() });
+setInterval(loadJobs, 10 * 60 * 1000);
+render();
+loadJobs();
+}
+</script>
 </body>
 </html>
