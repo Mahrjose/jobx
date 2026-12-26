@@ -50,6 +50,26 @@ h2{font-size:18px;line-height:1.3;margin:0}
 .cv label>*{display:block;width:100%;color:var(--ink);font-size:16px}
 .cv small{grid-column:1/-1;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 .cv .buttons{display:flex;gap:4px;align-items:center}
+textarea.short{min-height:48px}
+.entry{border-top:1px solid var(--rule);padding:10px 0}
+.entry:first-child{border:0}
+.entries:not(:empty){margin-top:8px}
+.entry .state{margin-left:8px;font-weight:500}
+.entry .state svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.entry>.quiet{padding:0}
+.line.tall{align-items:flex-start;gap:4px 14px}
+.line.tall .logo{width:44px;height:44px;font-size:18px}
+.line .subs p{margin:6px 0 2px;font-size:15px;max-width:68ch;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 14px;padding:10px 0 6px;align-items:start}
+.form>:is(label,fieldset){font-size:13px;color:var(--soft);margin:0;padding:0;border:0}
+.form label>:is(input:not([type=checkbox]),select,textarea){display:block;width:100%;color:var(--ink);font-size:16px}
+.form .full{grid-column:1/-1}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair select{width:100%;color:var(--ink);font-size:16px}
+.filebox{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:15px;color:var(--ink);min-height:44px;overflow-wrap:anywhere}
+#promise{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--bg)}
+#promised{font-size:26px;line-height:1.1;color:var(--blue)}
+#promisetags{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:12px;vertical-align:3px}
 .inline{display:flex;flex-wrap:wrap;gap:0 24px}
 .hint+.inline{margin-top:8px}
 .switch{appearance:none;width:52px!important;height:30px!important;border-radius:15px;background:light-dark(#aab1bd,#4a515e);position:relative;flex:none;cursor:pointer;transition:background-color .15s}
@@ -165,7 +185,27 @@ h2{display:flex;align-items:center;gap:10px}
     <div id="cvs"></div>
     <div class="row"><button type="button" id="addcv">Add CV</button><input type="file" id="cvfile" accept="application/pdf,.pdf" hidden></div>
     <p class="hint" id="cvmsg" role="status"></p>
-    <p class="hint" id="cvhint" hidden>“Parse CV” lets the LLM read that CV and fill in Skills, Languages and Background. It only runs when you press it, and changes nothing else. It works once the LLM is connected.</p>
+    <p class="hint" id="cvhint" hidden>“Parse CV” lets the LLM read that CV and fill in About You, Experience, Education, Projects, Skills, Languages and Certificates. It only runs when you press it, and changes nothing else. It works once the LLM is connected.</p>
+  </div>
+  <div class="card">
+    <h2>About You</h2>
+    <p class="hint">Two or three sentences on who you are and what you are good at.</p>
+    <div class="col"><textarea id="about" aria-label="About you" placeholder="Master’s student in…, before that…, good at…"></textarea>
+      <label>Links<textarea id="links" class="short" placeholder="GitHub, LinkedIn, portfolio, one per line"></textarea></label></div>
+  </div>
+  <div class="card">
+    <h2>Work Experience</h2>
+    <p class="hint">Everything counts, from engineering to waiting tables.</p>
+    <div data-list="experience"></div>
+  </div>
+  <div class="card">
+    <h2>Education</h2>
+    <div data-list="education"></div>
+  </div>
+  <div class="card">
+    <h2>Projects</h2>
+    <p class="hint">From your studies, work or free time.</p>
+    <div data-list="projects"></div>
   </div>
   <div class="card">
     <h2>Skills</h2>
@@ -174,27 +214,42 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Languages</h2>
-    <div class="chips" id="languages"></div>
-    <form class="add" id="addlanguage"><input id="language" aria-label="New language" placeholder="German" autocomplete="off"><select id="level" aria-label="Level"><option>A1<option>A2<option>B1<option>B2<option>C1<option>C2<option>Native</select><button>Add</button></form>
+    <p class="hint">A language with a certificate is marked as verified.</p>
+    <div data-list="languages"></div>
   </div>
   <div class="card">
-    <h2>Background</h2>
-    <div class="col">
-      <label>Work experience<textarea id="experience" placeholder="Role, company, how long, what you did"></textarea></label>
-      <label>Education<textarea id="education" placeholder="Degree, university, since when"></textarea></label>
-    </div>
+    <h2>Certificates and Permits</h2>
+    <p class="hint">Courses, IT certificates, forklift licence, first aid, food hygiene (Gesundheitszeugnis).</p>
+    <div data-list="certificates"></div>
+  </div>
+  <div class="card">
+    <h2>Looking For</h2>
+    <div id="kinds" class="inline"></div>
+    <div class="row"><label>Can start from<input type="date" id="startfrom"></label></div>
+    <div class="col"><label>Kinds of work you would like<textarea id="roles" class="short" placeholder="Data engineering, AI, web development, warehouse, café…"></textarea></label>
+      <label>Limits on how much you may work<textarea id="limits" class="short" placeholder="For example 20 hours a week during the semester"></textarea></label></div>
   </div>
   <div class="card">
     <h2>When You Can Work</h2>
     <p class="hint">Add every stretch of free time, as many as you like per day.</p>
+    <div id="promise" role="status" hidden><b id="promised"></b> <span id="promisetext"></span><span id="promisetags"></span></div>
     <div class="row"><label>Most hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
     <div id="week"></div>
-    <p class="hint" id="freetotal" role="status"></p>
   </div>
   <div class="card">
     <h2>Getting Around</h2>
     <p class="hint">Tick everything you have and could use for work.</p>
     <div class="inline"><label class="tick"><input type="checkbox" id="licence">Driving licence</label><span id="rides" class="inline"></span></div>
+  </div>
+  <div class="card">
+    <h2>Fine With Me</h2>
+    <p class="hint">Mostly for odd jobs. Tick what you would do.</p>
+    <div id="finewith" class="inline"></div>
+  </div>
+  <div class="card">
+    <h2><label for="extra">Anything Else</label></h2>
+    <p class="hint">Awards, volunteering, or anything the sections above miss.</p>
+    <div class="col"><textarea id="extra"></textarea></div>
   </div>
 </section>
 
@@ -233,7 +288,7 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="backup" hidden>
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint">One file with your saved jobs, applications, notes, filters, home, CVs and these settings. You need it once to move everything to the new address. It contains your home location and CVs, so keep it private.</p>
+    <p class="hint">One file with your saved jobs, applications, notes, filters, home, CVs, certificates and these settings. You need it once to move everything to the new address. It contains your home location, CVs and certificates, so keep it private.</p>
     <div class="row"><button type="button" class="main" id="download">Download Backup</button><button type="button" id="restore">Restore Backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p id="backupmsg" class="hint" role="status"></p>
   </div>
@@ -248,7 +303,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script>
 {
 const $ = id => document.getElementById(id);
-const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', KEY];
+const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', KEY];
 const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
@@ -256,7 +311,7 @@ const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
   active: true, searches: [], sources: {arbeitsagentur: true}, own: [],
   scan: {every: 2, from: 7, to: 21},
-  profile: {skills: [], languages: [], experience: '', education: '', hours: 20, free: {}, licence: false, rides: []},
+  profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], startfrom: '', roles: '', limits: '', finewith: [], extra: '', hours: 20, free: {}, licence: false, rides: []},
   match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
 };
 let original = START, settings = structuredClone(START);
@@ -280,7 +335,7 @@ function save(){
 
 // Plain fields: [id, part of the settings, whether it is a number]
 const FIELDS = [['active', null], ['every','scan',1], ['from','scan',1], ['to','scan',1],
-  ['experience','profile'], ['education','profile'], ['hours','profile',1], ['licence','profile'],
+  ...['about','links','startfrom','roles','limits','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'],
   ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes','budget'].map(id => [id, 'match'])];
 for (const id of ['from','to']) $(id).append(...Array.from({length: 24}, (_, h) => new Option(`${h}:00`, h)));
 for (const [id, part, isNumber] of FIELDS){
@@ -289,6 +344,7 @@ for (const [id, part, isNumber] of FIELDS){
     if (isNumber && (e.value === '' || !e.checkValidity())) return;
     (part ? settings[part] : settings)[id] = e.type === 'checkbox' ? e.checked : isNumber ? +e.value : e.value;
     if (part === 'scan' || id === 'active') times();
+    if (id === 'hours') drawPromise();
     save();
   });
 }
@@ -431,9 +487,7 @@ function drawCvs(){
     parse.setAttribute('aria-describedby', 'cvhint');
     const view = make('button', {type:'button', className:'quiet'}, 'View');
     view.addEventListener('click', () => {
-      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(cv.data), c => c.charCodeAt(0))], {type:'application/pdf'}));
-      window.open(url, '_blank', 'noopener');
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      openFile({type:'application/pdf', data: cv.data});
     });
     const remove = make('button', {type:'button', className:'quiet'}, 'Remove');
     remove.addEventListener('click', () => {
@@ -460,19 +514,23 @@ $('cvfile').addEventListener('change', async () => {
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
   say('');
   const free = USES.map(u => u[0]).slice(1).find(u => cvs.length && !cvs.some(c => c.use === u)) || 'all';
-  if (saveCvs([...cvs, {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: file.name.replace(/\.pdf$/i, ''), use: free, file: file.name, size: file.size, at: new Date().toISOString(), data: btoa(text)}])) drawCvs();
+  if (saveCvs([...cvs, {id: newId(), name: file.name.replace(/\.pdf$/i, ''), use: free, file: file.name, size: file.size, at: new Date().toISOString(), data: btoa(text)}])) drawCvs();
 });
 
-const RIDES = [['car','Car'],['bike','Bike'],['ebike','E-bike'],['scooter','Scooter or moped'],['ticket','Bus and train ticket']];
+const TICKS = {
+  rides: [['car','Car'],['bike','Bike'],['ebike','E-bike'],['scooter','Scooter or moped'],['ticket','Bus and train ticket']],
+  kinds: [['werkstudent','Werkstudent'],['mini','Mini-job'],['part','Part-time'],['shifts','Single shifts'],['internship','Internship'],['holiday','Semester break jobs']],
+  finewith: [['lifting','Heavy lifting'],['standing','Standing all day'],['outside','Working outside'],['cold','Cold storage'],['early','Starting before 6:00'],['late','Working after 22:00'],['guests','Talking to customers'],['phone','Phone calls'],['screen','Computer work']]
+};
 function drawProfile(){
   const p = settings.profile;
-  $('rides').replaceChildren(...RIDES.map(([id, name]) => {
-    const box = make('input', {type:'checkbox', checked: p.rides.includes(id)});
-    box.addEventListener('change', () => { p.rides = box.checked ? [...p.rides, id] : p.rides.filter(r => r !== id); save() });
+  for (const [key, options] of Object.entries(TICKS)) $(key).replaceChildren(...options.map(([id, name]) => {
+    const box = make('input', {type:'checkbox', checked: p[key].includes(id)});
+    box.addEventListener('change', () => { p[key] = box.checked ? [...p[key], id] : p[key].filter(r => r !== id); save() });
     return make('label', {className:'tick'}, box, name);
   }));
   chips('skills', p.skills, s => s);
-  chips('languages', p.languages, l => `${l.name} ${l.level}`);
+  drawLists();
   drawWeek();
 }
 // Free time: for each day (0 is Monday) a list of [start, end] in minutes after midnight, sorted and never overlapping.
@@ -547,8 +605,26 @@ function drawWeek(){
     box.append(list);
     return box;
   }));
-  const total = Object.values(free).flat().reduce((sum, [a, b]) => sum + b - a, 0) / 60;
-  $('freetotal').textContent = total ? `You are free for ${total} ${total === 1 ? 'hour' : 'hours'} a week.` : 'No free time added yet.';
+  drawPromise();
+}
+// What the free times add up to, and what kind of times they are.
+function drawPromise(){
+  const {free, hours: most} = settings.profile, has = d => !!free[d]?.length;
+  const all = Object.entries(free).flatMap(([d, ranges]) => ranges.map(([a, b]) => ({d: +d, a, b})));
+  const total = all.reduce((sum, r) => sum + r.b - r.a, 0) / 60;
+  const between = (from, to) => all.reduce((sum, r) => sum + Math.max(0, Math.min(r.b, to) - Math.max(r.a, from)), 0); // minutes
+  const week = [0, 1, 2, 3, 4].some(has), weekend = has(5) && has(6) ? 'Weekend' : has(5) ? 'Saturday' : has(6) ? 'Sunday' : '';
+  const tags = [
+    weekend && (week ? 'Incl. ' + weekend : weekend + ' Only'),
+    week && !weekend && 'Weekdays Only',
+    between(300, 480) >= 60 && 'Early Mornings',
+    between(1080, 1320) >= 120 && 'Evenings',
+    between(1320, 1440) + between(0, 300) >= 60 && 'Nights'
+  ].filter(Boolean);
+  $('promise').hidden = !total;
+  $('promised').textContent = total > most ? `${most}h+` : `${total}h`;
+  $('promisetext').textContent = total > most ? `a week. You are free for ${total}h and want to work at most ${most}h.` : 'a week';
+  $('promisetags').replaceChildren(...tags.map(t => make('span', {className:'state want'}, t)));
 }
 $('addskill').addEventListener('submit', event => {
   event.preventDefault();
@@ -558,15 +634,196 @@ $('addskill').addEventListener('submit', event => {
   save();
   drawProfile();
 });
-$('addlanguage').addEventListener('submit', event => {
-  event.preventDefault();
-  const name = $('language').value.trim(), p = settings.profile;
-  if (!name) return $('language').focus();
-  p.languages = [...p.languages.filter(l => l.name.toLowerCase() !== name.toLowerCase()), {name, level: $('level').value}];
-  $('language').value = '';
-  save();
-  drawProfile();
-});
+// ---- Lists of entries: experience, education, projects, languages, certificates ----
+// Fields: [key, label, kind, extra, when]. Kinds: text, area, select, check, month, file. The last one says when to ask.
+const LISTS = {
+  experience: {add:'Add Experience', logo: e => e.company || e.role, title: e => e.role || e.company || 'New experience',
+    sub: e => [[e.role && e.company, e.type], [time(e)], [e.place, e.mode]], text: e => e.text, tags: e => e.skills,
+    fields: [['role','Title','text','AI Engineer, waiter…'],['type','Employment type','select',['','Full-time','Part-time','Werkstudent','Internship','Mini-job','Freelance','Volunteer']],
+      ['company','Company','text'],['place','Location','text','Koblenz, Germany'],['mode','Location type','select',['','On-site','Hybrid','Remote']],
+      ['now','I currently work here','check'],['from','Start date','month'],['to','End date','month', null, e => !e.now],
+      ['text','Description','area','What you did, tools you used, what came out of it'],['skills','Skills you used','text','Python, teamwork…']]},
+  education: {add:'Add Education', logo: e => e.school || e.degree, title: e => e.school || 'New education',
+    sub: e => [[[STUDY[e.degree]?.short, e.field].filter(Boolean).join(', ')], [time(e), e.grade && 'Grade ' + e.grade]], text: e => [e.thesis && `${e.degree === 'phd' ? 'Topic' : 'Thesis'}: ${e.thesis}`, e.text].filter(Boolean).join('\n'),
+    fields: [['degree','Degree','select',[['','Choose'],['master','Master'],['bachelor','Bachelor'],['phd','Doctorate'],['diploma','Diplom or state exam'],['training','Ausbildung'],['school','School'],['course','Course or bootcamp']]],
+      ['school', e => STUDY[e.degree]?.place || 'School or university','text'],
+      ['field', e => STUDY[e.degree]?.field || 'Field of study','text', e => STUDY[e.degree]?.example || ''],
+      ['now','I am still doing this','check'],['from','Start date','month'],['to', e => e.now ? 'Expected end' : 'End date','month'],
+      ['grade','Grade','text','1.7, 3.5 of 4…', e => e.degree !== 'course'],['credits','ECTS so far','text','30 of 120', e => e.now && ['master','bachelor','diploma'].includes(e.degree)],
+      ['thesis', e => e.degree === 'phd' ? 'Research topic' : 'Thesis','text','', e => ['master','bachelor','phd','diploma'].includes(e.degree)],
+      ['text', e => STUDY[e.degree]?.text || 'Description','area']]},
+  projects: {add:'Add Project', title: e => e.name || 'New project', sub: e => [e.tools, span(e.from, e.to, false)],
+    fields: [['name','Name','text'],['tools','Tools used','text','Python, PyTorch…'],['link','Link','text','https://…'],['from','From','month'],['to','Until','month'],['text','What it does and what your part was','area']]},
+  languages: {add:'Add Language', title: e => [e.name || 'New language', e.level].filter(Boolean).join(' '), sub: e => [e.note], verified: e => e.cert && [e.cert, e.score].filter(Boolean).join(' '),
+    fields: [['name','Language','text','English'],['level','Level','select',['','A1','A2','B1','B2','C1','C2','Native']],['note','Remarks','text','For example only spoken'],
+      ['cert','Certificate','text','IELTS, Goethe, telc…'],['score','Score or grade','text'],['when','Date of the test','month'],['file','Certificate file','file']]},
+  certificates: {add:'Add Certificate', title: e => e.name || 'New certificate', sub: e => [e.issuer, month(e.when), e.until && 'valid until ' + month(e.until)],
+    fields: [['name','Name','text','Gesundheitszeugnis, AWS Cloud Practitioner…'],['issuer','Issued by','text'],['number','Number or link','text'],['when','Date','month'],['until','Valid until','month'],['file','File','file']]}
+};
+// What the form asks for depends on the degree.
+const STUDY = {
+  master: {short:'Master', place:'University', field:'Field of study', example:'Web and Data Science', text:'Courses, focus, activities'},
+  bachelor: {short:'Bachelor', place:'University', field:'Field of study', example:'Computer Science', text:'Courses, focus, activities'},
+  phd: {short:'Doctorate', place:'University', field:'Field', example:'Computer Science', text:'Research, publications, teaching'},
+  diploma: {short:'Diplom', place:'University', field:'Field of study', example:'Mechanical Engineering', text:'Courses, focus, activities'},
+  training: {short:'Ausbildung', place:'Company or training school', field:'Occupation', example:'Fachinformatiker', text:'What you learned'},
+  school: {short:'School', place:'School', field:'Final exam', example:'Abitur, HSC, A-levels', text:'Main subjects'},
+  course: {short:'Course', place:'Provider', field:'Topic', example:'Machine learning', text:'What you learned'}
+};
+function time(e){
+  const dates = !e.from ? month(e.to) : `${month(e.from)} – ${e.now ? 'Present' : month(e.to)}`.replace(/ – $/, '');
+  const end = e.now ? new Date().toISOString().slice(0, 7) : e.to;
+  if (!/-/.test(e.from || '') || !/-/.test(end || '')) return dates;
+  const [y1, m1] = e.from.split('-').map(Number), [y2, m2] = end.split('-').map(Number), n = (y2 - y1) * 12 + m2 - m1 + 1;
+  if (n < 1) return dates;
+  return `${dates} · ${[n >= 12 && `${Math.floor(n / 12)} yr${n >= 24 ? 's' : ''}`, n % 12 && `${n % 12} mo${n % 12 > 1 ? 's' : ''}`].filter(Boolean).join(' ')}`;
+}
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function month(v){ if (!v) return ''; const [y, m] = v.split('-'); return m ? `${MONTHS[m - 1]} ${y}` : y }
+const span = (from, to, open) => from && to ? `${month(from)} – ${month(to)}` : from ? month(from) + (open ? ' – now' : '') : month(to);
+function sketch(d){
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
+}
+
+// Certificate files are kept apart from the settings, by id: {file, type, data}.
+const FILES = 'jobx-files', FILE_LIMIT = 1024 * 1024;
+const readFiles = () => { try { return JSON.parse(localStorage.getItem(FILES)) || {} } catch { return {} } };
+const KNOWN = [['application/pdf', '%PDF-'], ['image/png', '\x89PNG'], ['image/jpeg', '\xff\xd8\xff']];
+async function readFile(file){
+  if (file.size > FILE_LIMIT) throw 'That file is bigger than 1 MB.';
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  const type = KNOWN.find(k => text.startsWith(k[1]))?.[0];
+  if (!type) throw 'Only PDF, PNG and JPG files work here.';
+  return {file: file.name, type, data: btoa(text)};
+}
+function openFile({type, data}){
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], {type}));
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function quiet(text, act){
+  const b = make('button', {type:'button', className:'quiet'}, text);
+  b.addEventListener('click', act);
+  return b;
+}
+
+// Newest first: what is still going on, then by end and start.
+const newest = (a, b) => !!b.now - !!a.now || (b.to || b.from || '').localeCompare(a.to || a.from || '') || (b.from || '').localeCompare(a.from || '');
+let openEntry = null;
+function drawLists(){
+  for (const box of document.querySelectorAll('[data-list]')) drawList(box, box.dataset.list);
+}
+function drawList(box, kind){
+  const spec = LISTS[kind], list = settings.profile[kind], message = make('p', {className:'hint'});
+  message.setAttribute('role', 'status');
+  const redraw = focus => { drawList(box, kind); if (focus) box.querySelector(focus)?.focus() };
+  const add = make('button', {type:'button'}, spec.add);
+  add.addEventListener('click', () => {
+    openEntry = {id: newId()};
+    list.push(openEntry);
+    drawLists();
+    box.querySelector('.form :is(input,select)')?.focus();
+  });
+  const entries = list.map((e, i) => {
+    e.id ||= newId();
+    const title = make('b'), sub = make('div', {className:'subs'}), face = spec.logo && logo('?'), badge = make('span', {className:'state on'}), here = `[data-entry="${e.id}"]`;
+    const describe = () => {
+      title.textContent = spec.title(e);
+      const lines = spec.sub(e), rows = Array.isArray(lines[0]) ? lines : [lines];
+      sub.replaceChildren(...rows.map(r => r.filter(Boolean).join(' · ')).filter(Boolean).map(t => make('small', {}, t)));
+      const words = openEntry?.id === e.id ? '' : spec.text?.(e);
+      if (words) sub.append(make('p', {}, words));
+      const used = openEntry?.id === e.id ? '' : spec.tags?.(e);
+      if (used) sub.append(make('small', {}, 'Skills: ' + used));
+      if (face) face.textContent = (spec.logo(e) || '?')[0].toUpperCase();
+      const proof = spec.verified?.(e);
+      badge.hidden = !proof;
+      if (proof) badge.replaceChildren(sketch('M5 13l4 4L19 7'), 'Verified · ' + proof);
+    };
+    describe();
+    const change = (key, value) => { if (value) e[key] = value; else delete e[key]; describe(); save() };
+    const isOpen = openEntry?.id === e.id;
+    const edit = quiet(isOpen ? 'Done' : 'Edit', () => {
+      openEntry = isOpen ? null : e;
+      if (isOpen && Object.keys(e).length === 1){ list.splice(i, 1); save() } // nothing was filled in
+      else if (isOpen && spec.logo){ list.sort(newest); save() }
+      drawLists();
+      box.querySelector(here + ' .line button')?.focus();
+    });
+    edit.setAttribute('aria-expanded', isOpen);
+    const row = make('div', {className:'entry'}, make('div', {className:'line' + (face ? ' tall' : '')}, face, make('div', {}, title, badge, sub), edit));
+    row.dataset.entry = e.id;
+    if (!isOpen) return row;
+
+    const form = make('div', {className:'form'}, ...spec.fields.filter(f => !f[4] || f[4](e)).map(([key, name, type, more]) => {
+      const label = typeof name === 'function' ? name(e) : name, extra = typeof more === 'function' ? more(e) : more;
+      const again = name => redraw(`${here} [name="${name}"]`);
+      if (type === 'check'){
+        const input = make('input', {type:'checkbox', name: key, checked: !!e[key]});
+        input.addEventListener('change', () => { if (input.checked && kind === 'experience') delete e.to; change(key, input.checked); again(key) });
+        return make('label', {className:'tick full'}, input, label);
+      }
+      if (type === 'text' || type === 'area'){
+        const input = make(type === 'area' ? 'textarea' : 'input', {value: e[key] || '', placeholder: extra || '', autocomplete:'off'});
+        input.addEventListener('input', () => change(key, input.value.trim()));
+        return make('label', {className: type === 'area' ? 'full' : ''}, label, input);
+      }
+      if (type === 'select'){
+        const input = make('select', {name: key}, ...extra.map(o => Array.isArray(o) ? new Option(o[1], o[0]) : new Option(o || 'Choose', o)));
+        input.value = e[key] || '';
+        input.addEventListener('change', () => { change(key, input.value); if (key === 'degree') again(key) });
+        return make('label', {}, label, input);
+      }
+      if (type === 'file'){
+        const stored = readFiles()[e[key]], input = make('input', {type:'file', accept:'.pdf,.png,.jpg,.jpeg', hidden:true});
+        input.addEventListener('change', async () => {
+          if (!input.files[0]) return;
+          try {
+            const id = newId(), next = {...readFiles(), [id]: await readFile(input.files[0])};
+            delete next[e[key]];
+            try { localStorage.setItem(FILES, JSON.stringify(next)) } catch { throw 'There is no room left in this browser for that file.' }
+            change(key, id);
+            redraw(here + ' .filebox button');
+          } catch (error){ message.textContent = typeof error === 'string' ? error : 'That file could not be read.' }
+        });
+        const choose = make('button', {type:'button'}, 'Add File');
+        choose.addEventListener('click', () => input.click());
+        const drop = () => { const next = readFiles(); delete next[e[key]]; localStorage.setItem(FILES, JSON.stringify(next)); change(key, ''); redraw(here + ' .filebox button') };
+        return make('fieldset', {}, label, make('div', {className:'filebox'}, stored ? stored.file : choose, stored && quiet('View', () => openFile(stored)), stored && quiet('Remove File', drop), input));
+      }
+      const [y = '', m = ''] = (e[key] || '').split('-'), now = new Date().getFullYear();
+      const year = make('select', {}, new Option('Year', ''), ...Array.from({length: 51}, (_, n) => new Option(now + 10 - n, now + 10 - n)));
+      const mon = make('select', {disabled: !y}, new Option('Month', ''), ...MONTHS.map((name, n) => new Option(name, String(n + 1).padStart(2, '0'))));
+      year.value = y;
+      mon.value = m;
+      year.setAttribute('aria-label', label + ', year');
+      mon.setAttribute('aria-label', label + ', month');
+      for (const part of [year, mon]) part.addEventListener('change', () => {
+        mon.disabled = !year.value;
+        if (!year.value) mon.value = '';
+        change(key, [year.value, mon.value].filter(Boolean).join('-'));
+      });
+      return make('fieldset', {}, label, make('div', {className:'pair'}, mon, year));
+    }));
+    row.append(form, quiet('Remove', () => {
+      list.splice(i, 1);
+      openEntry = null;
+      save();
+      redraw();
+      box.querySelector(':scope > [role=status]').replaceChildren(`“${spec.title(e)}” removed.`, quiet('Undo', () => { list.splice(i, 0, e); save(); redraw() }));
+    }));
+    return row;
+  });
+  box.replaceChildren(make('div', {className:'entries'}, ...entries), make('div', {className:'row'}, add), message);
+}
 
 function drawWeights(){
   $('weights').replaceChildren(...WEIGHTS.map(([key, name, hint]) => {
@@ -623,7 +880,12 @@ $('file').addEventListener('change', async () => {
 // A small picture in front of each heading. These are the only places with their own colour: everything inside stays blue and grey.
 const BADGES = {
   'CVs': [268, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], 'Skills': [38, 'M13 2L5 14h6l-1 8 8-12h-6z'], 'Languages': [178, 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5'],
-  'Background': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'When You Can Work': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
+  'About You': [335, 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7'],
+  'Education': [145, 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6'], 'Projects': [18, 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14'],
+  'Certificates and Permits': [38, 'M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM9 13l-2 8 5-3 5 3-2-8'],
+  'Looking For': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
+  'Fine With Me': [215, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6'], 'Anything Else': [268, 'M12 5v14M5 12h14'],
+  'Work Experience': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'When You Can Work': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
   'Getting Around': [18, 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01'],
   'Never Suggest': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'What Matters to You': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
   'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'], 'LLM Budget': [145, 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10'],
@@ -652,6 +914,12 @@ function start(){
   let own = null;
   try { own = JSON.parse(localStorage.getItem(KEY)) } catch {}
   settings = merge(original, own || {});
+  const p = settings.profile;
+  for (const key of ['experience', 'education']) if (typeof p[key] === 'string') p[key] = p[key].trim() ? [{text: p[key]}] : []; // these were plain text at first
+  if (own){ // files whose entry is gone
+    const files = readFiles(), used = new Set(Object.keys(LISTS).flatMap(k => p[k].map(e => e.file))), left = Object.fromEntries(Object.entries(files).filter(([id]) => used.has(id)));
+    if (Object.keys(left).length < Object.keys(files).length) localStorage.setItem(FILES, JSON.stringify(left));
+  }
   if (Array.isArray(settings.profile.free)){ // the first version only knew morning, afternoon and evening
     const old = settings.profile.free, free = {};
     for (const key of old){ const [d, part] = key.split('-'); (free[d] ||= []).push([[480, 720], [720, 1080], [1080, 1320]][part]) }
