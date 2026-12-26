@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>jobx board</title>
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220)}
@@ -32,10 +32,10 @@ h1{font-size:34px;line-height:1.05;margin:0}
 #manage:hover{color:var(--blue)}
 #manage svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
-nav button{flex:none;border:0;background:none;border-radius:4px 4px 0 0;padding:0 14px}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:4px 4px 0 0}
+nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 </style>
-<header><div class="wrap"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p><a id="manage" href="manage.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
+<header><div class="wrap"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p><a id="manage" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
 <div class="wrap"><nav id="tabs" aria-label="Lists"></nav></div>
 
 <style>
@@ -223,8 +223,8 @@ button:active,.acts a:active{transform:scale(.96)}
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
-<script src="config.js"></script>
-<script src="sync.js"></script>
+<script src="/config.js"></script>
+<script src="/sync.js"></script>
 <script type="module">
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
@@ -651,8 +651,8 @@ for (const name of ['list','map']) $('view-' + name).addEventListener('click', (
 });
 function startMap(){
   return mapLoading ||= new Promise((done, failed) => {
-    document.head.append(make('link', {rel:'stylesheet', href:'leaflet.css'}));
-    document.head.append(make('script', {src:'leaflet.js', onload:done, onerror:failed}));
+    document.head.append(make('link', {rel:'stylesheet', href:'/leaflet.css'}));
+    document.head.append(make('script', {src:'/leaflet.js', onload:done, onerror:failed}));
   }).then(() => {
     map = L.map('map', {scrollWheelZoom:false, maxZoom:18}).setView([50.3569, 7.5890], 12);
     map.attributionControl.setPrefix(false);
@@ -714,9 +714,15 @@ function render(enter){
   const rows = (tab === 'new' ? inTab.filter(j => passes(j, f)) : inTab.filter(j => passes(j, {q: f.q}))).sort(SORT[f.sort]);
   $('tabs').replaceChildren(...TABS.map(([key, name]) => {
     const n = jobs.filter(j => stateOf(j) === key).length;
-    const b = make('button', {type:'button', id:'tab-' + key}, `${name} ${n}`);
-    b.setAttribute('aria-pressed', key === tab);
-    b.addEventListener('click', () => { tab = key; shown = PAGE; render(true); $('tab-' + key).focus() });
+    const b = make('a', {href: pathOf(key), id:'tab-' + key}, `${name} ${n}`);
+    if (key === tab) b.setAttribute('aria-current', 'page');
+    b.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return; // opens a new tab or window
+      event.preventDefault();
+      if (key !== tab) window.history.pushState(null, '', pathOf(key));
+      go(key);
+      $('tab-' + key).focus();
+    });
     return b;
   }));
   for (const e of $('filters').querySelectorAll('label:not(:has(#q)):not(:has(#sort))')) e.hidden = tab !== 'new';
@@ -744,6 +750,12 @@ function render(enter){
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
     {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Applications they turn down, or never answer, move here.', declined:'You have not declined anything. Jobs you turn down yourself move here.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
 }
+
+// Every tab has its own address, like /applied. New is the start page.
+function pathOf(key){ return key === 'new' ? '/' : '/' + key }
+function tabNow(){ return TABS.find(([key]) => pathOf(key) === location.pathname)?.[0] || 'new' }
+function go(key){ tab = key; shown = PAGE; render(true) }
+addEventListener('popstate', () => go(tabNow()));
 
 let turn = 0;
 function mark(job, state){
@@ -855,7 +867,7 @@ function loadMine(){
   marks = all.marks;
   notes = all.notes;
   // Jobs you saved or applied to stay listed after their ad has left the feed.
-  const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.gone || updated}));
+  const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.gone || updated || new Date().toISOString()}));
   jobs = feedReady ? [...feed, ...kept] : [];
   measure();
 }
@@ -883,12 +895,13 @@ async function loadJobs(){
       fillFields();
       render(first);
     }
-    $('status').textContent = `Jobs checked ${ago(updated)}`;
+    $('status').textContent = updated ? `Jobs checked ${ago(updated)}` : 'No scan yet';
   } catch {
-    $('status').textContent = updated ? `Can’t check for new jobs right now. Showing jobs from ${ago(updated)}.` : 'Can’t load the jobs. Reload the page to try again.';
+    $('status').textContent = feedReady ? 'Can’t check for new jobs right now.' + (updated ? ` Showing jobs from ${ago(updated)}.` : '') : 'Can’t load the jobs. Reload the page to try again.';
   }
   loading = false;
 }
+tab = tabNow();
 loadMine();
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
 addEventListener('jobx-changed', () => { loadMine(); render() });

@@ -1,0 +1,14 @@
+# Every tab has its own address. 200 means: show this page, but keep the address.
+/saved / 200
+/applied / 200
+/interview / 200
+/rejected / 200
+/declined / 200
+/hidden / 200
+/gone / 200
+/manage/matching /manage 200
+/manage/scanning /manage 200
+/manage/sources /manage 200
+/manage/llm /manage 200
+/manage/data /manage 200
+/manage/backup /manage 200
