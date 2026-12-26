@@ -169,11 +169,10 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 14px;font-size:14px;color:var(--soft)}
 #legend span{display:inline-flex;gap:6px;align-items:center}
 .dot{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid #fff;background:var(--c);color:#fff;font-weight:700;font-size:14px;line-height:1;box-shadow:0 1px 5px #0007}
-.dot.about{background:#fff;border:3px dashed var(--c);color:#111}
 .dot.on{outline:3px solid #0c0f14;outline-offset:1px}
 .dot svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#legend button{min-height:32px;border:0;background:none;padding:0;color:var(--blue);text-decoration:underline;margin-left:auto}
 #legend .dot{width:15px;height:15px;box-shadow:none}
-#legend .about{border-width:2px}
 .leaflet-marker-icon:hover{z-index:9999!important}
 footer{padding:28px 0 40px;color:var(--soft);font-size:14px}
 footer p{margin:0 0 20px;max-width:70ch}
@@ -637,9 +636,7 @@ $('matchall').addEventListener('click', () => {
 const MAP_TABS = ['new','saved'];
 const PINS = {student:['#a34b00','Student Jobs'], mini:['#1c5bd9','Mini-Jobs'], other:['#4b5563','Part-Time and Other']};
 const pinKind = job => { const t = typesOf(job); return t.includes('Werkstudent') || t.includes('Student Job') ? 'student' : t.includes('Mini-Job') ? 'mini' : 'other' };
-let view = 'list', map = null, mapLoading = null, pins = null, mapRows = [], picked = [], pickedOpen = new Set(), fitted = '';
-// Jobs of the group you clicked. Those on the same spot fan out around it, from this zoom on.
-let fan = new Set(), fanZoom = 0;
+let view = 'list', map = null, mapLoading = null, pins = null, allRows = [], mapRows = [], picked = [], pickedOpen = new Set(), fitted = '';
 try { if (localStorage.getItem('jobx-view') === 'map') view = 'map' } catch {}
 for (const name of ['list','map']) $('view-' + name).addEventListener('click', () => {
   view = name;
@@ -655,74 +652,51 @@ function startMap(){
     map.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
     pins = L.layerGroup().addTo(map);
-    map.on('zoomend', drawPins);
     // Scrolling the page past the map should not zoom it, so the wheel works only after a click on it.
     map.on('click', () => map.scrollWheelZoom.enable());
     map.getContainer().addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
   });
 }
-function dot(kind, exact, text, on){
-  const e = make('span', {className:`dot${exact ? '' : ' about'}${on ? ' on' : ''}`}, text);
+function dot(kind, text, on){
+  const e = make('span', {className:`dot${on ? ' on' : ''}`}, text);
   e.style.setProperty('--c', PINS[kind]?.[0] || kind);
   return e;
 }
 function drawPins(){
   pins.clearLayers();
   const home = getHome();
-  if (home) L.marker([home.lat, home.lon], {icon: L.divIcon({className:'', html: dot('#0f7a40', true, icon('home')), iconSize:[32, 32]}), keyboard:false, interactive:false, zIndexOffset:5000}).addTo(pins);
-  // Pins that would cover each other become one pin with a number.
-  const groups = [];
-  for (const job of mapRows){
-    const at = map.project([job.lat, job.lon]), near = groups.find(g => g.at.distanceTo(at) < 34);
-    if (near) near.jobs.push(job); else groups.push({at, jobs:[job]});
-  }
-  const pieces = groups.flatMap(g => {
-    if (g.jobs.length < 2 || map.getZoom() < fanZoom || !g.jobs.every(j => fan.has(j.id))) return [g];
-    const spots = g.jobs.map(j => map.project([j.lat, j.lon])), n = spots.length;
-    const middle = L.point(spots.reduce((t, s) => t + s.x, 0) / n, spots.reduce((t, s) => t + s.y, 0) / n);
-    const radius = Math.max(38, n * 30 / (2 * Math.PI));
-    return g.jobs.map((job, i) => {
-      const turn = 2 * Math.PI * i / n - Math.PI / 2, at = map.unproject(middle.add([radius * Math.cos(turn), radius * Math.sin(turn)]));
-      L.polyline([map.unproject(spots[i]), at], {color:'#0c0f14', weight:1.5, opacity:.7, interactive:false}).addTo(pins);
-      return {jobs:[job], place: at};
-    });
-  });
-  for (const g of pieces){
-    const many = g.jobs.length > 1, kinds = new Set(g.jobs.map(pinKind)), size = many ? Math.min(46, 30 + g.jobs.length) : 24;
-    const place = g.place || (many ? L.latLngBounds(g.jobs.map(j => [j.lat, j.lon])).getCenter() : [g.jobs[0].lat, g.jobs[0].lon]);
-    const name = many ? `${g.jobs.length} jobs` : `${cleanTitle(g.jobs[0].title)}, ${g.jobs[0].company}${g.jobs[0].address ? '' : ' (approximate place)'}`;
-    const face = dot(kinds.size === 1 ? [...kinds][0] : '#0c0f14', g.jobs.some(j => j.address), many && String(g.jobs.length), g.jobs.some(j => picked.includes(j.id)));
-    const m = L.marker(place, {icon: L.divIcon({className:'', html: face, iconSize:[size, size]}), title: name}).addTo(pins);
+  if (home) L.marker([home.lat, home.lon], {icon: L.divIcon({className:'', html: dot('#0f7a40', icon('home')), iconSize:[32, 32]}), keyboard:false, interactive:false, zIndexOffset:5000}).addTo(pins);
+  // One pin per address. Only jobs in the very same building share one, with their number on it.
+  const places = Map.groupBy(mapRows, j => `${j.lat.toFixed(5)},${j.lon.toFixed(5)}`);
+  for (const here of places.values()){
+    const many = here.length > 1, kinds = new Set(here.map(pinKind)), size = many ? 28 : 22;
+    const name = many ? `${here.length} jobs at ${here[0].address}` : `${cleanTitle(here[0].title)}, ${here[0].company}`;
+    const face = dot(kinds.size === 1 ? [...kinds][0] : '#0c0f14', many && String(here.length), here.some(j => picked.includes(j.id)));
+    const m = L.marker([here[0].lat, here[0].lon], {icon: L.divIcon({className:'', html: face, iconSize:[size, size]}), title: name}).addTo(pins);
     m.getElement().setAttribute('aria-label', name);
-    m.on('click', () => {
-      picked = g.jobs.map(j => j.id);
-      pickedOpen = new Set(many ? [] : picked);
-      drawPicked();
-      const bounds = L.latLngBounds(g.jobs.map(j => [j.lat, j.lon]));
-      if (many){
-        fan = new Set(picked);
-        const oneSpot = bounds.getSouthWest().equals(bounds.getNorthEast()); // closer would not show more
-        fanZoom = Math.max(map.getZoom(), oneSpot ? 14 : Math.min(17, map.getBoundsZoom(bounds, false, L.point(140, 140))));
-        if (fanZoom > map.getZoom()) return map.setView(bounds.getCenter(), fanZoom); // the pins are drawn again after zooming
-        map.panInside(place, {padding:[90, 90]});
-      } else if (!fan.has(picked[0])) fan = new Set();
-      drawPins();
-    });
+    m.on('click', () => { choose(here); drawPins() });
   }
+}
+function choose(some){
+  picked = some.map(j => j.id);
+  pickedOpen = new Set(some.length > 1 ? [] : picked);
+  drawPicked();
 }
 function drawPicked(){
   if (typingIn($('picked'))) return;
-  const chosen = mapRows.filter(j => picked.includes(j.id));
+  const chosen = allRows.filter(j => picked.includes(j.id));
   $('picked').hidden = !chosen.length;
   $('picked').replaceChildren(...chosen.map(j => row(j, pickedOpen)));
 }
 async function drawMap(rows, key){
-  mapRows = rows.filter(j => j.lat != null && !j.remote);
-  const missing = rows.length - mapRows.length;
+  allRows = rows;
+  // Without a street the ad only gives the middle of the town, and a pin there would be wrong.
+  mapRows = rows.filter(j => j.address && j.lat != null && !j.remote);
+  const rest = rows.filter(j => !mapRows.includes(j));
   drawPicked();
-  $('legend').replaceChildren(...Object.entries(PINS).map(([kind, [, name]]) => make('span', {}, dot(kind, true), name)),
-    make('span', {}, dot('#4b5563', false), 'Approximate Place'), make('span', {}, dot('#0c0f14', true), 'Mixed Group'),
-    ...(missing ? [make('span', {}, `${missing} ${missing === 1 ? 'job is' : 'jobs are'} remote or without a place, see List`)] : []));
+  const legend = Object.entries(PINS).map(([kind, [, name]]) => make('span', {}, dot(kind), name));
+  if (rest.length) legend.push(button(`${rest.length} ${rest.length === 1 ? 'job has' : 'jobs have'} no street address`, () => { choose(rest); if (map) drawPins() }));
+  $('legend').replaceChildren(...legend);
   try { await startMap() } catch { mapLoading = null; $('legend').textContent = 'The map could not load. Reload the page, or use List.'; return }
   map.invalidateSize();
   if (key !== fitted && mapRows.length){ fitted = key; map.fitBounds(L.latLngBounds(mapRows.map(j => [j.lat, j.lon])), {padding:[30, 30], maxZoom:15, animate:false}) }
