@@ -43,6 +43,13 @@ h2{font-size:18px;line-height:1.3;margin:0}
 .col{display:grid;gap:14px;margin-top:14px}
 .tick{display:flex!important;align-items:center;gap:10px;min-height:40px;color:var(--ink)!important;font-size:16px!important}
 .ticks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 20px;margin-top:10px}
+.cv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto;gap:6px 14px;align-items:end;padding:14px 0;border-top:1px solid var(--rule)}
+.cv:first-child{border:0}
+#cvs:not(:empty){margin-top:6px}
+.cv label{font-size:13px;color:var(--soft)}
+.cv label>*{display:block;width:100%;color:var(--ink);font-size:16px}
+.cv small{grid-column:1/-1;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.cv .buttons{display:flex;gap:4px;align-items:center}
 .inline{display:flex;flex-wrap:wrap;gap:0 24px}
 .hint+.inline{margin-top:8px}
 .switch{appearance:none;width:52px!important;height:30px!important;border-radius:15px;background:light-dark(#aab1bd,#4a515e);position:relative;flex:none;cursor:pointer;transition:background-color .15s}
@@ -92,7 +99,7 @@ h2+.source{border:0;padding-bottom:0}
 .range button{min-height:38px;width:36px;padding:0;border:0;background:none;font-size:19px;line-height:1}
 .plus{font-weight:500;min-height:38px;padding:0 10px;white-space:nowrap}
 h2{display:flex;align-items:center;gap:10px}
-.badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:var(--pale);color:var(--blue)}
+.badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:light-dark(hsl(var(--h) 85% 91%),hsl(var(--h) 40% 24%));color:light-dark(hsl(var(--h) 75% 36%),hsl(var(--h) 85% 76%))}
 .badge svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-weight:700;background:light-dark(#e9ecf1,#2a2f39);color:var(--soft)}
 .weight{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--rule)}
@@ -105,6 +112,7 @@ h2{display:flex;align-items:center;gap:10px}
 .levels label:has(:checked){background:light-dark(#5b6472,#9aa3b1);color:light-dark(#fff,#0c1220);font-weight:500}
 .levels label:not(:first-child):has(:checked){background:var(--blue);color:var(--onblue)}
 .levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
+@media(max-width:620px){.cv{grid-template-columns:1fr}}
 @media(max-width:520px){.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .state{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
@@ -152,9 +160,12 @@ h2{display:flex;align-items:center;gap:10px}
 
 <section id="profile">
   <div class="card">
-    <h2>CV</h2>
-    <p class="hint">jobx will read your CV and fill in the fields below for you to check. This page is still public, so uploading comes with the login.</p>
-    <div class="row"><button type="button" disabled>Upload CV</button></div>
+    <h2>CVs</h2>
+    <p class="hint">Add one for each kind of job. They stay in this browser and are not uploaded.</p>
+    <div id="cvs"></div>
+    <div class="row"><button type="button" id="addcv">Add CV</button><input type="file" id="cvfile" accept="application/pdf,.pdf" hidden></div>
+    <p class="hint" id="cvmsg" role="status"></p>
+    <p class="hint" id="cvhint" hidden>“Parse CV” lets the LLM read that CV and fill in Skills, Languages and Background. It only runs when you press it, and changes nothing else. It works once the LLM is connected.</p>
   </div>
   <div class="card">
     <h2>Skills</h2>
@@ -222,7 +233,7 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="backup" hidden>
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint">One file with your saved jobs, applications, notes, filters, home and these settings. You need it once to move everything to the new address. It contains your home location, so keep it private.</p>
+    <p class="hint">One file with your saved jobs, applications, notes, filters, home, CVs and these settings. You need it once to move everything to the new address. It contains your home location and CVs, so keep it private.</p>
     <div class="row"><button type="button" class="main" id="download">Download Backup</button><button type="button" id="restore">Restore Backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p id="backupmsg" class="hint" role="status"></p>
   </div>
@@ -237,7 +248,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script>
 {
 const $ = id => document.getElementById(id);
-const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', KEY];
+const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', KEY];
 const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
@@ -393,6 +404,65 @@ function chips(id, list, text){
     return make('span', {className:'chip'}, text(item), x);
   }));
 }
+// CVs are kept apart from the settings, because the files are big. Each is {id, name, use, file, size, at, data}.
+const CVS = 'jobx-cvs', CV_LIMIT = 1024 * 1024;
+const USES = [['all','All jobs'],['field','My own field'],['odd','Service and odd jobs']];
+let cvs = [];
+function readCvs(){ try { cvs = JSON.parse(localStorage.getItem(CVS)) || [] } catch { cvs = [] } }
+function saveCvs(next){
+  try { localStorage.setItem(CVS, JSON.stringify(next)) }
+  catch { $('cvmsg').textContent = 'There is no room left in this browser for that. Remove another CV first.'; return false }
+  cvs = next;
+  $('saved').textContent = 'Saved';
+  clearTimeout(timer);
+  timer = setTimeout(() => { $('saved').textContent = '' }, 2500);
+  return true;
+}
+function drawCvs(){
+  $('cvhint').hidden = !cvs.length;
+  $('addcv').textContent = cvs.length ? 'Add Another CV' : 'Add CV';
+  $('cvs').replaceChildren(...cvs.map(cv => {
+    const name = make('input', {type:'text', value: cv.name, maxLength: 60, autocomplete:'off'});
+    name.addEventListener('change', () => { saveCvs(cvs.map(c => c.id === cv.id ? {...c, name: name.value.trim() || c.file} : c)); drawCvs() });
+    const use = make('select', {}, ...USES.map(([v, t]) => new Option(t, v)));
+    use.value = cv.use;
+    use.addEventListener('change', () => saveCvs(cvs.map(c => c.id === cv.id ? {...c, use: use.value} : c)));
+    const parse = make('button', {type:'button', disabled:true}, 'Parse CV');
+    parse.setAttribute('aria-describedby', 'cvhint');
+    const view = make('button', {type:'button', className:'quiet'}, 'View');
+    view.addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(cv.data), c => c.charCodeAt(0))], {type:'application/pdf'}));
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    });
+    const remove = make('button', {type:'button', className:'quiet'}, 'Remove');
+    remove.addEventListener('click', () => {
+      const before = cvs;
+      saveCvs(cvs.filter(c => c.id !== cv.id));
+      drawCvs();
+      const back = make('button', {type:'button', className:'quiet'}, 'Undo');
+      back.addEventListener('click', () => { if (saveCvs(before)) $('cvmsg').textContent = ''; drawCvs() });
+      $('cvmsg').replaceChildren(`“${cv.name}” removed.`, back);
+    });
+    return make('div', {className:'cv'}, make('label', {}, 'Name', name), make('label', {}, 'Use for', use), make('div', {className:'buttons'}, parse, view, remove),
+      make('small', {}, `${cv.file} · ${Math.max(1, Math.round(cv.size / 1024))} KB · added ${new Date(cv.at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}`));
+  }));
+}
+$('addcv').addEventListener('click', () => $('cvfile').click());
+$('cvfile').addEventListener('change', async () => {
+  const file = $('cvfile').files[0], say = text => { $('cvmsg').textContent = text };
+  $('cvfile').value = '';
+  if (!file) return;
+  if (file.size > CV_LIMIT) return say('That file is bigger than 1 MB. Export a smaller PDF.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') return say('That is not a PDF. Save your CV as a PDF first.');
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  say('');
+  const free = USES.map(u => u[0]).slice(1).find(u => cvs.length && !cvs.some(c => c.use === u)) || 'all';
+  if (saveCvs([...cvs, {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: file.name.replace(/\.pdf$/i, ''), use: free, file: file.name, size: file.size, at: new Date().toISOString(), data: btoa(text)}])) drawCvs();
+});
+
 const RIDES = [['car','Car'],['bike','Bike'],['ebike','E-bike'],['scooter','Scooter or moped'],['ticket','Bus and train ticket']];
 function drawProfile(){
   const p = settings.profile;
@@ -515,7 +585,7 @@ function draw(){
     const e = $(id), value = (part ? settings[part] : settings)[id];
     if (e.type === 'checkbox') e.checked = value; else e.value = value;
   }
-  times(); drawSearches(); drawSources(); drawProfile(); drawWeights();
+  times(); drawSearches(); drawSources(); readCvs(); drawCvs(); drawProfile(); drawWeights();
 }
 
 let undo = null;
@@ -550,21 +620,22 @@ $('file').addEventListener('change', async () => {
   } catch { $('backupmsg').textContent = 'That is not a jobx backup, or the file is damaged. Nothing was changed.' }
 });
 
-// A small picture in front of each heading.
+// A small picture in front of each heading. These are the only places with their own colour: everything inside stays blue and grey.
 const BADGES = {
-  'CV': 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5', 'Skills': 'M13 2L5 14h6l-1 8 8-12h-6z', 'Languages': 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5',
-  'Background': 'M3 8h18v12H3zM8 8V5h8v3M3 13h18', 'When You Can Work': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3',
-  'Getting Around': 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01',
-  'Never Suggest': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', 'What Matters to You': 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z',
-  'In Your Own Words': 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', 'LLM Budget': 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10',
-  'Collect jobs': 'M12 3v11M7 10l5 5 5-5M4 20h16', 'Schedule': 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
-  'Scanning Now': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', 'Not Connected Yet': 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4',
-  'Backup': 'M4 5h16v5H4zM5 10v10h14V10M10 14h4', 'Start Over': 'M5 12a7 7 0 1 0 2-5M4 4v5h5'
+  'CVs': [268, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], 'Skills': [38, 'M13 2L5 14h6l-1 8 8-12h-6z'], 'Languages': [178, 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5'],
+  'Background': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'When You Can Work': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
+  'Getting Around': [18, 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01'],
+  'Never Suggest': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'What Matters to You': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
+  'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'], 'LLM Budget': [145, 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10'],
+  'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
+  'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
 };
 for (const h of document.querySelectorAll('h2')){
-  const path = BADGES[h.textContent];
+  const [hue, path] = BADGES[h.textContent];
   const badge = make('span', {className:'badge', innerHTML:'<svg viewBox="0 0 24 24"><path/></svg>'});
   badge.querySelector('path').setAttribute('d', path);
+  badge.style.setProperty('--h', hue);
   badge.setAttribute('aria-hidden', 'true');
   h.prepend(badge);
 }
