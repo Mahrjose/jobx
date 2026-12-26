@@ -43,6 +43,8 @@ h2{font-size:18px;line-height:1.3;margin:0}
 .col{display:grid;gap:14px;margin-top:14px}
 .tick{display:flex!important;align-items:center;gap:10px;min-height:40px;color:var(--ink)!important;font-size:16px!important}
 .ticks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 20px;margin-top:10px}
+.inline{display:flex;flex-wrap:wrap;gap:0 24px}
+.hint+.inline{margin-top:8px}
 .switch{appearance:none;width:52px!important;height:30px!important;border-radius:15px;background:light-dark(#aab1bd,#4a515e);position:relative;flex:none;cursor:pointer;transition:background-color .15s}
 .switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 .switch:checked{background:var(--blue)}
@@ -177,7 +179,11 @@ h2{display:flex;align-items:center;gap:10px}
     <div class="row"><label>Most hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
     <div id="week"></div>
     <p class="hint" id="freetotal" role="status"></p>
-    <label class="tick"><input type="checkbox" id="licence">I have a driving licence</label>
+  </div>
+  <div class="card">
+    <h2>Getting Around</h2>
+    <p class="hint">Tick everything you have and could use for work.</p>
+    <div class="inline"><label class="tick"><input type="checkbox" id="licence">Driving licence</label><span id="rides" class="inline"></span></div>
   </div>
 </section>
 
@@ -239,7 +245,7 @@ const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
   active: true, searches: [], sources: {arbeitsagentur: true}, own: [],
   scan: {every: 2, from: 7, to: 21},
-  profile: {skills: [], languages: [], experience: '', education: '', hours: 20, free: {}, licence: false},
+  profile: {skills: [], languages: [], experience: '', education: '', hours: 20, free: {}, licence: false, rides: []},
   match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
 };
 let original = START, settings = structuredClone(START);
@@ -387,8 +393,14 @@ function chips(id, list, text){
     return make('span', {className:'chip'}, text(item), x);
   }));
 }
+const RIDES = [['car','Car'],['bike','Bike'],['ebike','E-bike'],['scooter','Scooter or moped'],['ticket','Bus and train ticket']];
 function drawProfile(){
   const p = settings.profile;
+  $('rides').replaceChildren(...RIDES.map(([id, name]) => {
+    const box = make('input', {type:'checkbox', checked: p.rides.includes(id)});
+    box.addEventListener('change', () => { p.rides = box.checked ? [...p.rides, id] : p.rides.filter(r => r !== id); save() });
+    return make('label', {className:'tick'}, box, name);
+  }));
   chips('skills', p.skills, s => s);
   chips('languages', p.languages, l => `${l.name} ${l.level}`);
   drawWeek();
@@ -542,6 +554,7 @@ $('file').addEventListener('change', async () => {
 const BADGES = {
   'CV': 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5', 'Skills': 'M13 2L5 14h6l-1 8 8-12h-6z', 'Languages': 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5',
   'Background': 'M3 8h18v12H3zM8 8V5h8v3M3 13h18', 'When You Can Work': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3',
+  'Getting Around': 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01',
   'Never Suggest': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', 'What Matters to You': 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z',
   'In Your Own Words': 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', 'LLM Budget': 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10',
   'Collect jobs': 'M12 3v11M7 10l5 5 5-5M4 20h16', 'Schedule': 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
