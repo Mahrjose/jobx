@@ -1303,7 +1303,7 @@ function stepForm(s, describe){
   }
   if (stepTab === 'model') body.append(option('connection', 'Provider', pick('connection', providers, true)), option('model', 'Model', pick('model', modelsOf(s.connection))),
     option('backup', 'If it fails, use', pick('backup', [['', 'Nothing'], ...providers], true)), ...(s.backup ? [option('backupModel', 'Backup model', pick('backupModel', modelsOf(s.backup)))] : []),
-    option('max', 'Longest answer in tokens', number('max', 1, 200000)), option('effort', 'Thinking effort', pick('effort', [['','Default'],['low','Low'],['medium','Medium'],['high','High']])), option('temperature', 'Temperature', number('temperature', 0, 2, true), 'Lower is steadier. Not every model accepts it.'),
+    option('max', 'Longest answer in tokens', number('max', 1, 200000)), option('effort', 'Thinking effort', pick('effort', [['','Default'],['none','Off'],['low','Low'],['medium','Medium'],['high','High']])), option('temperature', 'Temperature', number('temperature', 0, 2, true), 'Lower is steadier. Not every model accepts it.'),
     option('retries', 'Tries after an error', number('retries', 0, 10)), option('timeout', 'Give up after seconds', number('timeout', 5, 900)), option('parallel', 'At the same time', number('parallel', 1, 50)),
     make('div', {className:'full inline'}, tick('reuse', 'Reuse the last result if nothing changed'), tick('batch', 'Use batch mode if offered (cheaper, slower)')));
   if (stepTab === 'when'){
