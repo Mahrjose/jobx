@@ -1203,7 +1203,7 @@ function drawConnections(){
     const text = (key, placeholder) => { const e = make('input', {type:'text', value: c[key], placeholder: placeholder || '', autocomplete:'off'}); e.addEventListener('input', () => { c[key] = e.value.trim(); describe(); save() }); return e };
     const pick = make('select', {}, ...Object.entries(KINDS_LLM).map(([k, v]) => new Option(v.name, k)));
     pick.value = c.kind;
-    pick.addEventListener('change', () => { const k = KINDS_LLM[pick.value]; if (c.name === kind.name || c.name === 'Anthropic') c.name = k.name; Object.assign(c, {kind: pick.value, url: k.url, secret: k.secret, models: []}); save(); keepFocus(box, drawConnections); drawSteps() });
+    pick.addEventListener('change', () => { const k = KINDS_LLM[pick.value]; if (c.name === kind.name || ['Anthropic', 'OpenRouter'].includes(c.name)) c.name = k.name; Object.assign(c, {kind: pick.value, url: k.url, secret: k.secret, models: []}); save(); keepFocus(box, drawConnections); drawSteps() });
     const secret = make('input', {type:'text', value: c.secret, autocomplete:'off'}), warn = make('small');
     secret.addEventListener('input', () => {
       const v = secret.value.trim(), ok = /^[A-Z][A-Z0-9_]{2,39}$/.test(v);
