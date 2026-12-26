@@ -205,6 +205,7 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="sources" hidden>
   <div class="card">
     <h2>Scanning Now</h2>
+    <div class="source"><input type="checkbox" class="switch" role="switch" id="s-test" aria-label="Scan Test"><div><b>Test</b> <a href="/test/" target="_blank" rel="noopener">Visit</a><p class="hint">12 made-up ads, to check that everything works.</p></div><span class="state" id="teststate"></span></div>
     <div class="source"><input type="checkbox" class="switch" role="switch" id="s-arbeitsagentur" aria-label="Scan Arbeitsagentur"><div><b>Arbeitsagentur</b> <a href="https://www.arbeitsagentur.de/jobsuche/" target="_blank" rel="noopener">Visit</a><p class="hint">The general job board of the German state, for everyone. The searches below pick out what suits students.</p></div><span class="state on" id="aastate"></span></div>
     <h3>Searches</h3>
     <div id="searches"></div>
@@ -454,6 +455,9 @@ let editing = null;
 function drawSearches(){
   const on = settings.sources.arbeitsagentur, active = settings.searches.filter(s => s.on).length;
   $('s-arbeitsagentur').checked = on;
+  $('s-test').checked = !!settings.sources.test;
+  $('teststate').className = 'state' + (settings.sources.test ? ' on' : '');
+  $('teststate').textContent = settings.sources.test ? 'On' : 'Off';
   $('aastate').className = 'state' + (on ? ' on' : '');
   $('aastate').textContent = on ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'Off';
   $('searches').replaceChildren(...settings.searches.map((s, i) => {
@@ -494,6 +498,7 @@ function drawSearches(){
   }));
 }
 $('s-arbeitsagentur').addEventListener('change', event => { settings.sources.arbeitsagentur = event.target.checked; save(); drawSearches() });
+$('s-test').addEventListener('change', event => { settings.sources.test = event.target.checked; save(); drawSearches() });
 $('addsearch').addEventListener('click', () => {
   editing = {on:true, words:'', kind:'any', remote:false, place:'Koblenz', radius:25};
   settings.searches.push(editing);
@@ -518,6 +523,7 @@ function logo(name){
   return e;
 }
 $('s-arbeitsagentur').after(logo('Arbeitsagentur'));
+$('s-test').after(logo('Test'));
 function drawSources(){
   const line = (name, url, about, on, set, remove) => {
     const box = make('input', {type:'checkbox', className:'switch', checked: on});
@@ -1467,7 +1473,7 @@ const when = iso => new Date(iso).toLocaleString('en-GB', {weekday:'short', day:
 function runText(r){
   const c = r.counts || {}, off = r.error ? r.error + '.' : '';
   if (r.status === 'running') return r.kind === 'scan' ? 'Looking for jobs…' : 'The LLM is working…';
-  if (r.kind === 'scan') return [off, c.new != null && `${c.new} new`, c.gone ? `${c.gone} gone` : '', c.active != null && `${c.active} online`, c.note].filter(Boolean).join(' · ') || 'Nothing to do';
+  if (r.kind === 'scan') return [c.only && `Only ${c.only}`, off, c.new != null && `${c.new} new`, c.gone ? `${c.gone} gone` : '', c.active != null && `${c.active} online`, c.note].filter(Boolean).join(' · ') || 'Nothing to do';
   return [off, c.read ? `${plural(c.read, 'ad')} read` : '', c.match ? `${c.match} matched` : '', c.failed && !off ? `${c.failed} failed` : '', c.waiting ? `${c.waiting} waiting` : '', c.cost ? `${money(c.cost)} paid` : '', c.note && !off ? c.note : ''].filter(Boolean).join(' · ') || 'Nothing new to read';
 }
 async function openRuns(){
