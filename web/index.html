@@ -200,7 +200,7 @@ function put(e, v){
   if (e.type === 'checkbox') e.checked = v; else { const old = e.value; e.value = v; if (e.value !== v) e.value = old } }
 function make(tag, props = {}, ...kids){
   const e = Object.assign(document.createElement(tag), props);
-  e.append(...kids.filter(k => k != null && k !== ''));
+  e.append(...kids.filter(k => k != null && k !== false && k !== ''));
   return e;
 }
 
