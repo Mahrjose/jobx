@@ -171,7 +171,6 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .dot{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid #fff;background:var(--c);color:#fff;font-weight:700;font-size:14px;line-height:1;box-shadow:0 1px 5px #0007}
 .dot.on{outline:3px solid #0c0f14;outline-offset:1px}
 .dot svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#legend button{min-height:32px;border:0;background:none;padding:0;color:var(--blue);text-decoration:underline;margin-left:auto}
 #legend .dot{width:15px;height:15px;box-shadow:none}
 .leaflet-marker-icon:hover{z-index:9999!important}
 footer{padding:28px 0 40px;color:var(--soft);font-size:14px}
@@ -636,7 +635,7 @@ $('matchall').addEventListener('click', () => {
 const MAP_TABS = ['new','saved'];
 const PINS = {student:['#a34b00','Student Jobs'], mini:['#1c5bd9','Mini-Jobs'], other:['#4b5563','Part-Time and Other']};
 const pinKind = job => { const t = typesOf(job); return t.includes('Werkstudent') || t.includes('Student Job') ? 'student' : t.includes('Mini-Job') ? 'mini' : 'other' };
-let view = 'list', map = null, mapLoading = null, pins = null, allRows = [], mapRows = [], picked = [], pickedOpen = new Set(), fitted = '';
+let view = 'list', map = null, mapLoading = null, pins = null, mapRows = [], picked = [], pickedOpen = new Set(), fitted = '';
 try { if (localStorage.getItem('jobx-view') === 'map') view = 'map' } catch {}
 for (const name of ['list','map']) $('view-' + name).addEventListener('click', () => {
   view = name;
@@ -677,6 +676,8 @@ function drawPins(){
     m.on('click', () => { choose(here); drawPins() });
   }
 }
+// Without a street, the ad only gives the middle of the town, so there is no place for a pin.
+const onStreet = job => job.address && job.lat != null && !job.remote;
 function choose(some){
   picked = some.map(j => j.id);
   pickedOpen = new Set(some.length > 1 ? [] : picked);
@@ -684,19 +685,14 @@ function choose(some){
 }
 function drawPicked(){
   if (typingIn($('picked'))) return;
-  const chosen = allRows.filter(j => picked.includes(j.id));
+  const chosen = mapRows.filter(j => picked.includes(j.id));
   $('picked').hidden = !chosen.length;
   $('picked').replaceChildren(...chosen.map(j => row(j, pickedOpen)));
 }
 async function drawMap(rows, key){
-  allRows = rows;
-  // Without a street the ad only gives the middle of the town, and a pin there would be wrong.
-  mapRows = rows.filter(j => j.address && j.lat != null && !j.remote);
-  const rest = rows.filter(j => !mapRows.includes(j));
+  mapRows = rows;
   drawPicked();
-  const legend = Object.entries(PINS).map(([kind, [, name]]) => make('span', {}, dot(kind), name));
-  if (rest.length) legend.push(button(`${rest.length} ${rest.length === 1 ? 'job has' : 'jobs have'} no street address`, () => { choose(rest); if (map) drawPins() }));
-  $('legend').replaceChildren(...legend);
+  $('legend').replaceChildren(...Object.entries(PINS).map(([kind, [, name]]) => make('span', {}, dot(kind), name)));
   try { await startMap() } catch { mapLoading = null; $('legend').textContent = 'The map could not load. Reload the page, or use List.'; return }
   map.invalidateSize();
   if (key !== fitted && mapRows.length){ fitted = key; map.fitBounds(L.latLngBounds(mapRows.map(j => [j.lat, j.lon])), {padding:[30, 30], maxZoom:15, animate:false}) }
@@ -731,9 +727,10 @@ function render(enter){
   for (const name of ['list','map']) $('view-' + name).setAttribute('aria-pressed', view === name);
   $('mapbox').hidden = !onMap;
   $('list').hidden = onMap;
-  if (onMap) drawMap(rows, tab + JSON.stringify({...f, sort:''}));
+  const located = onMap ? rows.filter(onStreet) : [];
+  if (onMap) drawMap(located, tab + JSON.stringify({...f, sort:''}));
   const ready = feedReady;
-  $('counttext').textContent = ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
+  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => read($(id)) === DEFAULTS[id]);
   $('next').hidden = onMap || TRACKED.includes(tab) || rows.length <= shown;
   $('empty').hidden = !ready || rows.length > 0;
