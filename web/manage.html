@@ -459,9 +459,9 @@ const BUILT_IN = [
   {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '12 made-up ads, to check that everything works.', type: 'file', feed: 'https://jobs.meherabhosen.com/test/jobs.json', connected: true},
   {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.', type: 'search', connected: true},
   {id: 'zenjob', name: 'Zenjob', url: 'https://www.zenjob.com/de/jobs/koblenz/', about: 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.', type: 'hand'},
-  {id: 'studierendenwerk', name: 'Studierendenwerk Koblenz', url: 'https://www.jobs-studentenwerke.de/studierendenwerk-koblenz', about: 'One employer. Jobs in the canteens, dorms and offices on campus.'},
-  {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job.'},
-  {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.'}
+  {id: 'studierendenwerk', name: 'Studierendenwerk Koblenz', url: 'https://www.arbeiten-beim-studierendenwerk.de/studierendenwerk-vor-ort/studierendenwerk-koblenz', about: 'One employer. Jobs in the canteens, dorms and offices on campus.'},
+  {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job. The site refuses automatic visitors.', type: 'hand'},
+  {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.', type: 'file', feed: 'https://www.amazon.jobs/en/search.json?loc_query=Koblenz%2C+Germany&latitude=50.35357&longitude=7.57883&radius=50km&city=Koblenz&country=DEU&result_limit=100'}
 ];
 const TYPES = [['', 'Not sure'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
 const TYPE_HINTS = {'': 'The address is opened to find out what it is.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
@@ -548,6 +548,7 @@ function connectForm(source){
     const jobs = make('ul', {}, ...r.jobs.map(j => make('li', {}, make('b', {}, j.title), make('small', {}, [j.company, j.place && j.place + (j.km ? ` (${j.km} km)` : ''), pay(j.pay), j.hours && `${j.hours.min === j.hours.max ? j.hours.min : `${j.hours.min}–${j.hours.max}`} h/week`, j.posted && 'posted ' + j.posted].filter(Boolean).join(' · ') || 'Nothing else is known'))));
     const parts = r.columns && make('details', {open: !r.total}, make('summary', {}, 'Which part is what'), make('div', {className:'edit'}, ...PARTS_OF_A_JOB.map(([key, label]) => {
       const pick = make('select', {}, new Option('–', ''), ...r.columns.map(c => new Option(c.sample ? `${c.path}: ${c.sample.slice(0, 40)}` : c.path, c.path)));
+      if (r.map.fields[key]?.includes(' + ')) pick.add(new Option(r.map.fields[key], r.map.fields[key]));
       pick.value = r.map.fields[key] || '';
       pick.addEventListener('change', () => lookFor({list: r.map.list, fields: {...r.map.fields, [key]: pick.value}}));
       return make('label', {}, label, pick);
