@@ -47,6 +47,12 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 .link{min-height:44px;border:0;background:none;padding:0;text-decoration:underline;color:var(--blue)}
 </style>
 <main class="wrap">
+<section id="matches" aria-labelledby="matchtitle" hidden>
+  <div class="matchhead"><h2 id="matchtitle">Top Matches</h2><p id="matchnote"></p></div>
+  <div id="matchcards"></div>
+  <ul id="matchopen" class="jobs" hidden></ul>
+  <button type="button" id="matchall" class="link"></button>
+</section>
 <form id="filters">
   <label class="wide">Search title, company, text or your notes<input type="search" id="q" autocomplete="off"></label>
   <label>Where<select id="where"><option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
@@ -62,11 +68,11 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
     <label><input type="checkbox" id="noweekend">Hide weekend work</label>
   </div>
 </form>
-<p id="count"><span id="counttext" aria-live="polite"></span><button type="button" id="reset" class="link" hidden>Reset filters</button><button type="button" id="homebtn" class="link">Set home</button></p>
+<p id="count"><span id="counttext" aria-live="polite"></span><button type="button" id="reset" class="link" hidden>Reset filters</button><button type="button" id="homebtn" class="link">Set home</button><span id="views" role="group" aria-label="Show jobs as"><button type="button" id="view-list">List</button><button type="button" id="view-map">Map</button></span></p>
 
 <style>
-#list{list-style:none;margin:0;padding:0;background:var(--panel);border-top:1px solid var(--rule)}
-#list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
+.jobs{list-style:none;margin:0;padding:0;background:var(--panel);border-top:1px solid var(--rule)}
+.jobs>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
 h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
 .pin{display:inline-flex;vertical-align:-5px;padding:8px;margin:-8px -2px;color:var(--blue);border-radius:50%;transition:transform .15s}
@@ -91,9 +97,9 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .alert{background:light-dark(#c4161f,#d63038);color:#fff;font-weight:700}
 #tip{position:fixed;z-index:9;max-width:min(340px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 13px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-line;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .14s}
 #tip.on{opacity:1;transform:none}
-#list>li{cursor:pointer}
-#list>li:hover{background:light-dark(#f7f9fd,#20242c)}
-#list>li:hover h2{color:var(--blue)}
+.jobs>li{cursor:pointer}
+.jobs>li:hover{background:light-dark(#f7f9fd,#20242c)}
+.jobs>li:hover h2{color:var(--blue)}
 .more{cursor:auto}
 .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .acts a,.acts button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
@@ -130,7 +136,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #toast button{background:none;border:0;color:var(--blue);font-weight:700}
 #toast.leave{opacity:0;transform:translateX(40px);transition:opacity .2s,transform .2s}
 @keyframes arrive{from{opacity:0;transform:translateX(110%)}}
-#list>.group{display:flex;gap:10px;align-items:baseline;cursor:auto;background:var(--bg)!important;padding:20px 0 8px;font-weight:700;font-size:17px}
+.jobs>.group{display:flex;gap:10px;align-items:baseline;cursor:auto;background:var(--bg)!important;padding:20px 0 8px;font-weight:700;font-size:17px}
 .group small{font-weight:400;font-size:15px;color:var(--soft)}
 .next{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin:8px 0 0;font-weight:500}
 .next svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -142,6 +148,33 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .fields label{flex:1 1 200px;max-width:280px;font-size:14px;color:var(--soft)}
 .fields input{width:100%;min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 12px;font-size:16px;color:var(--ink)}
 .more .acts{margin:0}
+#matches{padding:16px 0 4px;border-bottom:1px solid var(--rule)}
+.matchhead{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;margin-bottom:8px}
+.matchhead p{margin:0;font-size:14px;color:var(--soft)}
+#matchcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+#matchcards button{display:block;text-align:left;padding:12px 14px;border-radius:8px;line-height:1.35}
+#matchcards button[aria-expanded=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+#matchcards b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#matchcards small{display:block;font-size:14px;color:var(--soft);margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#matchcards .why{display:flex;gap:6px;font-size:14px;color:light-dark(#0a5a30,#8fe3b3)}
+#matchcards svg{width:15px;height:15px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#matchopen{margin-top:10px;border:1px solid var(--blue);border-radius:8px;overflow:hidden}
+#matchopen>li,#picked>li:last-child{border-bottom:0}
+#views{display:inline-flex;margin-left:auto}
+#views button{min-height:40px;padding:0 18px;border-radius:0 4px 4px 0;color:var(--ink)}
+#views button:first-child{border-radius:4px 0 0 4px;border-right:0}
+#views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#map{height:min(560px,62vh);border:1px solid var(--rule);border-radius:8px;background:var(--panel);z-index:0;font:inherit}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+#legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 14px;font-size:14px;color:var(--soft)}
+#legend span{display:inline-flex;gap:6px;align-items:center}
+.dot{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid #fff;background:var(--c);color:#fff;font-weight:700;font-size:14px;line-height:1;box-shadow:0 1px 5px #0007}
+.dot.about{background:#fff;border:3px dashed var(--c);color:#111}
+.dot.on{outline:3px solid #0c0f14;outline-offset:1px}
+.dot svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#legend .dot{width:15px;height:15px;box-shadow:none}
+#legend .about{border-width:2px}
+.leaflet-marker-icon:hover{z-index:9999!important}
 footer{padding:28px 0 40px;color:var(--soft);font-size:14px}
 footer p{margin:0 0 20px;max-width:70ch}
 .me{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;max-width:none!important;border-top:1px solid var(--rule);padding-top:14px}
@@ -149,17 +182,22 @@ footer p{margin:0 0 20px;max-width:70ch}
 .me a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);text-decoration:none}
 .me a:hover{color:var(--blue);text-decoration:underline}
 .me svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:520px){#list>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.pay{grid-column:1;grid-row:auto;text-align:start;margin-top:6px}.pay~.acts,.pay~.more{grid-row:auto}.must{order:-1;justify-self:start;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
-button,.acts a,#list>li{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s}
+@media(max-width:520px){.jobs>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.pay{grid-column:1;grid-row:auto;text-align:start;margin-top:6px}.pay~.acts,.pay~.more{grid-row:auto}.must{order:-1;justify-self:start;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
+button,.acts a,.jobs>li{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s}
 button:hover,.acts a:hover{border-color:var(--blue)}
 .acts .main:hover{background:light-dark(#0f49bb,#8fb5ff);border-color:transparent;box-shadow:0 3px 12px light-dark(#1c5bd966,#6d9eff55);transform:translateY(-1px)}
 .acts .main:active{transform:scale(.96)}
 button:active,.acts a:active{transform:scale(.96)}
-#list.enter>li{animation:enter .28s ease-out both}
+.jobs.enter>li{animation:enter .28s ease-out both}
 .more{animation:enter .22s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}}
 </style>
-<ul id="list"></ul>
+<div id="mapbox" hidden>
+  <div id="map" role="region" aria-label="Map of jobs"></div>
+  <p id="legend"></p>
+  <ul id="picked" class="jobs" hidden></ul>
+</div>
+<ul id="list" class="jobs"></ul>
 <p id="empty" hidden></p>
 <button type="button" id="next" hidden>Show more</button>
 <footer>
@@ -321,8 +359,9 @@ function noteIcon(job){
   e.dataset.why = text.length > 400 ? text.slice(0, 400) + '…' : text;
   return e;
 }
+let noteBoxes = 0;
 function noteBox(job){
-  const area = make('textarea', {id:'note-' + job.id, maxLength:3000, placeholder:'Who you talked to, questions to ask, documents they want…', value: noteOf(job).text});
+  const area = make('textarea', {id:'note-' + ++noteBoxes, maxLength:3000, placeholder:'Who you talked to, questions to ask, documents they want…', value: noteOf(job).text});
   const status = make('span', {role:'status'}), remove = make('button', {type:'button'}, 'Delete Note');
   let timer, saved = area.value;
   const show = () => {
@@ -338,10 +377,13 @@ function noteBox(job){
     saved = text;
     loadMine();
     show();
-    const title = area.closest('li')?.querySelector('h2');
-    title?.querySelector('.noted')?.remove();
-    const mark = noteIcon(job);
-    if (mark) title?.append(mark);
+    // The same job can be on screen twice: in the list, and as a top match or on the map.
+    for (const li of document.querySelectorAll(`[data-id="${CSS.escape(job.id)}"]`)){
+      const title = li.querySelector('h2'), mark = noteIcon(job), other = li.querySelector('.note textarea');
+      title.querySelector('.noted')?.remove();
+      if (mark) title.append(mark);
+      if (other && other !== area) other.value = area.value;
+    }
   };
   area.addEventListener('input', () => { status.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(save, 500) });
   area.addEventListener('blur', save);
@@ -440,7 +482,7 @@ function head(job, extra){
     make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest));
 }
 // Adds the Details button, and lets a click anywhere on the card open it.
-function foldable(li, acts, job, content){
+function foldable(li, acts, job, content, open){
   const d = button(open.has(job.id) ? 'Less' : 'Details', () => {
     if (open.delete(job.id)) li.querySelector('.more').remove(); else { open.add(job.id); li.append(content(job)) }
     d.textContent = open.has(job.id) ? 'Less' : 'Details';
@@ -456,7 +498,7 @@ function foldable(li, acts, job, content){
   });
   return li;
 }
-function row(job){
+function row(job, opened = open){
   const state = stateOf(job);
   const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), warning(job), facts(job), payEstimate(job));
   const acts = make('div', {className:'acts'}, adLink(job, true));
@@ -465,7 +507,7 @@ function row(job){
     b.setAttribute('aria-pressed', state === key);
     acts.append(b);
   }
-  return foldable(li, acts, job, more);
+  return foldable(li, acts, job, more, opened);
 }
 
 // ---- Applied: what stage is each application in, and what comes next? ----
@@ -545,7 +587,7 @@ function application(job){
   if (stage === 'interview') acts.append(button('Got Offer', () => moveTo(job, 'offer', 'Got an offer'), when && when < new Date()), button('Rejected', rejected), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
   if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
   if (CLOSED[stage]) acts.append(button('Reopen', () => moveTo(job, 'waiting', 'Reopened')));
-  return foldable(li, acts, job, applicationDetails);
+  return foldable(li, acts, job, applicationDetails, open);
 }
 function applications(rows){
   const items = rows.map(job => ({job, ...progress(job)}));
@@ -554,6 +596,118 @@ function applications(rows){
     const group = items.filter(i => i.group === key).sort(order[key] || ((a, b) => a.due - b.due));
     return group.length ? [name && make('li', {className:'group'}, name, make('small', {}, String(group.length))), ...group.map(i => application(i.job))].filter(Boolean) : [];
   });
+}
+
+// ---- Top matches: the jobs the collector gave a "match", best first ----
+const FEW = 3;
+let matchNote = '', allMatches = false, matchOpen = null;
+const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
+function drawMatches(){
+  const best = tab === 'new' ? jobs.filter(j => j.match && stateOf(j) === 'new').sort((a, b) => b.match.score - a.match.score || SORT.new(a, b)) : [];
+  $('matches').hidden = !best.length;
+  if (!best.length || typingIn($('matchopen'))) return;
+  if (!best.some(j => j.id === matchOpen)) matchOpen = null;
+  $('matchnote').textContent = matchNote;
+  $('matchcards').replaceChildren(...(allMatches ? best : best.slice(0, FEW)).map(job => {
+    const b = make('button', {type:'button'}, make('b', {lang:'de'}, cleanTitle(job.title)),
+      make('small', {}, [job.remote ? 'Remote' : job.place + distanceText(job), job.company].filter(Boolean).join(' · ')),
+      ...job.match.why.slice(0, 3).map(w => make('span', {className:'why'}, icon('check'), w)));
+    b.setAttribute('aria-expanded', job.id === matchOpen);
+    b.addEventListener('click', () => {
+      matchOpen = matchOpen === job.id ? null : job.id;
+      drawMatches();
+      $('matchcards').querySelectorAll('button')[best.indexOf(job)]?.focus();
+      if (matchOpen && $('matchopen').getBoundingClientRect().top > innerHeight - 120) $('matchopen').scrollIntoView({block:'center'});
+    });
+    return b;
+  }));
+  const chosen = best.find(j => j.id === matchOpen);
+  $('matchopen').hidden = !chosen;
+  $('matchopen').replaceChildren(...(chosen ? [row(chosen, new Set([chosen.id]))] : []));
+  $('matchall').hidden = best.length <= FEW;
+  $('matchall').textContent = allMatches ? 'Show fewer' : `Show all ${best.length}`;
+}
+$('matchall').addEventListener('click', () => {
+  allMatches = !allMatches;
+  if (!allMatches) matchOpen = null;
+  drawMatches();
+});
+
+// ---- Map: the same jobs as in the list, as pins ----
+const MAP_TABS = ['new','saved'];
+const PINS = {student:['#a34b00','Student Jobs'], mini:['#1c5bd9','Mini-Jobs'], other:['#4b5563','Part-Time and Other']};
+const pinKind = job => { const t = typesOf(job); return t.includes('Werkstudent') || t.includes('Student Job') ? 'student' : t.includes('Mini-Job') ? 'mini' : 'other' };
+let view = 'list', map = null, mapLoading = null, pins = null, mapRows = [], picked = [], pickedOpen = new Set(), fitted = '';
+try { if (localStorage.getItem('jobx-view') === 'map') view = 'map' } catch {}
+for (const name of ['list','map']) $('view-' + name).addEventListener('click', () => {
+  view = name;
+  try { localStorage.setItem('jobx-view', name) } catch {}
+  render();
+});
+function startMap(){
+  return mapLoading ||= new Promise((done, failed) => {
+    document.head.append(make('link', {rel:'stylesheet', href:'leaflet.css'}));
+    document.head.append(make('script', {src:'leaflet.js', onload:done, onerror:failed}));
+  }).then(() => {
+    map = L.map('map', {scrollWheelZoom:false, maxZoom:18}).setView([50.3569, 7.5890], 12);
+    map.attributionControl.setPrefix(false);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
+    pins = L.layerGroup().addTo(map);
+    map.on('zoomend', drawPins);
+    // Scrolling the page past the map should not zoom it, so the wheel works only after a click on it.
+    map.on('click', () => map.scrollWheelZoom.enable());
+    map.getContainer().addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
+  });
+}
+function dot(kind, exact, text, on){
+  const e = make('span', {className:`dot${exact ? '' : ' about'}${on ? ' on' : ''}`}, text);
+  e.style.setProperty('--c', PINS[kind]?.[0] || kind);
+  return e;
+}
+function drawPins(){
+  pins.clearLayers();
+  const home = getHome();
+  if (home) L.marker([home.lat, home.lon], {icon: L.divIcon({className:'', html: dot('#0f7a40', true, icon('home')), iconSize:[32, 32]}), keyboard:false, interactive:false}).addTo(pins);
+  // Pins that would cover each other become one pin with a number.
+  const groups = [];
+  for (const job of mapRows){
+    const at = map.project([job.lat, job.lon]), near = groups.find(g => g.at.distanceTo(at) < 34);
+    if (near) near.jobs.push(job); else groups.push({at, jobs:[job]});
+  }
+  for (const g of groups){
+    const many = g.jobs.length > 1, kinds = new Set(g.jobs.map(pinKind)), size = many ? Math.min(46, 30 + g.jobs.length) : 24;
+    const place = many ? L.latLngBounds(g.jobs.map(j => [j.lat, j.lon])).getCenter() : [g.jobs[0].lat, g.jobs[0].lon];
+    const name = many ? `${g.jobs.length} jobs` : `${cleanTitle(g.jobs[0].title)}, ${g.jobs[0].company}${g.jobs[0].address ? '' : ' (approximate place)'}`;
+    const face = dot(kinds.size === 1 ? [...kinds][0] : '#0c0f14', g.jobs.some(j => j.address), many && String(g.jobs.length), g.jobs.some(j => picked.includes(j.id)));
+    const m = L.marker(place, {icon: L.divIcon({className:'', html: face, iconSize:[size, size]}), title: name}).addTo(pins);
+    m.getElement().setAttribute('aria-label', name);
+    m.on('click', () => {
+      picked = g.jobs.map(j => j.id);
+      pickedOpen = new Set(many ? [] : picked);
+      drawPicked();
+      const bounds = L.latLngBounds(g.jobs.map(j => [j.lat, j.lon]));
+      if (many && !bounds.getSouthWest().equals(bounds.getNorthEast()) && map.getZoom() < 16) map.fitBounds(bounds, {padding:[50, 50], maxZoom:16});
+      drawPins();
+    });
+  }
+}
+function drawPicked(){
+  if (typingIn($('picked'))) return;
+  const chosen = mapRows.filter(j => picked.includes(j.id));
+  $('picked').hidden = !chosen.length;
+  $('picked').replaceChildren(...chosen.map(j => row(j, pickedOpen)));
+}
+async function drawMap(rows, key){
+  mapRows = rows.filter(j => j.lat != null && !j.remote);
+  const missing = rows.length - mapRows.length;
+  drawPicked();
+  $('legend').replaceChildren(...Object.entries(PINS).map(([kind, [, name]]) => make('span', {}, dot(kind, true), name)),
+    make('span', {}, dot('#4b5563', false), 'Approximate Place'), make('span', {}, dot('#0c0f14', true), 'Mixed Group'),
+    missing > 0 && make('span', {}, `${missing} ${missing === 1 ? 'job is' : 'jobs are'} remote or without a place, see List`));
+  try { await startMap() } catch { mapLoading = null; $('legend').textContent = 'The map could not load. Reload the page, or use List.'; return }
+  map.invalidateSize();
+  if (key !== fitted && mapRows.length){ fitted = key; map.fitBounds(L.latLngBounds(mapRows.map(j => [j.lat, j.lon])), {padding:[30, 30], maxZoom:15, animate:false}) }
+  drawPins();
 }
 
 function render(enter){
@@ -576,12 +730,19 @@ function render(enter){
   if (!$('list').contains(document.activeElement) || !['INPUT','TEXTAREA'].includes(document.activeElement.tagName))
   {
     $('list').classList.toggle('enter', !!enter);
-    $('list').replaceChildren(...(TRACKED.includes(tab) ? applications(rows) : rows.slice(0, shown).map(row)));
+    $('list').replaceChildren(...(TRACKED.includes(tab) ? applications(rows) : rows.slice(0, shown).map(job => row(job))));
   }
+  drawMatches();
+  const canMap = MAP_TABS.includes(tab) && rows.length > 0, onMap = canMap && view === 'map';
+  $('views').hidden = !canMap;
+  for (const name of ['list','map']) $('view-' + name).setAttribute('aria-pressed', view === name);
+  $('mapbox').hidden = !onMap;
+  $('list').hidden = onMap;
+  if (onMap) drawMap(rows, tab + JSON.stringify({...f, sort:''}));
   const ready = feedReady;
   $('counttext').textContent = ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => read($(id)) === DEFAULTS[id]);
-  $('next').hidden = TRACKED.includes(tab) || rows.length <= shown;
+  $('next').hidden = onMap || TRACKED.includes(tab) || rows.length <= shown;
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
     {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Applications they turn down, or never answer, move here.', declined:'You have not declined anything. Jobs you turn down yourself move here.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
@@ -717,6 +878,7 @@ async function loadJobs(){
       const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)));
       feed = parts.flatMap(p => p.jobs);
       updated = meta.updated;
+      matchNote = meta.match_note || '';
       const first = !feedReady;
       feedReady = true;
       loadMine();
