@@ -73,26 +73,26 @@ h2+.source{border:0;padding-bottom:0}
 .edit .quiet{justify-self:start}
 #searches{margin:4px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{display:inline-flex;align-items:center;gap:2px;background:light-dark(hsl(var(--h,220) 85% 92%),hsl(var(--h,220) 38% 24%));color:light-dark(hsl(var(--h,220) 75% 26%),hsl(var(--h,220) 85% 84%));border-radius:6px;padding-left:12px;font-weight:500;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:2px;background:var(--pale);border-radius:6px;padding-left:12px;font-weight:500;overflow-wrap:anywhere}
 .chip button{min-height:36px;width:36px;padding:0;border:0;background:none;font-size:18px;line-height:1}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .add input{flex:1 1 180px;max-width:320px}
-.day{--deep:light-dark(hsl(var(--h) 75% 40%),hsl(var(--h) 75% 66%));--text:light-dark(hsl(var(--h) 90% 27%),hsl(var(--h) 80% 72%));--pastel:light-dark(hsl(var(--h) 85% 93%),hsl(var(--h) 38% 21%));display:grid;grid-template-columns:104px 1fr 128px;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+.day{display:grid;grid-template-columns:104px 1fr 128px;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
 #week{margin-top:14px}
-.day b{color:var(--text)}
+.day b{font-weight:500}
 .bar{position:relative;height:16px;border-radius:8px;background:light-dark(#e9ecf1,#2a2f39);overflow:hidden}
-.bar i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--deep)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--blue)}
 .hours{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);line-height:1.2;grid-column:2}
 .ranges{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.range{display:inline-flex;align-items:center;gap:4px;background:var(--pastel);border-radius:8px;padding:3px 3px 3px 10px;font-weight:500}
+.range{display:inline-flex;align-items:center;gap:4px;background:var(--pale);border-radius:8px;padding:3px 3px 3px 10px;font-weight:500}
 .range select{min-height:38px;padding:0 4px;border:0;background:none;font-weight:500}
 .range select option{background:var(--panel)}
 .range button{min-height:38px;width:36px;padding:0;border:0;background:none;font-size:19px;line-height:1}
-.plus{color:var(--text);font-weight:500;min-height:38px;padding:0 10px;white-space:nowrap}
+.plus{font-weight:500;min-height:38px;padding:0 10px;white-space:nowrap}
 h2{display:flex;align-items:center;gap:10px}
-.badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:light-dark(hsl(var(--h) 85% 91%),hsl(var(--h) 40% 24%));color:light-dark(hsl(var(--h) 75% 36%),hsl(var(--h) 85% 76%))}
+.badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:var(--pale);color:var(--blue)}
 .badge svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-weight:700;background:light-dark(hsl(var(--h) 70% 42%),hsl(var(--h) 65% 62%));color:light-dark(#fff,#0c1220)}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-weight:700;background:light-dark(#e9ecf1,#2a2f39);color:var(--soft)}
 .weight{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--rule)}
 .weight:first-child{border:0}
 .weight small{display:block;font-size:14px;color:var(--soft)}
@@ -101,9 +101,7 @@ h2{display:flex;align-items:center;gap:10px}
 .levels label:first-child{border:0}
 .levels input{position:absolute;opacity:0;inset:0}
 .levels label:has(:checked){background:light-dark(#5b6472,#9aa3b1);color:light-dark(#fff,#0c1220);font-weight:500}
-.levels label:nth-child(2):has(:checked){background:light-dark(#a86400,#ffc65c)}
-.levels label:nth-child(3):has(:checked){background:var(--blue)}
-.levels label:nth-child(4):has(:checked){background:light-dark(#0f7a40,#6fdc9d)}
+.levels label:not(:first-child):has(:checked){background:var(--blue);color:var(--onblue)}
 .levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
 @media(max-width:520px){.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .state{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
@@ -236,7 +234,6 @@ const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', KEY];
 const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const HUES = [215, 178, 145, 38, 18, 335, 268];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
 const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
@@ -353,7 +350,6 @@ const OTHERS = [
 ];
 function logo(name){
   const e = make('span', {className:'logo'}, name[0].toUpperCase());
-  e.style.setProperty('--h', HUES[[...name].reduce((sum, c) => sum + c.codePointAt(0), 0) % HUES.length]);
   e.setAttribute('aria-hidden', 'true');
   return e;
 }
@@ -388,9 +384,7 @@ function chips(id, list, text){
     const x = make('button', {type:'button'}, '×');
     x.setAttribute('aria-label', 'Remove ' + text(item));
     x.addEventListener('click', () => { list.splice(i, 1); save(); drawProfile() });
-    const chip = make('span', {className:'chip'}, text(item), x);
-    chip.style.setProperty('--h', HUES[i % HUES.length]);
-    return chip;
+    return make('span', {className:'chip'}, text(item), x);
   }));
 }
 function drawProfile(){
@@ -443,7 +437,6 @@ function drawWeek(){
     plus.setAttribute('aria-label', 'Add free time on ' + day);
     plus.addEventListener('click', () => change(d, [...ranges, next], '.range:last-of-type select'));
     const box = make('div', {className:'day'}, make('b', {}, day), bar, plus);
-    box.style.setProperty('--h', HUES[d]);
     box.dataset.day = d;
     if (!ranges.length) return box;
     const list = make('div', {className:'ranges'}, ...ranges.map((r, i) => {
@@ -545,21 +538,20 @@ $('file').addEventListener('change', async () => {
   } catch { $('backupmsg').textContent = 'That is not a jobx backup, or the file is damaged. Nothing was changed.' }
 });
 
-// A coloured picture in front of each heading.
+// A small picture in front of each heading.
 const BADGES = {
-  'CV': [268, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], 'Skills': [38, 'M13 2L5 14h6l-1 8 8-12h-6z'], 'Languages': [178, 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5'],
-  'Background': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'When You Can Work': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
-  'Never Suggest': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'What Matters to You': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
-  'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'], 'LLM Budget': [145, 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10'],
-  'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
-  'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
+  'CV': 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5', 'Skills': 'M13 2L5 14h6l-1 8 8-12h-6z', 'Languages': 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5',
+  'Background': 'M3 8h18v12H3zM8 8V5h8v3M3 13h18', 'When You Can Work': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3',
+  'Never Suggest': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', 'What Matters to You': 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z',
+  'In Your Own Words': 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', 'LLM Budget': 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10',
+  'Collect jobs': 'M12 3v11M7 10l5 5 5-5M4 20h16', 'Schedule': 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  'Scanning Now': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', 'Not Connected Yet': 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4',
+  'Backup': 'M4 5h16v5H4zM5 10v10h14V10M10 14h4', 'Start Over': 'M5 12a7 7 0 1 0 2-5M4 4v5h5'
 };
 for (const h of document.querySelectorAll('h2')){
-  const [hue, path] = BADGES[h.textContent];
+  const path = BADGES[h.textContent];
   const badge = make('span', {className:'badge', innerHTML:'<svg viewBox="0 0 24 24"><path/></svg>'});
   badge.querySelector('path').setAttribute('d', path);
-  badge.style.setProperty('--h', hue);
   badge.setAttribute('aria-hidden', 'true');
   h.prepend(badge);
 }
