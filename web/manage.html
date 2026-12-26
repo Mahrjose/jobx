@@ -70,6 +70,23 @@ textarea.short{min-height:48px}
 #promise{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--bg)}
 #promised{font-size:26px;line-height:1.1;color:var(--blue)}
 #promisetags{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:12px;vertical-align:3px}
+#tables label:has(:checked){background:var(--blue);color:var(--onblue)}
+#dataq{flex:1 1 200px;max-width:340px;font-size:16px}
+#datawrap{overflow:auto;max-height:70vh;margin-top:10px;border:1px solid var(--rule);border-radius:6px}
+#datatable{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+#datatable :is(th,td){text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);white-space:nowrap;max-width:250px;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+#datatable th{position:sticky;top:0;z-index:1;background:light-dark(#f4f6f9,#242833);padding:0}
+#datatable button{min-height:0;padding:0;border:0;background:none;text-align:left;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#datatable th button{padding:10px 12px;width:100%}
+#datatable tbody tr:not(.full){cursor:pointer}
+#datatable tbody tr:not(.full):hover,#datatable tr.open{background:var(--pale)}
+#datatable .full td{white-space:normal;max-width:none;background:var(--bg)}
+.record{position:sticky;left:12px;width:min(900px,calc(100vw - 90px));font-size:14px}
+.record a{color:var(--blue)}
+.record dl{display:grid;grid-template-columns:minmax(80px,130px) 1fr;gap:4px 14px;margin:6px 0}
+.record dt{color:var(--soft)}
+.record dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#pager p{margin:0;align-self:center}
 .inline{display:flex;flex-wrap:wrap;gap:0 24px}
 .hint+.inline{margin-top:8px}
 .switch{appearance:none;width:52px!important;height:30px!important;border-radius:15px;background:light-dark(#aab1bd,#4a515e);position:relative;flex:none;cursor:pointer;transition:background-color .15s}
@@ -285,6 +302,16 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
 </section>
 
+<section id="data" hidden>
+  <div class="card">
+    <h2>Stored Data</h2>
+    <div class="row"><div class="levels" id="tables" role="radiogroup" aria-label="Table"></div><input type="search" id="dataq" aria-label="Search this table" placeholder="Search every field" autocomplete="off"><button type="button" id="datacsv">Download CSV</button></div>
+    <p class="hint"><span id="datacount" role="status"></span></p>
+    <div id="datawrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table id="datatable"></table></div>
+    <div class="row" id="pager"><button type="button" id="prev">Previous</button><button type="button" id="following">Next</button><p id="pagetext"></p></div>
+  </div>
+</section>
+
 <section id="backup" hidden>
   <div class="card">
     <h2>Backup</h2>
@@ -304,7 +331,7 @@ h2{display:flex;align-items:center;gap:10px}
 {
 const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', KEY];
-const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['backup','Backup']];
+const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['data','Data'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
 const LEVELS = ['Ignore','Low','Medium','High'];
@@ -325,6 +352,7 @@ const merge = (base, over) => ({...structuredClone(base), ...over,
   sources: {...base.sources, ...over?.sources}, scan: {...base.scan, ...over?.scan}, profile: {...base.profile, ...over?.profile},
   match: {...base.match, ...over?.match, weights: {...base.match.weights, ...over?.match?.weights}}});
 
+const file = async name => { const a = await fetch(`board-data/${name}.json`, {cache:'no-cache'}); if (!a.ok) throw 0; return a.json() };
 let timer;
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(settings)); $('saved').textContent = 'Saved' }
@@ -825,6 +853,104 @@ function drawList(box, kind){
   box.replaceChildren(make('div', {className:'entries'}, ...entries), make('div', {className:'row'}, add), message);
 }
 
+// ---- Data: look at everything jobx has stored, as a table ----
+const DATA_PAGE = 50;
+let feedJobs = null, table = 'jobs', sortBy = null, sortDown = false, dataPage = 0, openRow = null, dataRows = [];
+const readMine = () => { try { return {marks:{}, notes:{}, ...JSON.parse(localStorage.getItem('jobx-mine'))} } catch { return {marks:{}, notes:{}} } };
+const tagText = (job, icon) => job.tags?.find(t => t.icon === icon)?.text || '';
+const day = v => v ? v.slice(0, 10) : '';
+const known = id => feedJobs?.find(j => j.id === id);
+// Each table: rows() gives [{id, record, job}], and each column is [name, value to show and sort by].
+const TABLES = {
+  jobs: {name:'Jobs', rows: () => (feedJobs || []).map(j => ({id: j.id, record: j, job: j})), columns: [
+    ['Title', r => r.record.title], ['Company', r => r.record.company], ['Type', r => tagText(r.record, 'type')], ['Field', r => tagText(r.record, 'field')],
+    ['Place', r => r.record.remote ? 'Remote' : r.record.place], ['km', r => r.record.km], ['German', r => r.record.german], ['Pay', r => r.record.pay?.max && `${r.record.pay.max} €/${r.record.pay.unit}`, r => r.record.pay?.unit === 'hour' ? r.record.pay.max : null],
+    ['Hours', r => r.record.hours?.max], ['Match', r => r.record.match?.score], ['Posted', r => r.record.posted], ['First seen', r => day(r.record.first_seen)], ['Gone', r => day(r.record.gone)]]},
+  mine: {name:'Saved and Applied', rows: () => Object.entries(readMine().marks).map(([id, m]) => { const job = m.job || known(id); return {id, record: m, job} }), columns: [
+    ['Title', r => r.job?.title || r.id], ['Company', r => r.job?.company], ['List', r => r.record.state], ['Stage', r => r.record.stage], ['Since', r => day(r.record.at)], ['Interview', r => r.record.interview?.replace('T', ' ')]]},
+  notes: {name:'Notes', rows: () => { const {marks, notes} = readMine(); return Object.entries(notes).map(([id, n]) => ({id, record: typeof n === 'string' ? {text: n} : n, job: marks[id]?.job || known(id)})) }, columns: [
+    ['Job', r => r.job?.title || r.id], ['Company', r => r.job?.company], ['Note', r => r.record.text], ['Saved', r => day(r.record.at)]]}
+};
+async function loadData(){
+  if (feedJobs) return drawData();
+  drawData();
+  $('datacount').textContent = 'Loading…';
+  try {
+    const meta = await file('meta');
+    const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)));
+    feedJobs = parts.flatMap(p => p.jobs);
+    drawData();
+  } catch { $('datacount').textContent = 'The jobs could not be loaded. Open this tab again to retry.' }
+}
+const shownValue = v => v == null || v === false ? '' : v === true ? 'Yes' : String(v);
+function whole(row){
+  const flat = v => v == null || v === '' ? '–' : typeof v === 'object' ? JSON.stringify(v, null, 1) : shownValue(v) || 'No';
+  const record = {...row.record};
+  delete record.job;
+  if (record.sections){ record.text = record.sections.flatMap(s => [`[${s.kind}]`, ...s.items.map(i => i[1])]).join('\n'); delete record.sections }
+  const url = row.job?.url;
+  return make('div', {className:'record'}, /^https?:\/\//.test(url || '') && make('a', {href:url, target:'_blank', rel:'noopener'}, 'Open Ad'),
+    make('dl', {}, ...Object.entries({id: row.id, ...record}).flatMap(([k, v]) => [make('dt', {}, k), make('dd', {}, flat(v))])));
+}
+function drawData(){
+  const spec = TABLES[table], words = $('dataq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), all = spec.rows();
+  dataRows = all.filter(r => { if (!words.length) return true; const text = JSON.stringify([r.id, r.record, r.job?.title, r.job?.company]).toLowerCase(); return words.every(w => text.includes(w)) });
+  if (sortBy != null){
+    const value = spec.columns[sortBy][2] || spec.columns[sortBy][1], empty = v => v == null || v === '';
+    dataRows.sort((a, b) => {
+      const x = value(a), y = value(b);
+      if (empty(x) || empty(y)) return empty(x) - empty(y); // empty ones always last
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'de')) * (sortDown ? -1 : 1);
+    });
+  }
+  const pages = Math.max(1, Math.ceil(dataRows.length / DATA_PAGE));
+  dataPage = Math.min(dataPage, pages - 1);
+  $('tables').replaceChildren(...Object.entries(TABLES).map(([key, t]) => {
+    const radio = make('input', {type:'radio', name:'table', checked: key === table});
+    radio.addEventListener('change', () => { table = key; sortBy = null; sortDown = false; dataPage = 0; openRow = null; drawData(); $('tables').querySelector(':checked').focus() });
+    return make('label', {}, radio, t.name);
+  }));
+  $('datacount').textContent = dataRows.length === all.length ? `${all.length} rows` : `${dataRows.length} of ${all.length} rows`;
+  $('datacsv').disabled = !dataRows.length;
+  const head = make('tr', {}, ...spec.columns.map(([name], i) => {
+    const b = make('button', {type:'button'}, name + (sortBy === i ? (sortDown ? ' ↓' : ' ↑') : '')), th = make('th', {scope:'col'}, b);
+    if (sortBy === i) th.setAttribute('aria-sort', sortDown ? 'descending' : 'ascending');
+    b.addEventListener('click', () => { sortDown = sortBy === i && !sortDown; sortBy = i; dataPage = 0; drawData(); $('datatable').querySelectorAll('th button')[i].focus() });
+    return th;
+  }));
+  const body = dataRows.slice(dataPage * DATA_PAGE, (dataPage + 1) * DATA_PAGE).flatMap(r => {
+    const open = openRow === r.id, toggle = () => { openRow = open ? null : r.id; const {scrollLeft} = $('datawrap'); drawData(); $('datawrap').scrollLeft = scrollLeft; $('datatable').querySelector(`[data-row="${CSS.escape(r.id)}"] button`)?.focus() };
+    const tr = make('tr', {className: open ? 'open' : ''}, ...spec.columns.map(([, value], i) => {
+      const text = shownValue(value(r));
+      if (i) return make('td', {}, text);
+      const b = make('button', {type:'button'}, text || r.id);
+      b.setAttribute('aria-expanded', open);
+      return make('td', {}, b);
+    }));
+    tr.dataset.row = r.id;
+    tr.addEventListener('click', () => { if (!String(getSelection())) toggle() });
+    return open ? [tr, make('tr', {className:'full'}, Object.assign(make('td', {}, whole(r)), {colSpan: spec.columns.length}))] : [tr];
+  });
+  $('datatable').replaceChildren(make('thead', {}, head), make('tbody', {}, ...body));
+  $('datawrap').hidden = !dataRows.length;
+  $('pager').hidden = pages < 2;
+  $('pagetext').textContent = `Page ${dataPage + 1} of ${pages}`;
+  $('prev').disabled = !dataPage;
+  $('following').disabled = dataPage >= pages - 1;
+}
+$('dataq').addEventListener('input', () => { dataPage = 0; drawData() });
+$('prev').addEventListener('click', () => { dataPage--; drawData() });
+$('following').addEventListener('click', () => { dataPage++; drawData(); $('datawrap').scrollIntoView({block:'nearest'}) });
+$('datacsv').addEventListener('click', () => {
+  const spec = TABLES[table];
+  // Excel would run a text that starts like a formula, so it gets a ' in front.
+  const cell = v => `"${(typeof v === 'number' ? String(v) : shownValue(v).replace(/^[=+\-@\t\r]/, "'$&")).replace(/"/g, '""')}"`;
+  const lines = [spec.columns.map(c => cell(c[0])), ...dataRows.map(r => spec.columns.map(c => cell(c[1](r))))].map(l => l.join(','));
+  const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv'}));
+  make('a', {href: url, download: `jobx-${table}.csv`}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 function drawWeights(){
   $('weights').replaceChildren(...WEIGHTS.map(([key, name, hint]) => {
     const group = make('div', {className:'levels'}, ...LEVELS.map((level, n) => {
@@ -891,7 +1017,7 @@ const BADGES = {
   'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'], 'LLM Budget': [145, 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10'],
   'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
-  'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
+  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
 };
 for (const h of document.querySelectorAll('h2')){
   const [hue, path] = BADGES[h.textContent];
@@ -909,6 +1035,9 @@ function show(tab){
     return b;
   }));
   for (const [key] of TABS) $(key).hidden = key !== tab;
+  const active = $('tabs').querySelector('[aria-pressed=true]');
+  $('tabs').scrollLeft = active.offsetLeft - $('tabs').offsetLeft - 40;
+  if (tab === 'data') loadData();
 }
 function start(){
   let own = null;
@@ -936,7 +1065,6 @@ const tabNow = () => TABS.some(t => t[0] === location.hash.slice(1)) ? location.
 addEventListener('hashchange', () => show(tabNow()));
 show(tabNow());
 start();
-const file = async name => { const a = await fetch(`board-data/${name}.json`, {cache:'no-cache'}); if (!a.ok) throw 0; return a.json() };
 file('settings').then(s => { original = merge(START, s); if (!document.activeElement?.matches('input,textarea')) start() }).catch(() => {});
 file('meta').then(m => {
   $('last').textContent = new Date(m.updated).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
