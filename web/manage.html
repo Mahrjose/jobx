@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manage jobx</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220);--pale:light-dark(#dfe9ff,#1d3157)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input:not([type=checkbox],[type=radio]),textarea{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 14px}
+textarea{display:block;width:100%;padding:10px 14px;resize:vertical;field-sizing:content;min-height:96px;max-height:420px}
+button{cursor:pointer;transition:border-color .15s,background-color .15s}
+button:hover:not(:disabled){border-color:var(--blue)}
+button:disabled{cursor:not-allowed;color:var(--soft);background:none}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1080px;margin:auto;padding:0 max(16px,3vw)}
+header{padding:24px 0 12px}
+header .wrap{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+h1{font-size:34px;line-height:1.05;margin:0}
+header a{margin-left:auto;color:inherit;font-weight:500;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+header a:hover{color:var(--blue)}
+#saved{margin:0;color:var(--soft)}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
+nav button{flex:none;border:0;background:none;border-radius:4px 4px 0 0}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+#preview{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:light-dark(#ffedc2,#40320f);color:light-dark(#5c3a00,#ffd47d);font-size:15px}
+main section{padding:8px 0 40px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px;margin-top:14px}
+h2{font-size:18px;line-height:1.3;margin:0}
+.hint{margin:2px 0 0;color:var(--soft);font-size:15px;max-width:68ch}
+.top{display:flex;gap:16px;justify-content:space-between;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:12px 14px;margin-top:14px;align-items:end}
+.row>label,.col>label{display:block;font-size:14px;color:var(--soft)}
+.row>label{flex:0 1 190px}
+.row label>:is(select,input:not([type=checkbox])),.col label>:is(select,input,textarea){display:block;width:100%;color:var(--ink);font-size:16px}
+.col{display:grid;gap:14px;margin-top:14px}
+.tick{display:flex!important;align-items:center;gap:10px;min-height:40px;color:var(--ink)!important;font-size:16px!important}
+.ticks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 20px;margin-top:10px}
+.switch{appearance:none;width:52px!important;height:30px!important;border-radius:15px;background:light-dark(#aab1bd,#4a515e);position:relative;flex:none;cursor:pointer;transition:background-color .15s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch:checked{background:var(--blue)}
+.switch:checked::after{transform:translateX(22px)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 0}
+.facts dt{font-size:13px;color:var(--soft)}
+.facts dd{margin:0;font-weight:500}
+#times{margin:12px 0 0;font-size:15px}
+.main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
+.quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
+h3{font-size:15px;margin:18px 0 0}
+.source{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
+h2+.source{border:0;padding-bottom:0}
+.source a{color:var(--blue);margin-left:6px;font-size:15px}
+.state{font-size:14px;padding:3px 10px;border-radius:6px;background:light-dark(#e9ecf1,#2a2f39);white-space:nowrap}
+.state.on{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
+.state.want{background:var(--pale);color:light-dark(#12439f,#b3ccff)}
+.search{border-top:1px solid var(--rule);padding:8px 0}
+.search:first-child{border:0}
+.line{display:flex;gap:4px 14px;align-items:center}
+.line>div{flex:1}
+.line b{overflow-wrap:anywhere}
+.line small{display:block;font-size:14px;color:var(--soft)}
+.search.off .line>div{opacity:.55}
+.edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:8px 0 10px 66px;align-items:end}
+.edit label{font-size:13px;color:var(--soft)}
+.edit label>*{display:block;width:100%;color:var(--ink);font-size:16px}
+.edit .quiet{justify-self:start}
+#searches{margin:4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:2px;background:var(--pale);border-radius:6px;padding-left:12px;font-weight:500;overflow-wrap:anywhere}
+.chip button{min-height:36px;width:36px;padding:0;border:0;background:none;font-size:18px;line-height:1}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.add input{flex:1 1 180px;max-width:320px}
+table{border-collapse:collapse;margin-top:12px;width:100%;max-width:520px}
+th{font-weight:500;font-size:15px;text-align:center;padding:4px}
+th[scope=row]{text-align:left}
+td{text-align:center;padding:0}
+tbody :is(td,th){border-top:1px solid var(--rule)}
+td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
+.weight{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--rule)}
+.weight:first-child{border:0}
+.weight small{display:block;font-size:14px;color:var(--soft)}
+.levels{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.levels label{position:relative;padding:8px 13px;cursor:pointer;font-size:15px;border-left:1px solid var(--rule)}
+.levels label:first-child{border:0}
+.levels input{position:absolute;opacity:0;inset:0}
+.levels label:has(:checked){background:var(--ink);color:var(--bg);font-weight:500}
+.levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
+@media(max-width:520px){.source{grid-template-columns:auto 1fr}.source .state{grid-column:2;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Manage</h1><p id="saved" role="status"></p><a href="./">Back to Jobs</a></div></header>
+<div class="wrap"><nav id="tabs" aria-label="Settings"></nav></div>
+<main class="wrap">
+<p id="preview"><b>Preview.</b> These settings are saved in this browser only. They start to control the scanning once jobx has its database.</p>
+
+<section id="scanning">
+  <div class="card">
+    <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
+    <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
+    <div class="row"><button type="button" disabled>Run Now</button><p class="hint">Works after the move.</p></div>
+  </div>
+  <div class="card">
+    <h2>Schedule</h2>
+    <div class="row">
+      <label>Scan every<select id="every"><option value="1">Hour<option value="2">2 hours<option value="3">3 hours<option value="4">4 hours<option value="6">6 hours<option value="24">Day</select></label>
+      <label>From<select id="from"></select></label>
+      <label>Until<select id="to"></select></label>
+    </div>
+    <p id="times" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="sources" hidden>
+  <div class="card">
+    <h2>Scanning Now</h2>
+    <div class="source"><input type="checkbox" class="switch" role="switch" id="s-arbeitsagentur" aria-label="Scan Arbeitsagentur"><div><b>Arbeitsagentur</b> <a href="https://www.arbeitsagentur.de/jobsuche/" target="_blank" rel="noopener">Visit</a><p class="hint">The general job board of the German state, for everyone. The searches below pick out what suits students.</p></div><span class="state on" id="aastate"></span></div>
+    <h3>Searches</h3>
+    <div id="searches"></div>
+    <button type="button" id="addsearch">Add Search</button>
+    <p class="hint" style="margin-top:10px">The same job can turn up in several searches. The board shows it once.</p>
+  </div>
+  <div class="card">
+    <h2>Not Connected Yet</h2>
+    <p class="hint">Switch on the ones you want. Each site needs its own reader, and some may not allow scanning.</p>
+    <div id="others"></div>
+    <form class="add" id="addsource" novalidate><input id="sourcename" aria-label="Name of the new source" placeholder="Name" autocomplete="off"><input id="sourceurl" type="url" aria-label="Address of the new source" placeholder="https://…" autocomplete="off"><button>Add Source</button></form>
+    <p class="hint" id="sourcemsg" role="status"></p>
+  </div>
+</section>
+
+<section id="profile" hidden>
+  <div class="card">
+    <h2>CV</h2>
+    <p class="hint">jobx will read your CV and fill in the fields below for you to check. This page is still public, so uploading comes with the login.</p>
+    <div class="row"><button type="button" disabled>Upload CV</button></div>
+  </div>
+  <div class="card">
+    <h2>Skills</h2>
+    <div class="chips" id="skills"></div>
+    <form class="add" id="addskill"><input id="skill" aria-label="New skill" placeholder="Python, customer service, forklift…" autocomplete="off"><button>Add</button></form>
+  </div>
+  <div class="card">
+    <h2>Languages</h2>
+    <div class="chips" id="languages"></div>
+    <form class="add" id="addlanguage"><input id="language" aria-label="New language" placeholder="German" autocomplete="off"><select id="level" aria-label="Level"><option>A1<option>A2<option>B1<option>B2<option>C1<option>C2<option>Native</select><button>Add</button></form>
+  </div>
+  <div class="card">
+    <h2>Background</h2>
+    <div class="col">
+      <label>Work experience<textarea id="experience" placeholder="Role, company, how long, what you did"></textarea></label>
+      <label>Education<textarea id="education" placeholder="Degree, university, since when"></textarea></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>When You Can Work</h2>
+    <div class="row"><label>Most hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
+    <table><thead><tr><td></td><th scope="col">Morning</th><th scope="col">Afternoon</th><th scope="col">Evening</th></tr></thead><tbody id="week"></tbody></table>
+    <label class="tick"><input type="checkbox" id="licence">I have a driving licence</label>
+  </div>
+</section>
+
+<section id="matching" hidden>
+  <div class="card">
+    <h2>Never Suggest</h2>
+    <p class="hint">Jobs that break one of these rules cannot be a top match. They stay in the normal list.</p>
+    <div class="row">
+      <label>German above<select id="german"><option>A1<option>A2<option>B1<option>B2<option value="">No limit</select></label>
+      <label>Farther than<select id="km"><option value="5">5 km<option value="10">10 km<option value="15">15 km<option value="25">25 km<option value="">No limit</select></label>
+      <label>Pay per hour below<select id="pay"><option value="">No limit<option value="14">14 €<option value="15">15 €<option value="16">16 €<option value="18">18 €</select></label>
+    </div>
+    <div class="ticks">
+      <label class="tick"><input type="checkbox" id="notraining">Needs an Ausbildung or a degree</label>
+      <label class="tick"><input type="checkbox" id="nolicence">Needs a driving licence</label>
+      <label class="tick"><input type="checkbox" id="nonight">Has night shifts</label>
+      <label class="tick"><input type="checkbox" id="noweekend">Has weekend work</label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>What Matters to You</h2>
+    <div id="weights" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2><label for="wishes">In Your Own Words</label></h2>
+    <p class="hint">Anything the choices above do not cover. The LLM reads this for every match.</p>
+    <div class="col"><textarea id="wishes" placeholder="I would like something with computers, but warehouse is fine too. No door-to-door sales."></textarea></div>
+  </div>
+  <div class="card">
+    <h2>LLM Budget</h2>
+    <p class="hint">Reading and matching stop for the month when this is used up. Scanning goes on.</p>
+    <div class="row"><label>Most per month<select id="budget"><option value="1">$1<option value="2">$2<option value="5">$5<option value="10">$10</select></label></div>
+  </div>
+</section>
+
+<section id="backup" hidden>
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="hint">One file with your saved jobs, applications, notes, filters, home and these settings. You need it once to move everything to the new address. It contains your home location, so keep it private.</p>
+    <div class="row"><button type="button" class="main" id="download">Download Backup</button><button type="button" id="restore">Restore Backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <p id="backupmsg" class="hint" role="status"></p>
+  </div>
+  <div class="card">
+    <h2>Start Over</h2>
+    <p class="hint">Puts every setting on this page back to how it was. Your jobs and notes stay.</p>
+    <div class="row"><button type="button" id="resetall">Reset Settings</button></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', KEY];
+const TABS = [['scanning','Scanning'],['sources','Sources'],['profile','Profile'],['matching','Matching'],['backup','Backup']];
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], PARTS = ['Morning','Afternoon','Evening'];
+const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
+const LEVELS = ['Ignore','Low','Medium','High'];
+const START = {
+  active: true, searches: [], sources: {arbeitsagentur: true}, own: [],
+  scan: {every: 2, from: 7, to: 21},
+  profile: {skills: [], languages: [], experience: '', education: '', hours: 20, free: [], licence: false},
+  match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
+};
+let original = START, settings = structuredClone(START);
+
+function make(tag, props = {}, ...kids){
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids.filter(k => k != null && k !== false && k !== ''));
+  return e;
+}
+const merge = (base, over) => ({...structuredClone(base), ...over,
+  sources: {...base.sources, ...over?.sources}, scan: {...base.scan, ...over?.scan}, profile: {...base.profile, ...over?.profile},
+  match: {...base.match, ...over?.match, weights: {...base.match.weights, ...over?.match?.weights}}});
+
+let timer;
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); $('saved').textContent = 'Saved' }
+  catch { $('saved').textContent = 'Your browser did not let me save that.' }
+  clearTimeout(timer);
+  timer = setTimeout(() => { $('saved').textContent = '' }, 2500);
+}
+
+// Plain fields: [id, part of the settings, whether it is a number]
+const FIELDS = [['active', null], ['every','scan',1], ['from','scan',1], ['to','scan',1],
+  ['experience','profile'], ['education','profile'], ['hours','profile',1], ['licence','profile'],
+  ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes','budget'].map(id => [id, 'match'])];
+for (const id of ['from','to']) $(id).append(...Array.from({length: 24}, (_, h) => new Option(`${h}:00`, h)));
+for (const [id, part, isNumber] of FIELDS){
+  const e = $(id);
+  e.addEventListener(e.type === 'checkbox' || e.tagName === 'SELECT' ? 'change' : 'input', () => {
+    if (isNumber && (e.value === '' || !e.checkValidity())) return;
+    (part ? settings[part] : settings)[id] = e.type === 'checkbox' ? e.checked : isNumber ? +e.value : e.value;
+    if (part === 'scan' || id === 'active') times();
+    save();
+  });
+}
+
+function times(){
+  const {every, from, to} = settings.scan, out = [];
+  $('to').closest('label').hidden = every === 24;
+  $('from').closest('label').firstChild.textContent = every === 24 ? 'At' : 'From';
+  if (every === 24) out.push(from); else for (let h = from; h <= to; h += every) out.push(h);
+  $('times').textContent = !settings.active ? 'Collecting is turned off.' : !out.length ? '“Until” has to be later than “From”.' :
+    `${out.length} ${out.length === 1 ? 'scan' : 'scans'} a day: ${out.map(h => h + ':00').join(', ')}`;
+}
+
+const KINDS = [['any','Any type'],['mini','Mini-job'],['part','Part-time']];
+let editing = null;
+function drawSearches(){
+  const on = settings.sources.arbeitsagentur, active = settings.searches.filter(s => s.on).length;
+  $('s-arbeitsagentur').checked = on;
+  $('aastate').className = 'state' + (on ? ' on' : '');
+  $('aastate').textContent = on ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'Off';
+  $('searches').replaceChildren(...settings.searches.map((s, i) => {
+    const name = () => s.words || 'Every job', box = make('div', {className:'search' + (s.on ? '' : ' off')});
+    const title = make('b'), info = make('small');
+    const describe = () => {
+      title.textContent = name();
+      info.textContent = [KINDS.find(k => k[0] === s.kind)[1], s.remote ? 'Remote' : `${s.place || 'No place'}, ${s.radius} km`, s.found != null && `${s.found} found last time`].filter(Boolean).join(' · ');
+    };
+    const change = (key, value) => { s[key] = value; delete s.found; describe(); save() };
+    const toggle = make('input', {type:'checkbox', className:'switch', checked: s.on});
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-label', 'Use the search for ' + name());
+    toggle.addEventListener('change', () => { s.on = toggle.checked; save(); drawSearches() });
+    const edit = make('button', {type:'button', className:'quiet'}, editing === s ? 'Done' : 'Edit');
+    edit.setAttribute('aria-expanded', editing === s);
+    edit.addEventListener('click', () => { editing = editing === s ? null : s; drawSearches(); $('searches').children[i].querySelector('.line button').focus() });
+    describe();
+    box.append(make('div', {className:'line'}, toggle, make('div', {}, title, info), edit));
+    if (editing !== s) return box;
+    const pick = (label, key, options, read) => {
+      const e = make('select', {}, ...options.map(([v, t]) => new Option(t, v)));
+      e.value = String(s[key]);
+      e.addEventListener('change', () => { change(key, read(e.value)); if (key === 'remote') drawSearches() });
+      return make('label', {className: key}, label, e);
+    };
+    const text = (label, key, placeholder) => {
+      const e = make('input', {type:'text', value: s[key], placeholder, autocomplete:'off'});
+      e.addEventListener('input', () => change(key, e.value.trim()));
+      return make('label', {className: key}, label, e);
+    };
+    const remove = make('button', {type:'button', className:'quiet'}, 'Remove');
+    remove.addEventListener('click', () => { settings.searches.splice(i, 1); editing = null; save(); drawSearches() });
+    box.append(make('div', {className:'edit'}, text('Words', 'words', 'Every job'), pick('Job type', 'kind', KINDS, String),
+      pick('Where', 'remote', [['false','Near a place'],['true','Remote']], v => v === 'true'),
+      !s.remote && text('Place', 'place', 'Koblenz'), !s.remote && pick('Within', 'radius', [5,10,15,25,50].map(n => [n, n + ' km']), Number), remove));
+    return box;
+  }));
+}
+$('s-arbeitsagentur').addEventListener('change', event => { settings.sources.arbeitsagentur = event.target.checked; save(); drawSearches() });
+$('addsearch').addEventListener('click', () => {
+  editing = {on:true, words:'', kind:'any', remote:false, place:'Koblenz', radius:25};
+  settings.searches.push(editing);
+  save();
+  drawSearches();
+  $('searches').lastChild.querySelector('.words input').focus();
+});
+
+// Sites that exist and have jobs in or around Koblenz, checked in December 2026.
+const OTHERS = [
+  ['stellenwerk', 'Stellenwerk Koblenz', 'https://www.stellenwerk.de/koblenz', 'Students only. The official job portal of Universität Koblenz: Werkstudent, side jobs, internships.'],
+  ['studentpartout', 'STUDENTpartout', 'https://www.studentpartout.de/jobs/firma/studentpartout-gmbh/studentpartout-gmbh-standort-koblenz', 'Students only. An agency with a Koblenz office: events, hotels, shops, warehouse.'],
+  ['zenjob', 'Zenjob', 'https://www.zenjob.com/de/jobs/koblenz/', 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.'],
+  ['studentjob', 'StudentJob', 'https://www.studentjob.de/nebenjob/koblenz', 'For students. Side jobs, weekend jobs and holiday jobs from many companies.'],
+  ['studierendenwerk', 'Studierendenwerk Koblenz', 'https://www.jobs-studentenwerke.de/studierendenwerk-koblenz', 'One employer. Jobs in the canteens, dorms and offices on campus.'],
+  ['lieferando', 'Lieferando Koblenz', 'https://www.lieferando.de/fahrer/koblenz', 'One employer. Food delivery as a mini-job or student job.'],
+  ['amazon', 'Amazon', 'https://www.amazon.jobs/', 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.']
+];
+function drawSources(){
+  const line = (name, url, about, on, set, remove) => {
+    const box = make('input', {type:'checkbox', className:'switch', checked: on});
+    box.setAttribute('role', 'switch');
+    box.setAttribute('aria-label', 'I want ' + name);
+    box.addEventListener('change', () => { set(box.checked); save(); drawSources() });
+    const drop = remove && make('button', {type:'button', className:'quiet'}, 'Remove');
+    drop?.addEventListener('click', () => { remove(); save(); drawSources() });
+    return make('div', {className:'source'}, box, make('div', {}, make('b', {}, name), ' ', make('a', {href:url, target:'_blank', rel:'noopener'}, 'Visit'), drop, make('p', {className:'hint'}, about)),
+      on && make('span', {className:'state want'}, 'Wanted'));
+  };
+  $('others').replaceChildren(...OTHERS.map(([id, name, url, about]) => line(name, url, about, !!settings.sources[id], v => { settings.sources[id] = v })),
+    ...settings.own.map((o, i) => line(o.name, o.url, 'Added by you.', o.on, v => { o.on = v }, () => settings.own.splice(i, 1))));
+}
+$('addsource').addEventListener('submit', event => {
+  event.preventDefault();
+  let url = null;
+  try { url = new URL($('sourceurl').value.trim()) } catch {}
+  if (!url || !/^https?:$/.test(url.protocol)){ $('sourcemsg').textContent = 'Paste the full address, starting with https://'; return $('sourceurl').focus() }
+  settings.own.push({name: $('sourcename').value.trim() || url.hostname.replace(/^www\./, ''), url: url.href, on: true});
+  $('sourcename').value = $('sourceurl').value = $('sourcemsg').textContent = '';
+  save();
+  drawSources();
+});
+
+function chips(id, list, text){
+  $(id).replaceChildren(...list.map((item, i) => {
+    const x = make('button', {type:'button'}, '×');
+    x.setAttribute('aria-label', 'Remove ' + text(item));
+    x.addEventListener('click', () => { list.splice(i, 1); save(); drawProfile() });
+    return make('span', {className:'chip'}, text(item), x);
+  }));
+}
+function drawProfile(){
+  const p = settings.profile;
+  chips('skills', p.skills, s => s);
+  chips('languages', p.languages, l => `${l.name} ${l.level}`);
+  $('week').replaceChildren(...DAYS.map((day, d) => make('tr', {}, Object.assign(make('th', {}, day), {scope:'row'}), ...PARTS.map((part, n) => {
+    const key = `${d}-${n}`, box = make('input', {type:'checkbox', checked: p.free.includes(key)});
+    box.setAttribute('aria-label', `${day} ${part.toLowerCase()}`);
+    box.addEventListener('change', () => { p.free = box.checked ? [...p.free, key] : p.free.filter(k => k !== key); save() });
+    return make('td', {}, make('label', {}, box));
+  }))));
+}
+$('addskill').addEventListener('submit', event => {
+  event.preventDefault();
+  const have = settings.profile.skills;
+  for (const s of $('skill').value.split(',').map(s => s.trim()).filter(Boolean)) if (!have.some(h => h.toLowerCase() === s.toLowerCase())) have.push(s);
+  $('skill').value = '';
+  save();
+  drawProfile();
+});
+$('addlanguage').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('language').value.trim(), p = settings.profile;
+  if (!name) return $('language').focus();
+  p.languages = [...p.languages.filter(l => l.name.toLowerCase() !== name.toLowerCase()), {name, level: $('level').value}];
+  $('language').value = '';
+  save();
+  drawProfile();
+});
+
+function drawWeights(){
+  $('weights').replaceChildren(...WEIGHTS.map(([key, name, hint]) => {
+    const group = make('div', {className:'levels'}, ...LEVELS.map((level, n) => {
+      const radio = make('input', {type:'radio', name:'w-' + key, checked: settings.match.weights[key] === n});
+      radio.addEventListener('change', () => { settings.match.weights[key] = n; save() });
+      return make('label', {}, radio, level);
+    }));
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', name);
+    return make('div', {className:'weight'}, make('div', {}, name, hint && make('small', {}, hint)), group);
+  }));
+}
+function draw(){
+  for (const [id, part] of FIELDS){
+    const e = $(id), value = (part ? settings[part] : settings)[id];
+    if (e.type === 'checkbox') e.checked = value; else e.value = value;
+  }
+  times(); drawSearches(); drawSources(); drawProfile(); drawWeights();
+}
+
+let undo = null;
+$('resetall').addEventListener('click', event => {
+  if (undo){ settings = undo; undo = null; save() }
+  else { undo = settings; settings = structuredClone(original); localStorage.removeItem(KEY); $('saved').textContent = 'Settings reset' }
+  event.target.textContent = undo ? 'Undo Reset' : 'Reset Settings';
+  draw();
+});
+$('download').addEventListener('click', () => {
+  const data = {jobx: 1, at: new Date().toISOString()};
+  for (const key of MINE){ const v = localStorage.getItem(key); if (v != null) data[key] = v }
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
+  make('a', {href: url, download: `jobx-backup-${data.at.slice(0, 10)}.json`}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('backupmsg').textContent = 'Backup downloaded.';
+});
+$('restore').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.jobx !== 1) throw 0;
+    const found = MINE.filter(key => typeof data[key] === 'string');
+    for (const key of found) if (key !== 'jobx-view') JSON.parse(data[key]);
+    if (!confirm('Replace the saved jobs, notes and settings in this browser with the ones from the backup?')) return;
+    for (const key of MINE) if (found.includes(key)) localStorage.setItem(key, data[key]); else localStorage.removeItem(key);
+    start();
+    $('backupmsg').textContent = 'Backup restored.';
+  } catch { $('backupmsg').textContent = 'That is not a jobx backup, or the file is damaged. Nothing was changed.' }
+});
+
+function show(tab){
+  $('tabs').replaceChildren(...TABS.map(([key, name]) => {
+    const b = make('button', {type:'button'}, name);
+    b.setAttribute('aria-pressed', key === tab);
+    b.addEventListener('click', () => { history.replaceState(null, '', '#' + key); show(key); $('tabs').querySelector('[aria-pressed=true]').focus() });
+    return b;
+  }));
+  for (const [key] of TABS) $(key).hidden = key !== tab;
+}
+function start(){
+  let own = null;
+  try { own = JSON.parse(localStorage.getItem(KEY)) } catch {}
+  settings = merge(original, own || {});
+  // The numbers always come from the last scan, also after you changed other settings.
+  const same = s => [s.words, s.kind, s.remote, !s.remote && s.place, !s.remote && s.radius].join('|');
+  const found = new Map(original.searches.map(s => [same(s), s.found]));
+  settings.searches = settings.searches.map(({found: old, ...s}) => found.get(same(s)) == null ? s : {...s, found: found.get(same(s))});
+  draw();
+}
+const tabNow = () => TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'scanning';
+addEventListener('hashchange', () => show(tabNow()));
+show(tabNow());
+start();
+const file = async name => { const a = await fetch(`board-data/${name}.json`, {cache:'no-cache'}); if (!a.ok) throw 0; return a.json() };
+file('settings').then(s => { original = merge(START, s); if (!document.activeElement?.matches('input,textarea')) start() }).catch(() => {});
+file('meta').then(m => {
+  $('last').textContent = new Date(m.updated).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  $('total').textContent = m.jobs ?? 'Unknown';
+}).catch(() => { $('last').textContent = $('total').textContent = 'Unknown right now' });
+}
+</script>
+</body>
+</html>
