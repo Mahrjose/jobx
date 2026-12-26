@@ -132,6 +132,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .glance dt{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
 .glance dt svg{width:15px;height:15px}
 .glance dd{margin:3px 0 0;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.glance .pin{margin-left:0;margin-right:-8px}
 .glance dd small{display:block;font-weight:400;font-size:13.5px;line-height:1.4;color:var(--soft);margin-top:2px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .two>:first-child{padding-right:28px}
@@ -508,19 +509,19 @@ const pairs = rows => { const known = rows.filter(row => row[1]); return known.l
 const block = (head, ...kids) => { const full = kids.flat().filter(Boolean); return full.length && make('section', {}, head, ...full) };
 const beside = (...sides) => { const full = sides.filter(Boolean); return full.length && make('div', {className: full.length > 1 ? 'two' : ''}, ...full) }; // one alone gets the whole width
 const ruled = e => { e && e.classList.add('rule'); return e };
-function glance(d){
+function glance(d, job){
   // What is known comes first. The most important unknown facts fill up the last row, the others are only named.
   const known = GLANCE.filter(([key]) => d.glance[key][0]), open = MATTERS.filter(key => !d.glance[key][0]), fill = open.splice(0, known.length ? (4 - known.length % 4) % 4 : 4);
   const missing = [...GLANCE.filter(([key]) => key !== 'take_home' && open.includes(key)).map(g => g[2].toLowerCase().replace('german', 'German')), !d.must.length && 'requirements', !d.tasks.length && 'tasks', !d.gets.length && 'what you get'].filter(Boolean);
   return make('section', {className:'glance'}, make('div', {}, title('star', 'amber', 'At a Glance'), d.summary ? make('p', {}, d.summary) : ''),
     make('dl', {}, ...[...known, ...fill.map(key => GLANCE.find(g => g[0] === key))].map(([key, sign, name]) => {
       const [fact, extra] = d.glance[key];
-      return make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: fact ? '' : 'na'}, fact || 'N/A', extra ? make('small', {}, extra) : ''));
+      return make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: fact ? '' : 'na'}, fact || 'N/A', key === 'place' && fact && directions(job) || '', extra ? make('small', {}, extra) : ''));
     })), missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
 }
 function detailView(job){
   const d = detailsOf(job), {apply: a, company: c, ad} = d;
-  return [glance(d),
+  return [glance(d, job),
     beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Papers', d.papers)),
       block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true))),
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]])))),
