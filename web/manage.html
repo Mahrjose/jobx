@@ -119,6 +119,9 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 0}
 .facts dt{font-size:13px;color:var(--soft)}
 .facts dd{margin:0;font-weight:500}
+#runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule)}
+.run{display:grid;grid-template-columns:150px 50px 1fr;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}.run span:first-child{color:var(--soft)}.run .bad{color:light-dark(#a80f17,#ffb1ac)}
+@media(max-width:560px){.run{grid-template-columns:1fr auto}.run span:last-child{grid-column:1/-1}}
 .answer{margin:12px 0 0;display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:8px 18px}
 .answer dt{color:var(--soft)}.answer dd{margin:0;overflow-wrap:anywhere}.answer ul{margin:0;padding-left:18px}.answer small{display:block;color:var(--soft)}
 @media(max-width:560px){.answer{grid-template-columns:1fr;gap:2px}.answer dd{margin-bottom:10px}}
@@ -185,13 +188,14 @@ h2{display:flex;align-items:center;gap:10px}
 <header><div class="wrap"><h1>Manage</h1><p id="saved" role="status"></p><a href="/">Back to Jobs</a><button type="button" id="logout" class="quiet online-only">Log Out</button></div></header>
 <div class="wrap"><nav id="tabs" aria-label="Settings"></nav></div>
 <main class="wrap">
-<p id="preview"><span class="offline-only"><b>Preview.</b> These settings are saved in this browser only.</span><span class="online-only">Saved in your database. “Try It” in the LLM tab works. The scans do not follow these settings yet.</span></p>
+<p id="preview"><span class="offline-only"><b>Preview.</b> These settings are saved in this browser only.</span><span class="online-only">Saved in your database. Scans, sources and the LLM follow these settings. “Parse CV” and added files come next.</span></p>
 
 <section id="scanning" hidden>
   <div class="card">
     <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
     <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
-    <div class="row"><button type="button" disabled>Run Now</button><p class="hint">Works after the move.</p></div>
+    <div class="row"><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
+    <div id="runs" class="online-only"></div>
   </div>
   <div class="card">
     <h2>Schedule</h2>
@@ -396,7 +400,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
 <script type="module">
-import {KINDS_LLM, LLM_START, stepOf} from '/llm-defaults.js';
+import {KINDS_LLM, LLM_START, stepOf, aboutMe, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -1156,7 +1160,6 @@ $('importfile').addEventListener('change', async () => {
 
 const TRIGGERS = [['new','For every new ad'],['profile','When my profile or matching settings change'],['both','For new ads and when my profile changes'],['daily','Once a day'],['manual','Only when I press a button']];
 const OPS = [['>=','is at least'],['<=','is at most'],['=','is'],['!=','is not'],['has','contains']];
-const JOB_FIELDS = ['title','company','place','km','text','type','pay','hours','posted','url'];
 let openStep = null, openConnection = null, openBlock = null, stepTab = 'prompt';
 const llm = () => settings.llm;
 const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'step';
@@ -1164,12 +1167,8 @@ function freeName(base, taken){ let name = base, n = 2; while (taken.includes(na
 
 // Everything a prompt can use. Real values come from your profile and from a job on the board.
 function values(step, job){
-  const {free, ...me} = settings.profile, clean = v => Array.isArray(v) ? v.map(clean).filter(x => x !== '') : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, x]) => !['id','file'].includes(k) && x !== '' && x !== false && !(Array.isArray(x) && !x.length)).map(([k, x]) => [k, clean(x)])) : v;
-  const times = Object.entries(free).map(([d, r]) => `${DAYS[d]}: ${r.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ')}`);
-  const {weights, budget, ...rules} = settings.match;
-  const out = {profile: JSON.stringify(clean({...me, free_times: times, cvs: cvs.map(c => ({name: c.name, use: c.use}))}), null, 1),
-    matching: JSON.stringify(clean({never_suggest: {...rules, wishes: ''}, weights: Object.fromEntries(Object.entries(weights).map(([k, n]) => [k, LEVELS[n]])), wishes: rules.wishes}), null, 1), 'file.text': '(text of the file)', today: new Date().toISOString().slice(0, 10)};
-  for (const f of JOB_FIELDS) out['job.' + f] = !job ? `(${f} of the job)` : f === 'text' ? (job.sections || []).flatMap(s => s.items.map(i => i[1])).join('\n') : f === 'type' ? tagText(job, 'type') : f === 'pay' ? tagText(job, 'pay') || 'not stated' : f === 'hours' ? tagText(job, 'hours') || 'not stated' : String(job[f] ?? 'not stated');
+  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', today: new Date().toISOString().slice(0, 10)};
+  for (const f of JOB_FIELDS) out['job.' + f] = job ? jobValue(job, f) : `(${f} of the job)`;
   for (const b of llm().blocks) out['text.' + b.name] = b.text;
   for (const s of before(step)) out[s.key + '.output'] = `(result of “${s.name}”)`;
   return out;
@@ -1433,6 +1432,34 @@ for (const h of document.querySelectorAll('h2')){
   badge.setAttribute('aria-hidden', 'true');
   h.prepend(badge);
 }
+// ---- Run Now, and what the last scans did ----
+let watching = null, startedAt = 0;
+const when = iso => new Date(iso).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+function runText(r){
+  const c = r.counts || {}, off = r.error ? r.error + '.' : '';
+  if (r.status === 'running') return r.kind === 'scan' ? 'Looking for jobs…' : 'The LLM is working…';
+  if (r.kind === 'scan') return [off, c.new != null && `${c.new} new`, c.gone ? `${c.gone} gone` : '', c.active != null && `${c.active} online`, c.note].filter(Boolean).join(' · ') || 'Nothing to do';
+  return [off, c.read ? `${plural(c.read, 'ad')} read` : '', c.match ? `${c.match} matched` : '', c.failed && !off ? `${c.failed} failed` : '', c.waiting ? `${c.waiting} waiting` : '', c.cost ? `${money(c.cost)} paid` : '', c.note && !off ? c.note : ''].filter(Boolean).join(' · ') || 'Nothing new to read';
+}
+async function openRuns(){
+  clearTimeout(watching);
+  if (!window.jobx){ $('runmsg').textContent = 'Works online only.'; return }
+  try {
+    const {can, runs} = await window.jobx.api('scan'), running = runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
+    const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
+    $('runs').replaceChildren(...runs.slice(0, 8).map(r => make('div', {className:'run'}, make('span', {}, when(r.started_at)), make('b', {}, r.kind === 'scan' ? 'Scan' : 'LLM'), make('span', {className: r.status === 'failed' ? 'bad' : ''}, runText(r)))));
+    $('runnow').disabled = !can || running || coming;
+    $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting. This takes up to a minute…' : !can ? 'Needs the GitHub token first. Planned scans run without it.' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts a scan right away, besides the planned ones.';
+    if (startedAt && !running && fresh) refreshFacts();
+    if ((running || coming) && !$('scanning').hidden) watching = setTimeout(openRuns, 5000);
+  } catch (error){ $('runmsg').textContent = error.message }
+}
+$('runnow').addEventListener('click', async () => {
+  $('runnow').disabled = true;
+  $('runmsg').textContent = 'Starting…';
+  try { await window.jobx.api('scan', {}); startedAt = Date.now(); openRuns() } catch (error){ $('runmsg').textContent = error.message; $('runnow').disabled = false }
+});
+
 // ---- Try It: one ad, one real call ----
 let keyState = null;
 const money = n => '$' + (n >= 1 ? n.toFixed(2) : n.toFixed(5).replace(/0+$/, '').replace(/\.$/, ''));
@@ -1482,6 +1509,7 @@ function show(tab){
   $('tabs').scrollLeft = active.offsetLeft - $('tabs').offsetLeft - 40;
   if (tab === 'data') loadData();
   if (tab === 'llm' && window.jobx) openTry();
+  if (tab === 'scanning') openRuns();
 }
 function start(){
   let own = null;
@@ -1513,10 +1541,11 @@ addEventListener('jobx-changed', () => { if (!document.activeElement?.matches('i
 show(tabNow());
 start();
 file('settings').then(s => { original = merge(START, s); if (!document.activeElement?.matches('input,textarea')) start() }).catch(() => {});
-file('meta').then(m => {
+function refreshFacts(){ file('meta').then(m => {
   $('last').textContent = !m.updated ? 'No scan yet' : new Date(m.updated).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
   $('total').textContent = m.jobs ?? 'Unknown';
-}).catch(() => { $('last').textContent = $('total').textContent = 'Unknown right now' });
+}).catch(() => { $('last').textContent = $('total').textContent = 'Unknown right now' }) }
+refreshFacts();
 }
 </script>
 </body>

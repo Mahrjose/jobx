@@ -25,3 +25,28 @@ export const LLM_START = {
   ],
   limits: {calls: 200, errors: 5}
 };
+
+// ---- What the prompts can use ----
+export const JOB_FIELDS = ['title','company','place','km','text','type','pay','hours','posted','url'];
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], LEVELS = ['Ignore','Low','Medium','High'];
+const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const empty = x => x === '' || x === false || x == null || (typeof x === 'object' && !Object.keys(x).length);
+const clean = v => Array.isArray(v) ? v.map(clean).filter(x => !empty(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !['id','file'].includes(k)).map(([k, x]) => [k, clean(x)]).filter(([, x]) => !empty(x))) : v;
+
+/** The profile and the matching settings as text, without empty fields. */
+export function aboutMe(profile, match, cvs = []){
+  const {free = {}, ...me} = profile || {}, {weights = {}, budget, wishes, ...rules} = match || {};
+  const times = Object.entries(free).map(([d, r]) => `${DAYS[d]}: ${r.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ')}`);
+  return {profile: JSON.stringify(clean({...me, free_times: times, cvs: cvs.map(c => ({name: c.name, use: c.use}))}), null, 1),
+    matching: JSON.stringify(clean({never_suggest: rules, weights: Object.fromEntries(Object.entries(weights).map(([k, n]) => [k, LEVELS[n]])), wishes}), null, 1)};
+}
+/** Is there anything to compare a job with? The number of hours alone is not enough. */
+export function knowsMe(profile){ const {hours, licence, rides, ...rest} = clean(profile || {}); return Object.keys(rest).length > 0 }
+
+export function jobValue(job, field){
+  const tag = icon => job.tags?.find(t => t.icon === icon)?.text;
+  if (field === 'text') return job.text || (job.sections || []).flatMap(s => s.items.map(i => i[1])).join('\n');
+  if (field === 'type') return tag('type') || '';
+  if (field === 'pay' || field === 'hours') return tag(field) || 'not stated';
+  return String(job[field] ?? 'not stated');
+}

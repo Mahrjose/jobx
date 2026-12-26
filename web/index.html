@@ -119,6 +119,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .more section li::marker{color:var(--blue)}
 .more section a{color:var(--blue)}
 .parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px 36px}
+.short{margin:0 0 14px;font-size:17px;max-width:70ch}
 .part-about{color:var(--soft)}
 .glance{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0}
 .glance dt{font-size:13px;color:var(--soft)}
@@ -441,7 +442,8 @@ function glance(job){
   ].filter(r => r[1]);
   return make('dl', {className:'glance'}, ...rows.map(([name, value]) => make('div', {}, make('dt', {}, name), make('dd', {}, value))));
 }
-const more = job => make('div', {className:'more'}, glance(job), noteBox(job), ...adBody(job));
+const more = job => make('div', {className:'more'}, ...inShort(job), glance(job), noteBox(job), ...adBody(job));
+function inShort(job){ return job.summary ? [make('p', {className:'short'}, job.summary)] : [] } // what the LLM says in plain English
 function button(text, onClick, main){
   const b = make('button', {type:'button', className: main ? 'main' : ''}, text);
   b.addEventListener('click', onClick);
@@ -563,7 +565,7 @@ function applicationDetails(job){
   const extra = make('div', {className:'acts'});
   if (stage === 'waiting') extra.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
   extra.append(button('Move Back to New', () => mark(job, null)));
-  box.append(extra, glance(job), noteBox(job), ...adBody(job));
+  box.append(extra, ...inShort(job), glance(job), noteBox(job), ...adBody(job));
   return box;
 }
 function application(job){
