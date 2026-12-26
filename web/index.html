@@ -48,7 +48,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:
 </style>
 <main class="wrap">
 <form id="filters">
-  <label class="wide">Search title, company or text<input type="search" id="q" autocomplete="off"></label>
+  <label class="wide">Search title, company, text or your notes<input type="search" id="q" autocomplete="off"></label>
   <label>Where<select id="where"><option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
   <label>Job type<select id="type"><option value="">Any type<option>Mini-Job<option>Werkstudent<option>Student Job<option>Part-Time<option>Full-Time<option>Internship<option>Temporary Help</select></label>
   <label>Field<select id="field"><option value="">Any field</select></label>
@@ -89,7 +89,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .red{background:light-dark(#ffdedb,#4e1c1d);color:light-dark(#a80f17,#ffb1ac)}
 .empty{background:none;color:var(--soft);box-shadow:inset 0 0 0 1px var(--rule)}
 .alert{background:light-dark(#c4161f,#d63038);color:#fff;font-weight:700}
-#tip{position:fixed;z-index:9;max-width:min(340px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 13px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .14s}
+#tip{position:fixed;z-index:9;max-width:min(340px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 13px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-line;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .14s,transform .14s}
 #tip.on{opacity:1;transform:none}
 #list>li{cursor:pointer}
 #list>li:hover{background:light-dark(#f7f9fd,#20242c)}
@@ -100,18 +100,28 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .acts .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
-.more p{white-space:pre-line;max-width:70ch;margin:0 0 12px;overflow-wrap:anywhere}
-.more form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-.more form label{flex:1 1 240px;font-size:14px;color:var(--soft)}
-.more form input{width:100%;font-size:16px;color:var(--ink)}
-dialog{width:min(480px,calc(100vw - 32px));border:0;border-radius:12px;padding:22px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0006}
-dialog[open]{animation:enter .22s ease-out}
-dialog::backdrop{background:#0a101a99}
-dialog p{margin:6px 0 14px;color:var(--soft)}
-dialog label{font-size:14px;color:var(--soft)}
-dialog input{width:100%;min-height:44px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);padding:0 12px;font-size:16px}
-#homemsg{min-height:24px;margin:8px 0;color:var(--ink)}
-.small{font-size:14px;margin:14px 0 0!important}
+.more{display:grid;gap:18px;padding-top:16px!important}
+.more h3{font-size:16px;margin:0 0 6px}
+.more h4{font-size:15px;margin:10px 0 2px}
+.more section p{margin:0 0 8px;max-width:68ch;overflow-wrap:anywhere}
+.more section ul{list-style:disc;margin:0 0 8px;padding-left:20px;max-width:66ch}
+.more section li{padding:2px 0;overflow-wrap:anywhere}
+.more section li::marker{color:var(--blue)}
+.more section a{color:var(--blue)}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px 36px}
+.part-about{color:var(--soft)}
+.glance{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0}
+.glance dt{font-size:13px;color:var(--soft)}
+.glance dd{margin:0;font-weight:500}
+.note{background:light-dark(#fff8e3,#2d2713);border:1px solid light-dark(#f0dda4,#54471d);border-radius:8px;padding:10px 14px 12px}
+.note label{display:flex;gap:7px;align-items:center;font-weight:700;font-size:15px}
+.note svg,.noted svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.note textarea{display:block;width:100%;min-height:52px;max-height:320px;margin-top:4px;padding:4px 0;border:0;outline:0;resize:none;background:none;color:inherit;font-family:inherit;font-size:16px;line-height:1.5;field-sizing:content}
+.note:focus-within{border-color:light-dark(#c99a1e,#b08d2c)}
+.note div{display:flex;justify-content:space-between;align-items:center;min-height:24px;font-size:13px;color:var(--soft)}
+.note button{min-height:32px;border:0;background:none;padding:0 4px;color:inherit;text-decoration:underline;font-size:14px}
+.noted{display:inline-flex;vertical-align:-3px;margin-left:8px;color:light-dark(#a87400,#ffcf66);cursor:help}
+.fields label{margin:0}
 #empty{background:var(--panel);padding:40px 16px;margin:0;text-align:center}
 #next{margin:16px auto 0;display:block}
 #toast{position:fixed;z-index:8;right:20px;top:20px;width:min(340px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;min-height:56px;font-weight:500;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
@@ -125,13 +135,13 @@ dialog input{width:100%;min-height:44px;border:1px solid var(--rule);border-radi
 .next{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin:8px 0 0;font-weight:500}
 .next svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .closed h2,.closed .facts{opacity:.6}
-.log{list-style:none;margin:0 0 14px;padding:0;font-size:15px}
+.log{list-style:none;margin:0;padding:0;font-size:15px}
 .log li{display:flex;gap:12px;padding:3px 0}
 .log time{flex:none;width:64px;color:var(--soft)}
-.fields{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:14px}
+.fields{display:flex;flex-wrap:wrap;gap:10px 14px}
 .fields label{flex:1 1 200px;max-width:280px;font-size:14px;color:var(--soft)}
 .fields input{width:100%;min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 12px;font-size:16px;color:var(--ink)}
-.more .acts{margin:0 0 16px}
+.more .acts{margin:0}
 footer{padding:28px 0 40px;color:var(--soft);font-size:14px}
 footer p{margin:0 0 20px;max-width:70ch}
 .me{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;max-width:none!important;border-top:1px solid var(--rule);padding-top:14px}
@@ -224,6 +234,11 @@ function day(text){
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', {day:'numeric', month:'short'});
 }
 
+const texts = new WeakMap();
+function wholeText(job){
+  if (!texts.has(job)) texts.set(job, job.sections ? job.sections.flatMap(p => p.items.map(i => i[1])).join(' ') : job.text || '');
+  return texts.get(job);
+}
 const fieldOf = job => job.tags.find(t => t.icon === 'field')?.text;
 // Some jobs belong to two types: a student mini-job is also a mini-job.
 const ALSO = {'Student Mini-Job': ['Mini-Job', 'Student Job'], 'Full or Part-Time': ['Full-Time', 'Part-Time']};
@@ -236,7 +251,7 @@ function fillFields(){
 }
 function passes(job, f){
   if (f.q){
-    const all = `${job.title} ${job.company} ${job.place} ${job.field} ${job.text}`.toLowerCase();
+    const all = `${job.title} ${job.company} ${job.place} ${job.field} ${wholeText(job)} ${noteOf(job).text}`.toLowerCase();
     if (!f.q.toLowerCase().split(/\s+/).every(w => all.includes(w))) return false;
   }
   if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.dist == null || job.dist > +f.where)) return false;
@@ -262,6 +277,7 @@ const ICONS = {
   home: 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6',
   night: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',
   weekend: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  note: 'M5 3h14v12l-6 6H5zM13 21v-6h6M8 8h8M8 12h4',
   pin: 'M12 21c-4-5-7-8-7-11.500a7 7 0 0 1 14 0C19 13 16 16 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   check: 'M5 13l4 4L19 7',
@@ -294,20 +310,91 @@ function payEstimate(job){
   box.dataset.why = e.why;
   return box;
 }
-function noteForm(job){
-  const input = make('input', {type:'text', id:'note-' + job.id, maxLength:300, value: notes[job.id] || ''});
-  const form = make('form', {}, make('label', {htmlFor: input.id}, 'Your note', input), make('button', {type:'submit'}, 'Save Note'));
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const text = input.value.trim();
-    try { keep('notes', job.id, text) } catch { return toast('Your browser did not let me save that.') }
-    loadMine();
-    toast(text ? 'Note saved' : 'Note removed');
-  });
-  return form;
+// A note is {text, at}. Notes from the first version were plain text.
+const noteOf = job => { const n = notes[job.id]; return typeof n === 'string' ? {text:n, at:null} : n || {text:'', at:null} };
+function noteIcon(job){
+  const {text} = noteOf(job);
+  if (!text) return null;
+  const e = make('span', {className:'noted', tabIndex:0}, icon('note'));
+  e.setAttribute('role', 'img');
+  e.setAttribute('aria-label', 'You have a note on this job');
+  e.dataset.why = text.length > 400 ? text.slice(0, 400) + '…' : text;
+  return e;
 }
-const adText = job => make('p', {lang:'de'}, job.text ? job.text + (job.text.length >= 690 ? '…' : '') : 'This ad has no description.');
-const more = job => make('div', {className:'more'}, adText(job), noteForm(job));
+function noteBox(job){
+  const area = make('textarea', {id:'note-' + job.id, maxLength:3000, placeholder:'Who you talked to, questions to ask, documents they want…', value: noteOf(job).text});
+  const status = make('span', {role:'status'}), remove = make('button', {type:'button'}, 'Delete Note');
+  let timer, saved = area.value;
+  const show = () => {
+    const {text, at} = noteOf(job);
+    status.textContent = !text ? 'Saves by itself while you type' : at ? 'Saved ' + new Date(at).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'Saved';
+    remove.hidden = !text;
+  };
+  const save = () => {
+    clearTimeout(timer);
+    const text = area.value.trim();
+    if (text === saved.trim()) return show();
+    try { keep('notes', job.id, text && {text, at: new Date().toISOString()}) } catch { status.textContent = 'Your browser did not let me save that.'; return }
+    saved = text;
+    loadMine();
+    show();
+    const title = area.closest('li')?.querySelector('h2');
+    title?.querySelector('.noted')?.remove();
+    const mark = noteIcon(job);
+    if (mark) title?.append(mark);
+  };
+  area.addEventListener('input', () => { status.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(save, 500) });
+  area.addEventListener('blur', save);
+  remove.addEventListener('click', () => {
+    const before = area.value;
+    area.value = '';
+    save();
+    toast('Note deleted', () => { area.value = before; save() });
+  });
+  show();
+  return make('div', {className:'note'}, make('label', {htmlFor: area.id}, icon('note'), 'My Notes'), area, make('div', {}, status, remove));
+}
+
+// Turns mail addresses, web addresses and phone numbers into links. The text itself stays plain text.
+function linked(text){
+  const out = [], find = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|((?:https?:\/\/|www\.)[^\s<>"')]+[^\s<>"').,;:!?])|((?:\+49|0)[\d\s/()-]{7,}\d)/g;
+  let at = 0;
+  for (const m of text.matchAll(find)){
+    out.push(text.slice(at, m.index));
+    const href = m[1] ? 'mailto:' + m[1] : m[2] ? (m[2].startsWith('http') ? m[2] : 'https://' + m[2]) : 'tel:' + m[3].replace(/\(0\)|[^\d+]/g, '');
+    out.push(make('a', {href, ...(m[2] && {target:'_blank', rel:'noopener'})}, m[0]));
+    at = m.index + m[0].length;
+  }
+  return [...out, text.slice(at)];
+}
+const NAMES = {facts:'Hours, Pay and Place', tasks:'Tasks', wants:'What They Want', offers:'What They Offer', contact:'Contact and How to Apply', about:'About'};
+function sectionView(part, name){
+  const box = make('section', {className: 'part-' + part.kind, lang:'de'}, make('h3', {lang:'en'}, name));
+  let list = null;
+  for (const [kind, text] of part.items){
+    if (kind === 'li'){ if (!list) box.append(list = make('ul')); list.append(make('li', {}, ...linked(text))) }
+    else { list = null; box.append(make(kind === 'h' ? 'h4' : 'p', {}, ...linked(text))) }
+  }
+  return box;
+}
+function adBody(job){
+  const parts = job.sections || (job.text ? [{kind:'about', items: job.text.split('\n').filter(t => t.trim()).map(t => ['p', t])}] : []);
+  if (!parts.length) return [make('p', {}, 'This ad has no description. Open the ad to read more.')];
+  if (parts.length === 1 && parts[0].kind === 'about') return [sectionView(parts[0], 'Description')];
+  const main = parts.filter(p => p.kind !== 'about'), about = parts.find(p => p.kind === 'about');
+  return [make('div', {className:'parts'}, ...main.map(p => sectionView(p, NAMES[p.kind]))), about && sectionView(about, NAMES.about)].filter(Boolean);
+}
+function glance(job){
+  const today = new Date(), full = d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n) };
+  const rows = [
+    ['Address', job.address],
+    ['Start', job.start && (full(job.start) <= today ? 'Right away' : full(job.start).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'}))],
+    ['Contract', job.contract],
+    ['Posted', job.posted && full(job.posted).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})]
+  ].filter(r => r[1]);
+  return make('dl', {className:'glance'}, ...rows.map(([name, value]) => make('div', {}, make('dt', {}, name), make('dd', {}, value))));
+}
+const more = job => make('div', {className:'more'}, glance(job), noteBox(job), ...adBody(job));
 function button(text, onClick, main){
   const b = make('button', {type:'button', className: main ? 'main' : ''}, text);
   b.addEventListener('click', onClick);
@@ -349,7 +436,7 @@ function directions(job){
 function head(job, extra){
   const where = job.remote ? 'Remote' : job.place + distanceText(job);
   const rest = [where, extra].filter(Boolean).join(' · '), pin = directions(job);
-  return make('div', {className:'head'}, make('h2', {lang:'de'}, cleanTitle(job.title)),
+  return make('div', {className:'head'}, make('h2', {}, make('span', {lang:'de'}, cleanTitle(job.title)), noteIcon(job)),
     make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest));
 }
 // Adds the Details button, and lets a click anywhere on the card open it.
@@ -365,7 +452,7 @@ function foldable(li, acts, job, content){
   li.append(acts);
   if (open.has(job.id)) li.append(content(job));
   li.addEventListener('click', event => {
-    if (!event.target.closest('a,button,input,label,.more,[data-why]') && !String(getSelection())) d.click();
+    if (!event.target.closest('a,button,input,textarea,label,.more,[data-why]') && !String(getSelection())) d.click();
   });
   return li;
 }
@@ -429,7 +516,7 @@ function applicationDetails(job){
   const extra = make('div', {className:'acts'});
   if (stage === 'waiting') extra.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
   extra.append(button('Move Back to New', () => mark(job, null)));
-  box.append(extra, noteForm(job), adText(job));
+  box.append(extra, glance(job), noteBox(job), ...adBody(job));
   return box;
 }
 function application(job){
@@ -486,7 +573,7 @@ function render(enter){
   document.querySelector('.ticks').hidden = tab !== 'new';
   $('sort').closest('label').hidden = TRACKED.includes(tab); // that list is sorted by what comes next
   // Do not rebuild the list under someone who is typing a note.
-  if (!$('list').contains(document.activeElement) || document.activeElement.tagName !== 'INPUT')
+  if (!$('list').contains(document.activeElement) || !['INPUT','TEXTAREA'].includes(document.activeElement.tagName))
   {
     $('list').classList.toggle('enter', !!enter);
     $('list').replaceChildren(...(TRACKED.includes(tab) ? applications(rows) : rows.slice(0, shown).map(row)));
