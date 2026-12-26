@@ -79,9 +79,8 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 .jobs>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
 h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
-.from{display:inline-flex;gap:5px;align-items:baseline;vertical-align:baseline;max-width:100%;white-space:nowrap}
-.from i{flex:none;display:grid;place-items:center;width:17px;height:17px;border-radius:4px;background:light-dark(#e9ecf1,#2a2f39);font:700 11px/1 "Schibsted Grotesk",system-ui,sans-serif}
-.from span{overflow:hidden;text-overflow:ellipsis;overflow:clip;overflow-clip-margin:4px}
+.from{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.from svg{width:15px;height:15px;margin-right:5px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pin{display:inline-flex;vertical-align:-5px;padding:8px;margin:-8px -2px;color:var(--blue);border-radius:50%;transition:transform .15s}
 .pin:hover{transform:scale(1.2)}
 .pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -167,6 +166,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #matchcards .why{display:flex;gap:6px;font-size:14px;color:light-dark(#0a5a30,#8fe3b3)}
 #matchcards .from{margin-top:auto;padding-top:8px;font-size:13px;color:var(--soft)}
 #matchcards svg{width:15px;height:15px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#matchcards .from svg{width:14px;height:14px;margin:0 5px 0 0;stroke-width:1.8}
 #matchopen{margin-top:10px;border:1px solid var(--blue);border-radius:8px;overflow:hidden}
 #matchopen>li,#picked>li:last-child{border-bottom:0}
 #views{display:inline-flex;margin-left:auto}
@@ -317,6 +317,7 @@ const SORT = {
 
 // Icon outlines on a 24 by 24 grid.
 const ICONS = {
+  site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   type: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
   field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
   language: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5',
@@ -486,13 +487,8 @@ function directions(job){
   a.dataset.why = job.address ? 'Directions to ' + to : `Directions to ${to}. The ad gives no street, so Google Maps searches for the company.`;
   return a;
 }
-// The site a job came from: its first letter as a small sign, and its name.
-function from(job){
-  if (!job.source) return '';
-  const sign = make('i', {}, [...job.source][0].toUpperCase());
-  sign.setAttribute('aria-hidden', 'true');
-  return make('span', {className:'from', title: 'Found on ' + job.source}, sign, make('span', {}, job.source));
-}
+// The site a job came from.
+const from = job => job.source ? make('span', {className:'from', title: 'Found on ' + job.source}, icon('site'), job.source) : '';
 function head(job, extra){
   const where = job.remote ? 'Remote' : job.place + distanceText(job);
   const rest = [where, extra].filter(Boolean).join(' · '), pin = directions(job);
