@@ -127,6 +127,8 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .glance p{margin:0;max-width:78ch;overflow-wrap:anywhere}
 .glance dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0;background:var(--rule);border-top:1px solid var(--rule)}
 .glance dl div{background:var(--panel);padding:12px 18px 13px}
+.glance .missing{padding:11px 18px;max-width:none;border-top:1px solid var(--rule);font-size:14px;color:var(--soft)}
+.glance .missing b{font-weight:500}
 .glance dt{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
 .glance dt svg{width:15px;height:15px}
 .glance dd{margin:3px 0 0;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
@@ -146,7 +148,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .pairs{margin:0;display:grid;grid-template-columns:118px minmax(0,1fr);gap:7px 12px;align-content:start}
 .pairs dt{color:var(--soft);font-size:14.5px;line-height:24px}
 .pairs dd{margin:0;font-weight:500;overflow-wrap:anywhere}
-@media(max-width:700px){.glance dl{grid-template-columns:repeat(2,minmax(0,1fr))}.glance dl div{padding:11px 13px}.glance>div{padding:13px}.two{grid-template-columns:minmax(0,1fr);gap:20px}.two>:first-child{padding:0}.two>:last-child{border:0;padding:0}.two>section:last-child{border-top:1px solid var(--rule);padding-top:20px}.two>dl{margin-bottom:-13px}.two>dl:last-child{margin:0}.points.gets{grid-template-columns:minmax(0,1fr)}.pairs{grid-template-columns:104px minmax(0,1fr)}}
+@media(max-width:700px){.glance dl{grid-template-columns:repeat(2,minmax(0,1fr))}.glance dl div{padding:11px 13px}.glance>div,.glance .missing{padding:13px}.two{grid-template-columns:minmax(0,1fr);gap:20px}.two>:first-child{padding:0}.two>:last-child{border:0;padding:0}.two>section:last-child{border-top:1px solid var(--rule);padding-top:20px}.two>dl{margin-bottom:-13px}.two>dl:last-child{margin:0}.points.gets{grid-template-columns:minmax(0,1fr)}.pairs{grid-template-columns:104px minmax(0,1fr)}}
 .note{background:light-dark(#fff8e3,#2d2713);border:1px solid light-dark(#f0dda4,#54471d);border-radius:8px;padding:10px 14px 12px}
 .note label{display:flex;gap:7px;align-items:center;font-weight:700;font-size:15px}
 .note svg,.noted svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -449,7 +451,7 @@ function linked(text){
   }
   return [...out, text.slice(at)];
 }
-// ---- Details: the same format for every job. What is not known is empty here and shows as N/A. ----
+// ---- Details: the same format for every job. What is not known is empty here. ----
 // Anything that reads ads later only has to fill job.details in this form. It wins over what is worked out here.
 const EMPTY = {
   summary: '',
@@ -457,11 +459,13 @@ const EMPTY = {
   must: [], nice: [], papers: [], tasks: [], know: [],
   apply: {via: '', send: '', not_needed: '', next: '', person: '', phone: '', email: '', number: ''},
   gets: [], // [what, more about it]
+  other: [], // whatever fits nowhere else
   company: {name: '', about: '', size: '', hired_by: '', website: ''},
   ad: {source: '', posted: '', first_seen: '', changed: '', also_on: ''}
 };
 const GLANCE = [['pay','pay','Pay'], ['take_home','wallet','Take-Home'], ['hours','hours','Hours'], ['when','weekend','When'], ['type','type','Type'], ['start','play','Start'], ['length','span','Length'], ['place','pin','Place'],
   ['german','language','German'], ['papers','paper','Papers'], ['apply_by','bell','Apply By'], ['apply_via','send','Apply Via']];
+const MATTERS = ['pay', 'hours', 'german', 'when', 'start', 'type', 'place', 'length', 'apply_by', 'apply_via', 'take_home', 'papers']; // what you would ask about first
 const GERMAN = {none: 'Not needed', basic: 'Basic', good: 'Good'};
 const isFull = v => Array.isArray(v) ? v.some(Boolean) : !!v;
 const amount = n => n.toLocaleString('de-DE', n % 1 ? {minimumFractionDigits: 2} : {}), range = (a, b) => a === b ? amount(a) : `${amount(a)}–${amount(b)}`;
@@ -488,6 +492,7 @@ function detailsOf(job){
       apply_via: [[email && 'Email', phone && (email ? 'phone' : 'Phone')].filter(Boolean).join(' or ')]
     },
     must: items('wants'), papers, tasks: items('tasks'), know: items('facts'), gets: items('offers').map(t => [t]),
+    other: parts.some(p => ['tasks', 'wants'].includes(p.kind)) ? [] : [...items('about'), ...items('contact')], // an ad that could not be sorted
     apply: {via: [email && 'Email', phone && (email ? 'phone' : 'Phone')].filter(Boolean).join(' or '), email, phone},
     company: {name: job.company},
     ad: {source: job.source, posted: job.posted && longDay(fromDay(job.posted)), first_seen: job.first_seen && longDay(new Date(job.first_seen))}
@@ -495,25 +500,35 @@ function detailsOf(job){
   const pick = (empty, ...from) => Array.isArray(empty) || typeof empty === 'string' ? from.find(isFull) ?? from.at(-1) ?? empty : Object.fromEntries(Object.keys(empty).map(k => [k, pick(empty[k], ...from.map(f => f?.[k]))]));
   return pick(EMPTY, job.details, now);
 }
-const none = () => make('p', {className:'na'}, 'N/A');
 const title = (name, color, text) => make('h3', {}, make('span', {className:'sign ' + color}, icon(name)), text);
-const points = (list, open) => list.length ? make('ul', {className:'points' + (open ? ' open' : '')}, ...list.map(t => make('li', {}, ...linked(t)))) : none();
-const pairs = rows => make('dl', {className:'pairs'}, ...rows.flatMap(([name, value]) => [make('dt', {}, name), make('dd', {className: value ? '' : 'na'}, ...(value ? linked(value) : ['N/A']))]));
+const points = (list, open) => make('ul', {className:'points' + (open ? ' open' : '')}, ...list.map(t => make('li', {}, ...linked(t))));
+// Empty parts are left out, so an ad that says little stays short.
+const group = (name, list, open) => list.length ? [make('h4', {}, name), points(list, open)] : [];
+const pairs = rows => { const known = rows.filter(row => row[1]); return known.length && make('dl', {className:'pairs'}, ...known.flatMap(([name, value]) => [make('dt', {}, name), make('dd', {}, ...linked(value))])) };
+const block = (head, ...kids) => { const full = kids.flat().filter(Boolean); return full.length && make('section', {}, head, ...full) };
+const beside = (...sides) => { const full = sides.filter(Boolean); return full.length && make('div', {className: full.length > 1 ? 'two' : ''}, ...full) }; // one alone gets the whole width
+const ruled = e => { e && e.classList.add('rule'); return e };
+function glance(d){
+  // What is known comes first. The most important unknown facts fill up the last row, the others are only named.
+  const known = GLANCE.filter(([key]) => d.glance[key][0]), open = MATTERS.filter(key => !d.glance[key][0]), fill = open.splice(0, known.length ? (4 - known.length % 4) % 4 : 4);
+  const missing = [...GLANCE.filter(([key]) => key !== 'take_home' && open.includes(key)).map(g => g[2].toLowerCase().replace('german', 'German')), !d.must.length && 'requirements', !d.tasks.length && 'tasks', !d.gets.length && 'what you get'].filter(Boolean);
+  return make('section', {className:'glance'}, make('div', {}, title('star', 'amber', 'At a Glance'), d.summary ? make('p', {}, d.summary) : ''),
+    make('dl', {}, ...[...known, ...fill.map(key => GLANCE.find(g => g[0] === key))].map(([key, sign, name]) => {
+      const [fact, extra] = d.glance[key];
+      return make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: fact ? '' : 'na'}, fact || 'N/A', extra ? make('small', {}, extra) : ''));
+    })), missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
+}
 function detailView(job){
   const d = detailsOf(job), {apply: a, company: c, ad} = d;
-  return [
-    make('section', {className:'glance'}, make('div', {}, title('star', 'amber', 'At a Glance'), d.summary ? make('p', {}, d.summary) : none()),
-      make('dl', {}, ...GLANCE.map(([key, sign, name]) => { const [fact, extra] = d.glance[key]; return make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: fact ? '' : 'na'}, fact || 'N/A', extra ? make('small', {}, extra) : '')) }))),
-    make('div', {className:'two'},
-      make('section', {}, title('check', 'red', 'Requirements'), make('h4', {}, 'Must have'), points(d.must), make('h4', {}, 'Nice to have'), points(d.nice, true), make('h4', {}, 'Papers'), points(d.papers)),
-      make('section', {}, title('list', 'blue', 'What You Do'), make('h4', {}, 'Tasks'), points(d.tasks), make('h4', {}, 'Good to know'), points(d.know, true))),
-    make('section', {className:'rule'}, title('send', 'violet', 'How to Apply'), make('div', {className:'two'},
-      pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]]))),
-    make('section', {className:'rule'}, title('gift', 'green', 'What You Get'), d.gets.length ? make('ul', {className:'points gets'}, ...d.gets.map(([what, extra]) => make('li', {}, icon('check'), ...linked(what), extra ? make('small', {}, extra) : ''))) : none()),
-    make('div', {className:'two rule'},
-      make('section', {}, title('field', 'blue', 'Company'), pairs([['Name', c.name], ['What they do', c.about], ['Size', c.size], ['Hired by', c.hired_by], ['Website', c.website]])),
-      make('section', {}, title('site', 'empty', 'About the Ad'), pairs([['Found on', ad.source], ['Posted', ad.posted], ['First seen', ad.first_seen], ['Last changed', ad.changed], ['Also on', ad.also_on]])))
-  ];
+  return [glance(d),
+    beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Papers', d.papers)),
+      block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true))),
+    ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]])))),
+    ruled(d.gets.length && block(title('gift', 'green', 'What You Get'), make('ul', {className:'points gets'}, ...d.gets.map(([what, extra]) => make('li', {}, icon('check'), ...linked(what), extra ? make('small', {}, extra) : ''))))),
+    ruled(d.other.length && block(title('note', 'amber', 'Anything Else'), points(d.other, true))),
+    ruled(beside(block(title('field', 'blue', 'Company'), pairs([['Name', c.name], ['What they do', c.about], ['Size', c.size], ['Hired by', c.hired_by], ['Website', c.website]])),
+      block(title('site', 'empty', 'About the Ad'), pairs([['Found on', ad.source], ['Posted', ad.posted], ['First seen', ad.first_seen], ['Last changed', ad.changed], ['Also on', ad.also_on]]))))
+  ].filter(Boolean);
 }
 const more = job => make('div', {className:'more'}, noteBox(job), ...detailView(job));
 function button(text, onClick, main){
