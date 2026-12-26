@@ -86,6 +86,11 @@ textarea.short{min-height:48px}
 .record dl{display:grid;grid-template-columns:minmax(80px,130px) 1fr;gap:4px 14px;margin:6px 0}
 .record dt{color:var(--soft)}
 .record dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#imports .line button{flex:none}
+.mapping{padding:4px 0 8px}
+.mapping small{display:block;font-size:13px;color:var(--soft);overflow-wrap:anywhere;margin-top:3px}
+.mapping .row{align-items:center;margin-top:8px}
+.mapping .row p{margin:0}
 #pager p{margin:0;align-self:center}
 .inline{display:flex;flex-wrap:wrap;gap:0 24px}
 .hint+.inline{margin-top:8px}
@@ -310,12 +315,20 @@ h2{display:flex;align-items:center;gap:10px}
     <div id="datawrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table id="datatable"></table></div>
     <div class="row" id="pager"><button type="button" id="prev">Previous</button><button type="button" id="following">Next</button><p id="pagetext"></p></div>
   </div>
+  <div class="card">
+    <h2>Add Data</h2>
+    <p class="hint">Add jobs from a file. CSV and JSON can be parsed right away, without the LLM. Text and PDF ads wait until the LLM is connected.</p>
+    <div id="imports" class="entries"></div>
+    <div class="row"><button type="button" id="addimport">Add File</button><input type="file" id="importfile" accept=".csv,.tsv,.json,.txt,.md,.html,.pdf" multiple hidden></div>
+    <p class="hint" id="importmsg" role="status"></p>
+    <p class="hint">Added jobs stay in this browser for now. After the move they go through the same pipeline as scanned ones and then show up on the board.</p>
+  </div>
 </section>
 
 <section id="backup" hidden>
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint">One file with your saved jobs, applications, notes, filters, home, CVs, certificates and these settings. You need it once to move everything to the new address. It contains your home location, CVs and certificates, so keep it private.</p>
+    <p class="hint">One file with your saved jobs, applications, notes, filters, home, CVs, certificates, added files and these settings. You need it once to move everything to the new address. It contains your home location, CVs and certificates, so keep it private.</p>
     <div class="row"><button type="button" class="main" id="download">Download Backup</button><button type="button" id="restore">Restore Backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p id="backupmsg" class="hint" role="status"></p>
   </div>
@@ -330,7 +343,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script>
 {
 const $ = id => document.getElementById(id);
-const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', KEY];
+const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', 'jobx-imports', KEY];
 const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['data','Data'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
@@ -866,6 +879,8 @@ const TABLES = {
     ['Title', r => r.record.title], ['Company', r => r.record.company], ['Type', r => tagText(r.record, 'type')], ['Field', r => tagText(r.record, 'field')],
     ['Place', r => r.record.remote ? 'Remote' : r.record.place], ['km', r => r.record.km], ['German', r => r.record.german], ['Pay', r => r.record.pay?.max && `${r.record.pay.max} €/${r.record.pay.unit}`, r => r.record.pay?.unit === 'hour' ? r.record.pay.max : null],
     ['Hours', r => r.record.hours?.max], ['Match', r => r.record.match?.score], ['Posted', r => r.record.posted], ['First seen', r => day(r.record.first_seen)], ['Gone', r => day(r.record.gone)]]},
+  imported: {name:'Imported', rows: () => importedJobs(), columns: [
+    ['Title', r => r.record.title], ['Company', r => r.record.company], ['Place', r => r.record.place], ['Type', r => r.record.type], ['Pay', r => r.record.pay], ['Hours', r => r.record.hours], ['Posted', r => r.record.posted], ['File', r => r.record.file]]},
   mine: {name:'Saved and Applied', rows: () => Object.entries(readMine().marks).map(([id, m]) => { const job = m.job || known(id); return {id, record: m, job} }), columns: [
     ['Title', r => r.job?.title || r.id], ['Company', r => r.job?.company], ['List', r => r.record.state], ['Stage', r => r.record.stage], ['Since', r => day(r.record.at)], ['Interview', r => r.record.interview?.replace('T', ' ')]]},
   notes: {name:'Notes', rows: () => { const {marks, notes} = readMine(); return Object.entries(notes).map(([id, n]) => ({id, record: typeof n === 'string' ? {text: n} : n, job: marks[id]?.job || known(id)})) }, columns: [
@@ -951,6 +966,136 @@ $('datacsv').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+// ---- Add Data: files with jobs. Tables are read right here, free text waits for the LLM ----
+// Each import is {id, file, kind, size, at, data} until it is parsed, then {…, jobs} instead of data.
+const IMPORTS = 'jobx-imports', IMPORT_LIMIT = 1024 * 1024;
+const PARTS = [['title','Title',/titel|title|stelle|position|job ?name|bezeichnung|^job$|beruf/i],['company','Company',/firma|company|arbeitgeber|unternehmen|employer/i],['place','Place',/^ort|place|location|stadt|city|arbeitsort|standort/i],
+  ['url','Link',/url|link|web/i],['text','Description',/beschreibung|description|text|details|aufgaben/i],['type','Job type',/^type|art$|vertrag|employment|job ?type/i],['pay','Pay',/pay|lohn|gehalt|salary|verg(ü|ue)tung/i],['hours','Hours',/stunden|hours|umfang/i],['posted','Posted',/posted|datum|date|ver(ö|oe)ffentlicht/i]];
+let imports = [], mapping = null;
+function readImports(){ try { imports = JSON.parse(localStorage.getItem(IMPORTS)) || [] } catch { imports = [] } }
+function saveImports(next){
+  try { localStorage.setItem(IMPORTS, JSON.stringify(next)) } catch { $('importmsg').textContent = 'There is no room left in this browser for that. Remove another file first.'; return false }
+  imports = next;
+  return true;
+}
+const importedJobs = () => imports.flatMap(i => (i.jobs || []).map((job, n) => ({id: `${i.id}-${n}`, record: {...job, file: i.file}, job})));
+
+function parseCsv(text){
+  const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, ''), split = [';', '\t', ','].reduce((a, b) => first.split(b).length > first.split(a).length ? b : a);
+  const rows = [[]];
+  let cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (quoted){ if (c !== '"') cell += c; else if (text[i + 1] === '"'){ cell += '"'; i++ } else quoted = false }
+    else if (c === '"' && !cell.trim()){ cell = ''; quoted = true }
+    else if (c === split){ rows.at(-1).push(cell); cell = '' }
+    else if (c === '\n'){ rows.at(-1).push(cell); cell = ''; rows.push([]) }
+    else if (c !== '\r') cell += c;
+  }
+  rows.at(-1).push(cell);
+  // Our own download puts a ' in front of texts that look like a formula.
+  return rows.map(r => r.map(v => v.trim().replace(/^'(?=[=+\-@])/, ''))).filter(r => r.some(Boolean));
+}
+// Returns {columns, rows}, with every row as an object.
+function readTable(item){
+  if (item.kind === 'json'){
+    const data = JSON.parse(item.data), list = Array.isArray(data) ? data : Object.values(data).find(Array.isArray);
+    const rows = (list || []).filter(r => r && typeof r === 'object' && !Array.isArray(r)).map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)])));
+    return {columns: [...new Set(rows.flatMap(Object.keys))], rows};
+  }
+  const [head = [], ...body] = parseCsv(item.data), names = [];
+  for (const [i, h] of head.entries()){ let name = h || `Column ${i + 1}`; while (names.includes(name)) name += ' (2)'; names.push(name) }
+  return {columns: names, rows: body.map(r => Object.fromEntries(names.map((n, i) => [n, r[i] || ''])))};
+}
+const sameJob = j => [j.title, j.company, j.place].map(v => (v || '').toLowerCase().replace(/\W+/g, '')).join('|');
+function takeOver({columns, rows}, choice){
+  const urls = new Set(), seen = new Set(), jobs = [];
+  for (const j of [...(feedJobs || []), ...importedJobs().map(r => r.record)]){ if (j.url) urls.add(j.url); seen.add(sameJob(j)) }
+  let double = 0, untitled = 0;
+  for (const row of rows){
+    const job = {};
+    for (const [key] of PARTS) if (choice[key] && row[choice[key]]) job[key] = row[choice[key]];
+    if (!job.title){ untitled++; continue }
+    const badLink = job.url && !/^https?:\/\//i.test(job.url);
+    if (badLink) delete job.url;
+    if (job.url && urls.has(job.url) || seen.has(sameJob(job))){ double++; continue }
+    if (job.url) urls.add(job.url);
+    seen.add(sameJob(job));
+    const used = Object.values(choice), extra = Object.fromEntries(columns.filter(c => row[c] && (!used.includes(c) || badLink && c === choice.url)).map(c => [c, row[c]]));
+    if (Object.keys(extra).length) job.extra = extra; // nothing from the file gets lost
+    jobs.push(job);
+  }
+  return {jobs, double, untitled};
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+function drawImports(){
+  $('imports').replaceChildren(...imports.map(item => {
+    const free = item.kind === 'text' || item.kind === 'pdf', status = item.jobs ? plural(item.jobs.length, 'job') + ' added' : free ? 'Waits for the LLM' : 'Not parsed yet';
+    const parse = make('button', {type:'button', disabled: free}, 'Parse');
+    parse.addEventListener('click', () => {
+      try {
+        const table = readTable(item);
+        if (!table.rows.length) throw 0;
+        const free = [...table.columns], choice = {};
+        for (const [key, , words] of PARTS){ const hit = free.findIndex(c => c.toLowerCase() === key || words.test(c)); choice[key] = hit < 0 ? '' : free.splice(hit, 1)[0] }
+        mapping = {id: item.id, table, choice};
+        $('importmsg').textContent = '';
+        drawImports();
+        $('imports').querySelector('.mapping select').focus();
+      } catch { $('importmsg').textContent = `No table with jobs was found in “${item.file}”. The first line of a CSV has to be the column names.` }
+    });
+    const remove = quiet('Remove', () => {
+      const before = imports;
+      if (mapping?.id === item.id) mapping = null;
+      saveImports(imports.filter(i => i.id !== item.id));
+      drawImports();
+      drawData();
+      $('importmsg').replaceChildren(`“${item.file}” removed.`, quiet('Undo', () => { if (saveImports(before)) $('importmsg').textContent = ''; drawImports(); drawData() }));
+    });
+    const row = make('div', {className:'entry'}, make('div', {className:'line'}, make('div', {}, make('b', {}, item.file), make('small', {}, `${status} · ${Math.max(1, Math.round(item.size / 1024))} KB · ${new Date(item.at).toLocaleDateString('en-GB', {day:'numeric', month:'short'})}`)), !item.jobs && parse, remove));
+    if (mapping?.id === item.id){
+      const {table, choice} = mapping, result = takeOver(table, choice);
+      const fields = PARTS.map(([key, name]) => {
+        const select = make('select', {name: key}, new Option('Not in the file', ''), ...table.columns.map(c => new Option(c, c)));
+        select.value = choice[key];
+        select.addEventListener('change', () => { choice[key] = select.value; drawImports(); $('imports').querySelector(`.mapping [name="${key}"]`).focus() });
+        const example = choice[key] && table.rows.find(r => r[choice[key]])?.[choice[key]];
+        return make('label', {}, name, select, example && make('small', {}, example.length > 70 ? example.slice(0, 70) + '…' : example));
+      });
+      const add = make('button', {type:'button', className:'main', disabled: !result.jobs.length}, `Add ${plural(result.jobs.length, 'Job')}`);
+      add.addEventListener('click', () => {
+        if (!saveImports(imports.map(({data, ...i}) => i.id === item.id ? {...i, jobs: result.jobs} : {...i, ...(data != null && {data})}))) return;
+        mapping = null;
+        showTable('imported');
+        drawImports();
+        $('importmsg').textContent = `${plural(result.jobs.length, 'job')} added. See “Imported” above.`;
+      });
+      const left = [result.double && `${plural(result.double, 'job')} already here`, result.untitled && `${plural(result.untitled, 'row')} without a title`].filter(Boolean).join(', ');
+      row.append(make('div', {className:'mapping'}, make('p', {className:'hint'}, 'Check which column is which.'), make('div', {className:'form'}, ...fields),
+        make('div', {className:'row'}, add, quiet('Cancel', () => { mapping = null; drawImports() }), left && make('p', {className:'hint'}, `Left out: ${left}.`))));
+    }
+    return row;
+  }));
+}
+function showTable(name){ table = name; sortBy = null; sortDown = false; dataPage = 0; openRow = null; $('dataq').value = ''; drawData() }
+$('addimport').addEventListener('click', () => $('importfile').click());
+$('importfile').addEventListener('change', async () => {
+  const files = [...$('importfile').files], problems = [];
+  $('importfile').value = '';
+  for (const file of files){
+    const kind = {csv:'csv', tsv:'csv', json:'json', txt:'text', md:'text', html:'text', pdf:'pdf'}[file.name.split('.').pop().toLowerCase()];
+    if (!kind){ problems.push(`“${file.name}”: only CSV, JSON, TXT and PDF work. Save an Excel sheet as CSV first.`); continue }
+    if (file.size > IMPORT_LIMIT){ problems.push(`“${file.name}” is bigger than 1 MB.`); continue }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let data;
+    if (kind === 'pdf'){ data = ''; for (let i = 0; i < bytes.length; i += 8192) data += String.fromCharCode(...bytes.subarray(i, i + 8192)); data = btoa(data) }
+    else try { data = new TextDecoder('utf-8', {fatal:true}).decode(bytes) } catch { data = new TextDecoder('windows-1252').decode(bytes) } // Excel often saves CSV this way
+    if (!saveImports([...imports, {id: newId(), file: file.name, kind, size: file.size, at: new Date().toISOString(), data}])) return drawImports();
+  }
+  $('importmsg').textContent = problems.join(' ');
+  drawImports();
+});
+
 function drawWeights(){
   $('weights').replaceChildren(...WEIGHTS.map(([key, name, hint]) => {
     const group = make('div', {className:'levels'}, ...LEVELS.map((level, n) => {
@@ -968,7 +1113,7 @@ function draw(){
     const e = $(id), value = (part ? settings[part] : settings)[id];
     if (e.type === 'checkbox') e.checked = value; else e.value = value;
   }
-  times(); drawSearches(); drawSources(); readCvs(); drawCvs(); drawProfile(); drawWeights();
+  times(); drawSearches(); drawSources(); readCvs(); drawCvs(); readImports(); drawImports(); drawProfile(); drawWeights();
 }
 
 let undo = null;
@@ -1017,7 +1162,7 @@ const BADGES = {
   'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'], 'LLM Budget': [145, 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10'],
   'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
-  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
+  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Add Data': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
 };
 for (const h of document.querySelectorAll('h2')){
   const [hue, path] = BADGES[h.textContent];
