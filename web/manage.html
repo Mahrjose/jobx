@@ -1473,7 +1473,7 @@ const when = iso => new Date(iso).toLocaleString('en-GB', {weekday:'short', day:
 function runText(r){
   const c = r.counts || {}, off = r.error ? r.error + '.' : '';
   if (r.status === 'running') return r.kind === 'scan' ? 'Looking for jobs…' : 'The LLM is working…';
-  if (r.kind === 'scan') return [c.only && `Only ${c.only}`, off, c.new != null && `${c.new} new`, c.gone ? `${c.gone} gone` : '', c.active != null && `${c.active} online`, c.note].filter(Boolean).join(' · ') || 'Nothing to do';
+  if (r.kind === 'scan') return [off, c.new != null && `${c.new} new`, c.gone ? `${c.gone} gone` : '', c.active != null && `${c.active} online`, c.note].filter(Boolean).join(' · ') || 'Nothing to do';
   return [off, c.read ? `${plural(c.read, 'ad')} read` : '', c.match ? `${c.match} matched` : '', c.failed && !off ? `${c.failed} failed` : '', c.waiting ? `${c.waiting} waiting` : '', c.cost ? `${money(c.cost)} paid` : '', c.note && !off ? c.note : ''].filter(Boolean).join(' · ') || 'Nothing new to read';
 }
 async function openRuns(){
@@ -1484,7 +1484,7 @@ async function openRuns(){
     const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
     $('runs').replaceChildren(...runs.slice(0, 8).map(r => make('div', {className:'run'}, make('span', {}, when(r.started_at)), make('b', {}, r.kind === 'scan' ? 'Scan' : 'LLM'), make('span', {className: r.status === 'failed' ? 'bad' : ''}, runText(r)))));
     $('runnow').disabled = !can || running || coming;
-    $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting. This takes up to a minute…' : !can ? 'Needs the GitHub token first. Planned scans run without it.' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts a scan right away, besides the planned ones.';
+    $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts a scan right away, besides the planned ones.';
     if (startedAt && !running && fresh) refreshFacts();
     if ((running || coming) && !$('scanning').hidden) watching = setTimeout(openRuns, 5000);
   } catch (error){ $('runmsg').textContent = error.message }
