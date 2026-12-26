@@ -126,8 +126,9 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
 h3{font-size:15px;margin:18px 0 0}
 .source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
-h2+.source{border:0;padding-bottom:0}
+h2+.source{border:0}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
+.source .end{display:flex;align-items:center;gap:6px;margin:-9px -8px 0 0}
 .state{font-size:14px;padding:3px 10px;border-radius:6px;background:light-dark(#e9ecf1,#2a2f39);white-space:nowrap}
 .state.on{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
 .state.want{background:var(--pale);color:light-dark(#12439f,#b3ccff)}
@@ -175,7 +176,7 @@ h2{display:flex;align-items:center;gap:10px}
 .levels label:not(:first-child):has(:checked){background:var(--blue);color:var(--onblue)}
 .levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
 @media(max-width:620px){.cv{grid-template-columns:1fr}}
-@media(max-width:520px){.step .levels{overflow-x:auto}.step .levels label{flex:1 0 auto;padding:8px 9px;font-size:14px}.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .state{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
+@media(max-width:520px){.step .levels{overflow-x:auto}.step .levels label{flex:1 0 auto;padding:8px 9px;font-size:14px}.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source>.state,.source .end{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 <style>html:not(.online) .online-only{display:none!important}</style>
@@ -206,11 +207,13 @@ h2{display:flex;align-items:center;gap:10px}
   <div class="card">
     <h2>Scanning Now</h2>
     <div class="source"><input type="checkbox" class="switch" role="switch" id="s-test" aria-label="Scan Test"><div><b>Test</b> <a href="/test/" target="_blank" rel="noopener">Visit</a><p class="hint">12 made-up ads, to check that everything works.</p></div><span class="state" id="teststate"></span></div>
-    <div class="source"><input type="checkbox" class="switch" role="switch" id="s-arbeitsagentur" aria-label="Scan Arbeitsagentur"><div><b>Arbeitsagentur</b> <a href="https://www.arbeitsagentur.de/jobsuche/" target="_blank" rel="noopener">Visit</a><p class="hint">The general job board of the German state, for everyone. The searches below pick out what suits students.</p></div><span class="state on" id="aastate"></span></div>
+    <div class="source"><input type="checkbox" class="switch" role="switch" id="s-arbeitsagentur" aria-label="Scan Arbeitsagentur"><div><b>Arbeitsagentur</b> <a href="https://www.arbeitsagentur.de/jobsuche/" target="_blank" rel="noopener">Visit</a><p class="hint">The general job board of the German state, for everyone. Its searches pick out what suits students.</p></div><div class="end"><span class="state on" id="aastate"></span><button type="button" class="quiet" id="aaedit" aria-expanded="false" aria-controls="aasearches" aria-label="Edit Arbeitsagentur">Edit</button></div></div>
+    <div id="aasearches" hidden>
     <h3>Searches</h3>
     <div id="searches"></div>
     <button type="button" id="addsearch">Add Search</button>
     <p class="hint" style="margin-top:10px">The same job can turn up in several searches. The board shows it once.</p>
+    </div>
   </div>
   <div class="card">
     <h2>Not Connected Yet</h2>
@@ -498,6 +501,14 @@ function drawSearches(){
   }));
 }
 $('s-arbeitsagentur').addEventListener('change', event => { settings.sources.arbeitsagentur = event.target.checked; save(); drawSearches() });
+$('aaedit').addEventListener('click', () => {
+  const open = $('aasearches').hidden;
+  $('aasearches').hidden = !open;
+  $('aaedit').textContent = open ? 'Done' : 'Edit';
+  $('aaedit').setAttribute('aria-label', $('aaedit').textContent + (open ? ' editing' : '') + ' Arbeitsagentur');
+  $('aaedit').setAttribute('aria-expanded', open);
+  if (!open && editing){ editing = null; drawSearches() }
+});
 $('s-test').addEventListener('change', event => { settings.sources.test = event.target.checked; save(); drawSearches() });
 $('addsearch').addEventListener('click', () => {
   editing = {on:true, words:'', kind:'any', remote:false, place:'Koblenz', radius:25};
