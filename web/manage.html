@@ -27,14 +27,14 @@ h1{font-size:34px;line-height:1.05;margin:0}
 header a{margin-left:auto;color:inherit;font-weight:500;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
 header a:hover{color:var(--blue)}
 #saved{margin:0;color:var(--soft)}
-nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--blue)}
 nav button{flex:none;border:0;background:none;border-radius:4px 4px 0 0}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+nav button[aria-pressed=true]{background:var(--blue);color:var(--onblue);font-weight:700}
 #preview{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:light-dark(#ffedc2,#40320f);color:light-dark(#5c3a00,#ffd47d);font-size:15px}
 main section{padding:8px 0 40px}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px;margin-top:14px}
 h2{font-size:18px;line-height:1.3;margin:0}
-.hint{margin:2px 0 0;color:var(--soft);font-size:15px;max-width:68ch}
+.hint{margin:6px 0 0;color:var(--soft);font-size:15px;max-width:68ch}
 .top{display:flex;gap:16px;justify-content:space-between;align-items:center}
 .row{display:flex;flex-wrap:wrap;gap:12px 14px;margin-top:14px;align-items:end}
 .row>label,.col>label{display:block;font-size:14px;color:var(--soft)}
@@ -54,7 +54,7 @@ h2{font-size:18px;line-height:1.3;margin:0}
 .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
 h3{font-size:15px;margin:18px 0 0}
-.source{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
+.source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
 h2+.source{border:0;padding-bottom:0}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
 .state{font-size:14px;padding:3px 10px;border-radius:6px;background:light-dark(#e9ecf1,#2a2f39);white-space:nowrap}
@@ -73,16 +73,26 @@ h2+.source{border:0;padding-bottom:0}
 .edit .quiet{justify-self:start}
 #searches{margin:4px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chip{display:inline-flex;align-items:center;gap:2px;background:var(--pale);border-radius:6px;padding-left:12px;font-weight:500;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:2px;background:light-dark(hsl(var(--h,220) 85% 92%),hsl(var(--h,220) 38% 24%));color:light-dark(hsl(var(--h,220) 75% 26%),hsl(var(--h,220) 85% 84%));border-radius:6px;padding-left:12px;font-weight:500;overflow-wrap:anywhere}
 .chip button{min-height:36px;width:36px;padding:0;border:0;background:none;font-size:18px;line-height:1}
 .add{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .add input{flex:1 1 180px;max-width:320px}
-table{border-collapse:collapse;margin-top:12px;width:100%;max-width:520px}
-th{font-weight:500;font-size:15px;text-align:center;padding:4px}
-th[scope=row]{text-align:left}
-td{text-align:center;padding:0}
-tbody :is(td,th){border-top:1px solid var(--rule)}
-td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
+.day{--deep:light-dark(hsl(var(--h) 75% 40%),hsl(var(--h) 75% 66%));--text:light-dark(hsl(var(--h) 90% 27%),hsl(var(--h) 80% 72%));--pastel:light-dark(hsl(var(--h) 85% 93%),hsl(var(--h) 38% 21%));display:grid;grid-template-columns:104px 1fr 118px;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+#week{margin-top:14px}
+.day b{color:var(--text)}
+.bar{position:relative;height:16px;border-radius:8px;background:light-dark(#e9ecf1,#2a2f39);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--deep)}
+.hours{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);line-height:1.2;grid-column:2}
+.ranges{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.range{display:inline-flex;align-items:center;gap:4px;background:var(--pastel);border-radius:8px;padding:3px 3px 3px 10px;font-weight:500}
+.range select{min-height:38px;padding:0 4px;border:0;background:none;font-weight:500}
+.range select option{background:var(--panel)}
+.range button{min-height:38px;width:36px;padding:0;border:0;background:none;font-size:19px;line-height:1}
+.plus{color:var(--text);font-weight:500;min-height:38px}
+h2{display:flex;align-items:center;gap:10px}
+.badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:light-dark(hsl(var(--h) 85% 91%),hsl(var(--h) 40% 24%));color:light-dark(hsl(var(--h) 75% 36%),hsl(var(--h) 85% 76%))}
+.badge svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-weight:700;background:light-dark(hsl(var(--h) 70% 42%),hsl(var(--h) 65% 62%));color:light-dark(#fff,#0c1220)}
 .weight{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--rule)}
 .weight:first-child{border:0}
 .weight small{display:block;font-size:14px;color:var(--soft)}
@@ -90,9 +100,12 @@ td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
 .levels label{position:relative;padding:8px 13px;cursor:pointer;font-size:15px;border-left:1px solid var(--rule)}
 .levels label:first-child{border:0}
 .levels input{position:absolute;opacity:0;inset:0}
-.levels label:has(:checked){background:var(--ink);color:var(--bg);font-weight:500}
+.levels label:has(:checked){background:light-dark(#5b6472,#9aa3b1);color:light-dark(#fff,#0c1220);font-weight:500}
+.levels label:nth-child(2):has(:checked){background:light-dark(#a86400,#ffc65c)}
+.levels label:nth-child(3):has(:checked){background:var(--blue)}
+.levels label:nth-child(4):has(:checked){background:light-dark(#0f7a40,#6fdc9d)}
 .levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
-@media(max-width:520px){.source{grid-template-columns:auto 1fr}.source .state{grid-column:2;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
+@media(max-width:520px){.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .state{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </head>
@@ -162,8 +175,10 @@ td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
   </div>
   <div class="card">
     <h2>When You Can Work</h2>
+    <p class="hint">Add every stretch of free time, as many as you like per day.</p>
     <div class="row"><label>Most hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
-    <table><thead><tr><td></td><th scope="col">Morning</th><th scope="col">Afternoon</th><th scope="col">Evening</th></tr></thead><tbody id="week"></tbody></table>
+    <div id="week"></div>
+    <p class="hint" id="freetotal" role="status"></p>
     <label class="tick"><input type="checkbox" id="licence">I have a driving licence</label>
   </div>
 </section>
@@ -220,13 +235,14 @@ td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
 const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', KEY];
 const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['backup','Backup']];
-const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], PARTS = ['Morning','Afternoon','Evening'];
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const HUES = [215, 178, 145, 38, 18, 335, 268];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
 const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
   active: true, searches: [], sources: {arbeitsagentur: true}, own: [],
   scan: {every: 2, from: 7, to: 21},
-  profile: {skills: [], languages: [], experience: '', education: '', hours: 20, free: [], licence: false},
+  profile: {skills: [], languages: [], experience: '', education: '', hours: 20, free: {}, licence: false},
   match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
 };
 let original = START, settings = structuredClone(START);
@@ -335,6 +351,13 @@ const OTHERS = [
   ['lieferando', 'Lieferando Koblenz', 'https://www.lieferando.de/fahrer/koblenz', 'One employer. Food delivery as a mini-job or student job.'],
   ['amazon', 'Amazon', 'https://www.amazon.jobs/', 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.']
 ];
+function logo(name){
+  const e = make('span', {className:'logo'}, name[0].toUpperCase());
+  e.style.setProperty('--h', HUES[[...name].reduce((sum, c) => sum + c.codePointAt(0), 0) % HUES.length]);
+  e.setAttribute('aria-hidden', 'true');
+  return e;
+}
+$('s-arbeitsagentur').after(logo('Arbeitsagentur'));
 function drawSources(){
   const line = (name, url, about, on, set, remove) => {
     const box = make('input', {type:'checkbox', className:'switch', checked: on});
@@ -343,7 +366,7 @@ function drawSources(){
     box.addEventListener('change', () => { set(box.checked); save(); drawSources() });
     const drop = remove && make('button', {type:'button', className:'quiet'}, 'Remove');
     drop?.addEventListener('click', () => { remove(); save(); drawSources() });
-    return make('div', {className:'source'}, box, make('div', {}, make('b', {}, name), ' ', make('a', {href:url, target:'_blank', rel:'noopener'}, 'Visit'), drop, make('p', {className:'hint'}, about)),
+    return make('div', {className:'source'}, box, logo(name), make('div', {}, make('b', {}, name), ' ', make('a', {href:url, target:'_blank', rel:'noopener'}, 'Visit'), drop, make('p', {className:'hint'}, about)),
       on && make('span', {className:'state want'}, 'Wanted'));
   };
   $('others').replaceChildren(...OTHERS.map(([id, name, url, about]) => line(name, url, about, !!settings.sources[id], v => { settings.sources[id] = v })),
@@ -365,19 +388,92 @@ function chips(id, list, text){
     const x = make('button', {type:'button'}, '×');
     x.setAttribute('aria-label', 'Remove ' + text(item));
     x.addEventListener('click', () => { list.splice(i, 1); save(); drawProfile() });
-    return make('span', {className:'chip'}, text(item), x);
+    const chip = make('span', {className:'chip'}, text(item), x);
+    chip.style.setProperty('--h', HUES[i % HUES.length]);
+    return chip;
   }));
 }
 function drawProfile(){
   const p = settings.profile;
   chips('skills', p.skills, s => s);
   chips('languages', p.languages, l => `${l.name} ${l.level}`);
-  $('week').replaceChildren(...DAYS.map((day, d) => make('tr', {}, Object.assign(make('th', {}, day), {scope:'row'}), ...PARTS.map((part, n) => {
-    const key = `${d}-${n}`, box = make('input', {type:'checkbox', checked: p.free.includes(key)});
-    box.setAttribute('aria-label', `${day} ${part.toLowerCase()}`);
-    box.addEventListener('change', () => { p.free = box.checked ? [...p.free, key] : p.free.filter(k => k !== key); save() });
-    return make('td', {}, make('label', {}, box));
-  }))));
+  drawWeek();
+}
+// Free time: for each day (0 is Monday) a list of [start, end] in minutes after midnight, sorted and never overlapping.
+const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const EARLIEST = 0, LATEST = 1440, STEP = 30;
+function tidy(ranges){
+  const out = [];
+  for (const [a, b] of ranges.filter(r => r[1] > r[0]).sort((x, y) => x[0] - y[0])){
+    const last = out.at(-1);
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b); else out.push([a, b]);
+  }
+  return out;
+}
+// The next range starts an hour after the last one, or in the first gap that is left.
+function nextRange(ranges){
+  if (!ranges.length) return [540, 1020];
+  const end = ranges.at(-1)[1];
+  if (end + 90 <= LATEST) return [end + 60, Math.min(end + 180, LATEST)];
+  let from = EARLIEST;
+  for (const [a, b] of ranges){ if (a - from >= 90) return [Math.max(from + 30, a - 150), a - 30]; from = b }
+  return null;
+}
+function drawWeek(){
+  const free = settings.profile.free;
+  const change = (d, ranges, focus) => {
+    const joined = tidy(ranges);
+    if (joined.length) free[d] = joined; else delete free[d];
+    save();
+    drawWeek();
+    if (joined.length < ranges.length) $('saved').textContent = 'Saved. Times that touch were joined.';
+    ($('week').querySelector(`[data-day="${d}"] ${focus}`) || $('week').querySelector(`[data-day="${d}"] .plus`))?.focus();
+  };
+  const scale = make('div', {className:'day', style:'border:0;padding:0'}, make('div', {className:'hours'}, ...[0, 6, 12, 18, 24].map(h => make('span', {}, h + ':00'))));
+  scale.setAttribute('aria-hidden', 'true');
+  $('week').replaceChildren(scale, ...DAYS.map((day, d) => {
+    const ranges = free[d] || [], bar = make('div', {className:'bar'}, ...ranges.map(([a, b]) => {
+      const i = make('i');
+      i.style.left = a / 14.4 + '%';
+      i.style.width = (b - a) / 14.4 + '%';
+      return i;
+    }));
+    bar.setAttribute('aria-hidden', 'true');
+    const next = nextRange(ranges), plus = make('button', {type:'button', className:'plus', disabled: !next}, ranges.length ? '+ Add' : '+ Add Time');
+    plus.setAttribute('aria-label', 'Add free time on ' + day);
+    plus.addEventListener('click', () => change(d, [...ranges, next], '.range:last-of-type select'));
+    const box = make('div', {className:'day'}, make('b', {}, day), bar, plus);
+    box.style.setProperty('--h', HUES[d]);
+    box.dataset.day = d;
+    if (!ranges.length) return box;
+    const list = make('div', {className:'ranges'}, ...ranges.map((r, i) => {
+      const pick = (end) => {
+        const e = make('select');
+        for (let m = end ? r[0] + STEP : EARLIEST; m <= (end ? LATEST : LATEST - STEP); m += STEP) e.add(new Option(clock(m), m));
+        e.value = r[end];
+        e.setAttribute('aria-label', `${day}, ${end ? 'until' : 'from'}`);
+        e.addEventListener('change', () => {
+          const v = +e.value, now = end ? [r[0], v] : [v, r[1] > v ? r[1] : Math.min(v + 60, LATEST)];
+          change(d, ranges.map((x, n) => n === i ? now : x), `.range:nth-of-type(${i + 1}) select:nth-of-type(${end + 1})`);
+        });
+        return e;
+      };
+      const x = make('button', {type:'button'}, '×');
+      x.setAttribute('aria-label', `Remove ${day} ${clock(r[0])} to ${clock(r[1])}`);
+      x.addEventListener('click', () => change(d, ranges.filter((_, n) => n !== i), '.plus'));
+      return make('span', {className:'range'}, pick(0), '–', pick(1), x);
+    }));
+    const empty = DAYS.map((_, n) => n).filter(n => !free[n]);
+    if (empty.length){
+      const copy = make('button', {type:'button', className:'quiet'}, 'Copy to Empty Days');
+      copy.addEventListener('click', () => { for (const n of empty) free[n] = structuredClone(ranges); save(); drawWeek() });
+      list.append(copy);
+    }
+    box.append(list);
+    return box;
+  }));
+  const total = Object.values(free).flat().reduce((sum, [a, b]) => sum + b - a, 0) / 60;
+  $('freetotal').textContent = total ? `You are free for ${total} ${total === 1 ? 'hour' : 'hours'} a week.` : 'No free time added yet.';
 }
 $('addskill').addEventListener('submit', event => {
   event.preventDefault();
@@ -449,6 +545,24 @@ $('file').addEventListener('change', async () => {
   } catch { $('backupmsg').textContent = 'That is not a jobx backup, or the file is damaged. Nothing was changed.' }
 });
 
+// A coloured picture in front of each heading.
+const BADGES = {
+  'CV': [268, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], 'Skills': [38, 'M13 2L5 14h6l-1 8 8-12h-6z'], 'Languages': [178, 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5'],
+  'Background': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'When You Can Work': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
+  'Never Suggest': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'What Matters to You': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
+  'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'], 'LLM Budget': [145, 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10'],
+  'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
+  'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
+};
+for (const h of document.querySelectorAll('h2')){
+  const [hue, path] = BADGES[h.textContent];
+  const badge = make('span', {className:'badge', innerHTML:'<svg viewBox="0 0 24 24"><path/></svg>'});
+  badge.querySelector('path').setAttribute('d', path);
+  badge.style.setProperty('--h', hue);
+  badge.setAttribute('aria-hidden', 'true');
+  h.prepend(badge);
+}
 function show(tab){
   $('tabs').replaceChildren(...TABS.map(([key, name]) => {
     const b = make('button', {type:'button'}, name);
@@ -462,6 +576,12 @@ function start(){
   let own = null;
   try { own = JSON.parse(localStorage.getItem(KEY)) } catch {}
   settings = merge(original, own || {});
+  if (Array.isArray(settings.profile.free)){ // the first version only knew morning, afternoon and evening
+    const old = settings.profile.free, free = {};
+    for (const key of old){ const [d, part] = key.split('-'); (free[d] ||= []).push([[480, 720], [720, 1080], [1080, 1320]][part]) }
+    for (const d in free) free[d] = tidy(free[d]);
+    settings.profile.free = free;
+  }
   // The numbers always come from the last scan, also after you changed other settings.
   const same = s => [s.words, s.kind, s.remote, !s.remote && s.place, !s.remote && s.radius].join('|');
   const found = new Map(original.searches.map(s => [same(s), s.found]));
