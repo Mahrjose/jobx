@@ -119,6 +119,9 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 0}
 .facts dt{font-size:13px;color:var(--soft)}
 .facts dd{margin:0;font-weight:500}
+.answer{margin:12px 0 0;display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:8px 18px}
+.answer dt{color:var(--soft)}.answer dd{margin:0;overflow-wrap:anywhere}.answer ul{margin:0;padding-left:18px}.answer small{display:block;color:var(--soft)}
+@media(max-width:560px){.answer{grid-template-columns:1fr;gap:2px}.answer dd{margin-bottom:10px}}
 #times{margin:12px 0 0;font-size:15px}
 .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
@@ -182,7 +185,7 @@ h2{display:flex;align-items:center;gap:10px}
 <header><div class="wrap"><h1>Manage</h1><p id="saved" role="status"></p><a href="/">Back to Jobs</a><button type="button" id="logout" class="quiet online-only">Log Out</button></div></header>
 <div class="wrap"><nav id="tabs" aria-label="Settings"></nav></div>
 <main class="wrap">
-<p id="preview"><span class="offline-only"><b>Preview.</b> These settings are saved in this browser only.</span><span class="online-only">Saved in your database. The scans and the LLM do not follow these settings yet, that comes next.</span></p>
+<p id="preview"><span class="offline-only"><b>Preview.</b> These settings are saved in this browser only.</span><span class="online-only">Saved in your database. “Try It” in the LLM tab works. The scans do not follow these settings yet.</span></p>
 
 <section id="scanning" hidden>
   <div class="card">
@@ -322,6 +325,13 @@ h2{display:flex;align-items:center;gap:10px}
 </section>
 
 <section id="llm" hidden>
+  <div class="card online-only">
+    <h2>Try It</h2>
+    <p class="hint">Let “Read the Ad” read one job with the model and prompt set below. Only the ad is sent, nothing about you.</p>
+    <form class="row" id="tryform"><label>Job<select id="tryjob" required></select></label><button id="trygo">Read This Ad</button></form>
+    <p class="hint" id="trymsg" role="status"></p>
+    <div id="tryout"></div>
+  </div>
   <div class="card">
     <h2>Providers</h2>
     <p class="hint">Where the models run. Add several to mix them or to have a backup.</p>
@@ -1198,7 +1208,7 @@ function drawConnections(){
     const title = make('b', {}, c.name), sub = make('small');
     const describe = () => { title.textContent = c.name || kind.name; sub.textContent = [kind.name, plural(c.models.length, 'model'), used.length ? 'used by ' + used.map(s => s.name).join(', ') : 'not used'].join(' · ') };
     describe();
-    const row = make('div', {className:'entry'}, make('div', {className:'line tall'}, logo(kind.name), make('div', {}, title, make('span', {className:'state'}, 'Key missing'), sub), quiet(isOpen ? 'Done' : 'Edit', () => { openConnection = isOpen ? null : c.id; drawConnections() })));
+    const row = make('div', {className:'entry'}, make('div', {className:'line tall'}, logo(kind.name), make('div', {}, title, make('span', {className:'state' + (c.kind === 'openrouter' && keyState?.ok ? ' good' : '')}, c.kind !== 'openrouter' || !window.jobx ? 'Not connected' : !keyState ? 'Checking…' : keyState.ok ? 'Connected' + (keyState.left == null ? '' : `, ${money(keyState.left)} left`) : keyState.error), sub), quiet(isOpen ? 'Done' : 'Edit', () => { openConnection = isOpen ? null : c.id; drawConnections() })));
     if (!isOpen) return row;
     const text = (key, placeholder) => { const e = make('input', {type:'text', value: c[key], placeholder: placeholder || '', autocomplete:'off'}); e.addEventListener('input', () => { c[key] = e.value.trim(); describe(); save() }); return e };
     const pick = make('select', {}, ...Object.entries(KINDS_LLM).map(([k, v]) => new Option(v.name, k)));
@@ -1413,7 +1423,7 @@ const BADGES = {
   'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
   'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
-  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Add Data': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Steps': [268, 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v8.500h7'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Limits': [355, 'M4 18a8 8 0 1 1 16 0M12 18l4-6'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
+  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Add Data': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Try It': [145, 'M8 5l11 7-11 7z'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Steps': [268, 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v8.500h7'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Limits': [355, 'M4 18a8 8 0 1 1 16 0M12 18l4-6'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
 };
 for (const h of document.querySelectorAll('h2')){
   const [hue, path] = BADGES[h.textContent];
@@ -1423,6 +1433,37 @@ for (const h of document.querySelectorAll('h2')){
   badge.setAttribute('aria-hidden', 'true');
   h.prepend(badge);
 }
+// ---- Try It: one ad, one real call ----
+let keyState = null;
+const money = n => '$' + (n >= 1 ? n.toFixed(2) : n.toFixed(5).replace(/0+$/, '').replace(/\.$/, ''));
+async function openTry(){
+  if (!$('tryjob').length) file('p0').then(({jobs}) => {
+    $('tryjob').replaceChildren(...jobs.filter(j => !j.gone).slice(0, 300).map(j => new Option(`${j.title} · ${j.company}`, j.id)));
+    $('trygo').disabled = !$('tryjob').length;
+    if (!$('tryjob').length) $('trymsg').textContent = 'There are no jobs yet.';
+  }).catch(() => { $('trymsg').textContent = 'The jobs could not be loaded. Open this tab again to retry.' });
+  try { keyState = await window.jobx.api('llm') } catch (error){ keyState = {ok: false, error: error.message} }
+  drawConnections();
+}
+$('tryform').addEventListener('submit', async event => {
+  event.preventDefault();
+  const again = $('trygo').dataset.again === $('tryjob').value;
+  $('trygo').disabled = true;
+  $('tryout').replaceChildren();
+  $('trymsg').textContent = 'Reading. This takes a few seconds…';
+  try {
+    const r = await window.jobx.api('llm/read', {job: $('tryjob').value, again});
+    $('trymsg').textContent = [r.model, r.reused ? 'same answer as last time, nothing paid' : `${money(+r.cost_usd)} paid`, r.ms && (r.ms / 1000).toFixed(1) + ' s'].filter(Boolean).join(' · ');
+    const list = typeof r.output === 'string' ? [['Answer', r.output]] : Object.entries(r.output).map(([k, v]) => [k[0].toUpperCase() + k.slice(1).replaceAll('_', ' '), v]);
+    $('tryout').replaceChildren(make('dl', {className:'answer'}, ...list.flatMap(([k, v]) => [make('dt', {}, k), make('dd', {}, ...(Array.isArray(v) && v.length ? [make('ul', {}, ...v.map(x => make('li', {}, ...(x?.quote ? [x.what, make('small', {}, `“${x.quote}”`)] : [typeof x === 'string' ? x : JSON.stringify(x)]))))] : [v == null || v.length === 0 ? make('small', {}, 'Not stated') : String(v)]))])));
+    $('trygo').dataset.again = $('tryjob').value;
+    window.jobx.api('llm').then(s => { keyState = s; drawConnections() }).catch(() => {});
+  } catch (error){ $('trymsg').textContent = error.message }
+  $('trygo').disabled = false;
+  nameTry();
+});
+function nameTry(){ $('trygo').textContent = $('trygo').dataset.again === $('tryjob').value ? 'Read Again' : 'Read This Ad' }
+$('tryjob').addEventListener('change', nameTry);
 function show(tab){
   $('tabs').replaceChildren(...TABS.map(([key, name]) => {
     const b = make('a', {href: pathOf(key)}, name);
@@ -1440,6 +1481,7 @@ function show(tab){
   const active = $('tabs').querySelector('[aria-current]');
   $('tabs').scrollLeft = active.offsetLeft - $('tabs').offsetLeft - 40;
   if (tab === 'data') loadData();
+  if (tab === 'llm' && window.jobx) openTry();
 }
 function start(){
   let own = null;

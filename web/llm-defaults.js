@@ -18,7 +18,7 @@ export const LLM_START = {
   connections: [{id:'main', kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret:'OPENROUTER_API_KEY', models: [{id:'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5}, {id:'mistralai/mistral-5-flash', in: 0.084, out: 0.24}, {id:'deepseek/deepseek-v4.1-flash-1214', in: 0.02, out: 0.1}]}],
   blocks: [{id:'rules', name:'rules', text: RULES_TEXT}],
   steps: [
-    stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
+    stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', model:'mistralai/mistral-5-flash', backup:'main', backupModel:'anthropic/claude-haiku-5.5', system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
     stepOf({id:'match', name:'Match With Me', key:'match', fixed:true, about:'Compares the ad with your profile and gives a score with reasons.', after:'read', trigger:'both', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 1000}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', batch: false, system: 'Part of the private version.', user: `{{file.text}}`, format:'json', schema:'', max: 6000}),
     stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: 'Part of the private version.', user: `{{file.text}}`, schema:'', max: 8000})
