@@ -126,9 +126,10 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
 h3{font-size:15px;margin:18px 0 0}
 .source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
-h2+.source{border:0}
+#connected .source:first-child{border:0}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
 .source .end{display:flex;align-items:center;gap:6px;margin:-9px -8px 0 0}
+.source .edit{grid-column:1/-1;padding-top:4px;grid-template-columns:1fr 2fr}.source .edit .hint:empty{display:none}.source .edit .wide,.source .edit .hint{grid-column:1/-1}
 .state{font-size:14px;padding:3px 10px;border-radius:6px;background:light-dark(#e9ecf1,#2a2f39);white-space:nowrap}
 .state.on{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
 .state.want{background:var(--pale);color:light-dark(#12439f,#b3ccff)}
@@ -176,7 +177,7 @@ h2{display:flex;align-items:center;gap:10px}
 .levels label:not(:first-child):has(:checked){background:var(--blue);color:var(--onblue)}
 .levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
 @media(max-width:620px){.cv{grid-template-columns:1fr}}
-@media(max-width:520px){.step .levels{overflow-x:auto}.step .levels label{flex:1 0 auto;padding:8px 9px;font-size:14px}.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source>.state,.source .end{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
+@media(max-width:520px){.step .levels{overflow-x:auto}.step .levels label{flex:1 0 auto;padding:8px 9px;font-size:14px}.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .edit{grid-template-columns:1fr}.source .end{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 <style>html:not(.online) .online-only{display:none!important}</style>
@@ -206,8 +207,7 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="sources" hidden>
   <div class="card">
     <h2>Scanning Now</h2>
-    <div class="source"><input type="checkbox" class="switch" role="switch" id="s-test" aria-label="Scan Test"><div><b>Test</b> <a href="/test/" target="_blank" rel="noopener">Visit</a><p class="hint">12 made-up ads, to check that everything works.</p></div><span class="state" id="teststate"></span></div>
-    <div class="source"><input type="checkbox" class="switch" role="switch" id="s-arbeitsagentur" aria-label="Scan Arbeitsagentur"><div><b>Arbeitsagentur</b> <a href="https://www.arbeitsagentur.de/jobsuche/" target="_blank" rel="noopener">Visit</a><p class="hint">The general job board of the German state, for everyone. Its searches pick out what suits students.</p></div><div class="end"><span class="state on" id="aastate"></span><button type="button" class="quiet" id="aaedit" aria-expanded="false" aria-controls="aasearches" aria-label="Edit Arbeitsagentur">Edit</button></div></div>
+    <div id="connected"></div>
     <div id="aasearches" hidden>
     <h3>Searches</h3>
     <div id="searches"></div>
@@ -402,7 +402,7 @@ const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sun
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
 const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
-  active: false, searches: [], sources: {}, own: [], // nothing is scanned until you switch it on
+  active: false, searches: [], sources: {}, details: {}, own: [], // nothing is scanned until you switch it on
   scan: {every: 2, from: 7, to: 21},
   profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], startfrom: '', roles: '', limits: '', finewith: [], extra: '', hours: 20, free: {}, licence: false, rides: []},
   match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
@@ -416,7 +416,7 @@ function make(tag, props = {}, ...kids){
   return e;
 }
 const merge = (base, over) => ({...structuredClone(base), ...over,
-  llm: {...base.llm, ...over?.llm}, sources: {...base.sources, ...over?.sources}, scan: {...base.scan, ...over?.scan}, profile: {...base.profile, ...over?.profile},
+  llm: {...base.llm, ...over?.llm}, sources: {...base.sources, ...over?.sources}, details: {...base.details, ...over?.details}, scan: {...base.scan, ...over?.scan}, profile: {...base.profile, ...over?.profile},
   match: {...base.match, ...over?.match, weights: {...base.match.weights, ...over?.match?.weights}}});
 
 const file = async name => { if (window.jobx) return window.jobx.file(name); const a = await fetch(`board-data/${name}.json`, {cache:'no-cache'}); if (!a.ok) throw 0; return a.json() };
@@ -455,14 +455,60 @@ function times(){
 
 const KINDS = [['any','Any type'],['mini','Mini-job'],['part','Part-time']];
 let editing = null;
+// Sources with a reader. Name, address and description can be edited, these are what they start with.
+const CONNECTED = [
+  {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '12 made-up ads, to check that everything works.', feed: 'https://jobs.meherabhosen.com/test/jobs.json'},
+  {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.'}
+];
+let openSource = null;
+function drawConnected(){
+  $('aasearches').hidden = openSource !== 'arbeitsagentur';
+  $('connected').replaceChildren(...CONNECTED.map(start => {
+    const {id} = start, now = () => ({...start, ...settings.details[id]}), on = !!settings.sources[id], open = openSource === id, active = settings.searches.filter(s => s.on).length;
+    const box = make('input', {type:'checkbox', className:'switch', checked: on}), name = make('b'), link = make('a', {target:'_blank', rel:'noopener'}, 'Visit'), about = make('p', {className:'hint'}), icon = logo(start.name);
+    box.setAttribute('role', 'switch');
+    box.addEventListener('change', () => { settings.sources[id] = box.checked; save(); drawConnected(); $('connected').querySelector(`[data-id="${id}"] .switch`).focus() });
+    const edit = make('button', {type:'button', className:'quiet'}, open ? 'Done' : 'Edit');
+    edit.setAttribute('aria-expanded', open);
+    edit.addEventListener('click', () => { openSource = open ? null : id; editing = null; drawSearches(); $('connected').querySelector(`[data-id="${id}"] .end button`).focus() });
+    const describe = () => {
+      const s = now();
+      name.textContent = s.name; link.href = s.url; about.textContent = s.about; icon.textContent = [...s.name][0].toUpperCase();
+      box.setAttribute('aria-label', 'Scan ' + s.name);
+      edit.setAttribute('aria-label', `${open ? 'Done with' : 'Edit'} ${s.name}`);
+    };
+    describe();
+    const row = make('div', {className:'source'}, box, icon, make('div', {}, name, ' ', link, about),
+      make('div', {className:'end'}, make('span', {className:'state' + (on ? ' on' : '')}, !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On'), edit));
+    row.dataset.id = id;
+    if (!open) return row;
+    const wrong = make('p', {className:'hint'});
+    wrong.setAttribute('role', 'status');
+    const field = (key, label, address, wide) => {
+      const e = make('input', {type: address ? 'url' : 'text', value: now()[key], autocomplete:'off', maxLength: key === 'name' ? 200 : 1000});
+      e.addEventListener('change', () => {
+        let value = e.value.trim();
+        if (address){
+          try { value = new URL(value).href } catch { value = '' }
+          if (!(key === 'feed' ? /^https:/ : /^https?:/).test(value)){ wrong.textContent = `${label} needs a full address, starting with https://. The old one is kept.`; e.value = now()[key]; return }
+        }
+        if (key === 'name' && !value) value = start.name;
+        wrong.textContent = '';
+        e.value = value;
+        settings.details[id] = {...now(), [key]: value};
+        delete settings.details[id].id;
+        describe();
+        save();
+      });
+      return make('label', {className: wide ? 'wide' : ''}, label, e);
+    };
+    row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true),
+      start.feed && field('feed', 'File with the jobs', true, true), start.feed && make('p', {className:'hint'}, 'The scanner reads this file. It has to be built like our jobs.json.'), wrong));
+    return row;
+  }));
+}
 function drawSearches(){
-  const on = settings.sources.arbeitsagentur, active = settings.searches.filter(s => s.on).length;
-  $('s-arbeitsagentur').checked = on;
-  $('s-test').checked = !!settings.sources.test;
-  $('teststate').className = 'state' + (settings.sources.test ? ' on' : '');
-  $('teststate').textContent = settings.sources.test ? 'On' : 'Off';
-  $('aastate').className = 'state' + (on ? ' on' : '');
-  $('aastate').textContent = on ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'Off';
+  drawConnected();
   $('searches').replaceChildren(...settings.searches.map((s, i) => {
     const name = () => s.words || 'Every job', box = make('div', {className:'search' + (s.on ? '' : ' off')});
     const title = make('b'), info = make('small');
@@ -500,16 +546,6 @@ function drawSearches(){
     return box;
   }));
 }
-$('s-arbeitsagentur').addEventListener('change', event => { settings.sources.arbeitsagentur = event.target.checked; save(); drawSearches() });
-$('aaedit').addEventListener('click', () => {
-  const open = $('aasearches').hidden;
-  $('aasearches').hidden = !open;
-  $('aaedit').textContent = open ? 'Done' : 'Edit';
-  $('aaedit').setAttribute('aria-label', $('aaedit').textContent + (open ? ' editing' : '') + ' Arbeitsagentur');
-  $('aaedit').setAttribute('aria-expanded', open);
-  if (!open && editing){ editing = null; drawSearches() }
-});
-$('s-test').addEventListener('change', event => { settings.sources.test = event.target.checked; save(); drawSearches() });
 $('addsearch').addEventListener('click', () => {
   editing = {on:true, words:'', kind:'any', remote:false, place:'Koblenz', radius:25};
   settings.searches.push(editing);
@@ -533,8 +569,6 @@ function logo(name){
   e.setAttribute('aria-hidden', 'true');
   return e;
 }
-$('s-arbeitsagentur').after(logo('Arbeitsagentur'));
-$('s-test').after(logo('Test'));
 function drawSources(){
   const line = (name, url, about, on, set, remove) => {
     const box = make('input', {type:'checkbox', className:'switch', checked: on});
