@@ -212,6 +212,7 @@ h2{display:flex;align-items:center;gap:10px}
     <div id="searches"></div>
     <button type="button" id="addsearch">Add Search</button>
     <p class="hint" style="margin-top:10px">The same job can turn up in several searches. The board shows it once.</p>
+    <p class="hint" id="searchnote" hidden>Searches are for Arbeitsagentur. They wait until it is connected.</p>
   </div>
   <div class="card">
     <h2>Not Connected Yet</h2>
@@ -457,7 +458,7 @@ let editing = null;
 // Not connected: sites with jobs in or around Koblenz, checked in December 2026.
 const BUILT_IN = [
   {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '12 made-up ads, to check that everything works.', type: 'file', feed: 'https://jobs.meherabhosen.com/test/jobs.json', connected: true},
-  {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.', type: 'search', connected: true},
+  {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.', type: 'search'},
   {id: 'zenjob', name: 'Zenjob', url: 'https://www.zenjob.com/de/jobs/koblenz/', about: 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.', type: 'hand'},
   {id: 'studierendenwerk', name: 'Studierendenwerk Koblenz', url: 'https://www.arbeiten-beim-studierendenwerk.de/studierendenwerk-vor-ort/studierendenwerk-koblenz', about: 'One employer. Jobs in the canteens, dorms and offices on campus.'},
   {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job. The site refuses automatic visitors.', type: 'hand'},
@@ -481,6 +482,7 @@ function drawSources(){
   const all = allSources(), rows = all.map(sourceRow);
   $('connected').replaceChildren(...rows.filter((r, i) => all[i].get().connected));
   $('others').replaceChildren(...rows.filter((r, i) => !all[i].get().connected));
+  $('searchnote').hidden = all.some(s => s.id === 'arbeitsagentur' && s.get().connected);
 }
 function sourceRow(source){
   const {id} = source, {connected} = source.get(), open = openSource === id, on = source.on(), focus = what => $('sources').querySelector(`[data-id="${id}"] ${what}`)?.focus();
@@ -498,7 +500,7 @@ function sourceRow(source){
   };
   describe();
   const {type} = source.get(), active = settings.searches.filter(s => s.on).length;
-  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On' : type === 'hand' ? 'By hand' : type === 'search' ? 'Needs a reader' : '';
+  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On' : type === 'hand' ? 'By hand' : type === 'search' && id !== 'arbeitsagentur' ? 'Needs a reader' : '';
   const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : '')}, state), button));
   row.dataset.id = id;
   if (!open) return row;
@@ -517,10 +519,16 @@ function sourceRow(source){
     return make('label', {className: wide ? 'wide' : ''}, label, e);
   };
   const leave = (text, question, act) => { const b = make('button', {type:'button', className:'quiet'}, text); b.addEventListener('click', () => { if (!confirm(question)) return; openSource = null; act(); save(); drawSources() }); return b };
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id === 'arbeitsagentur' ? [] : connectForm(source)),
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [agencyButton(source)]),
     connected && !source.fixed && leave('Disconnect', `Stop scanning ${source.get().name}? Its jobs leave the board, nothing is deleted.`, () => source.set({connected: false})),
     source.remove && leave('Remove', `Remove ${source.get().name}? Its jobs leave the board.`, source.remove)));
   return row;
+}
+/** The one search with a reader of its own. There is nothing to look for, so it connects right away. */
+function agencyButton(source){
+  const b = make('button', {type:'button', className:'main'}, 'Connect');
+  b.addEventListener('click', () => { source.set({connected: true}); source.turn(true); openSource = null; save(); drawSources(); $('connected').querySelector(`[data-id="${source.id}"] .end button`).focus() });
+  return b;
 }
 /** Type and address, "Look for Jobs", what was found, and the button that takes it over. */
 function connectForm(source){
