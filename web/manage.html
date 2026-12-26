@@ -208,12 +208,10 @@ h2{display:flex;align-items:center;gap:10px}
   <div class="card">
     <h2>Scanning Now</h2>
     <div id="connected"></div>
-    <div id="aasearches" hidden>
     <h3>Searches</h3>
     <div id="searches"></div>
     <button type="button" id="addsearch">Add Search</button>
     <p class="hint" style="margin-top:10px">The same job can turn up in several searches. The board shows it once.</p>
-    </div>
   </div>
   <div class="card">
     <h2>Not Connected Yet</h2>
@@ -462,7 +460,6 @@ const CONNECTED = [
 ];
 let openSource = null;
 function drawConnected(){
-  $('aasearches').hidden = openSource !== 'arbeitsagentur';
   $('connected').replaceChildren(...CONNECTED.map(start => {
     const {id} = start, now = () => ({...start, ...settings.details[id]}), on = !!settings.sources[id], open = openSource === id, active = settings.searches.filter(s => s.on).length;
     const box = make('input', {type:'checkbox', className:'switch', checked: on}), name = make('b'), link = make('a', {target:'_blank', rel:'noopener'}, 'Visit'), about = make('p', {className:'hint'}), icon = logo(start.name);
@@ -470,7 +467,7 @@ function drawConnected(){
     box.addEventListener('change', () => { settings.sources[id] = box.checked; save(); drawConnected(); $('connected').querySelector(`[data-id="${id}"] .switch`).focus() });
     const edit = make('button', {type:'button', className:'quiet'}, open ? 'Done' : 'Edit');
     edit.setAttribute('aria-expanded', open);
-    edit.addEventListener('click', () => { openSource = open ? null : id; editing = null; drawSearches(); $('connected').querySelector(`[data-id="${id}"] .end button`).focus() });
+    edit.addEventListener('click', () => { openSource = open ? null : id; drawConnected(); $('connected').querySelector(`[data-id="${id}"] .end button`).focus() });
     const describe = () => {
       const s = now();
       name.textContent = s.name; link.href = s.url; about.textContent = s.about; icon.textContent = [...s.name][0].toUpperCase();
