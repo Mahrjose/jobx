@@ -20,6 +20,7 @@ button{cursor:pointer}
 .wrap{max-width:1080px;margin:auto;padding:0 max(16px,3vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>html:not(.online) .online-only{display:none!important}</style>
 </head>
 <body>
 <style>
@@ -202,7 +203,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <p id="empty" hidden></p>
 <button type="button" id="next" hidden>Show more</button>
 <footer>
-  <p>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Monthly pay and take-home are rough estimates. Check the ad before you apply. Your saved jobs and notes stay in this browser.</p>
+  <p>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Monthly pay and take-home are rough estimates. Check the ad before you apply. <span class="offline-only">Your saved jobs and notes stay in this browser.</span></p>
   <p class="me"><span>© 2026 Mirza Meherab Hosen</span>
     <a href="https://github.com/mahrjose" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>GitHub</a>
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
@@ -211,7 +212,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <dialog id="homebox" aria-labelledby="hometitle">
   <form id="homeform">
     <h2 id="hometitle">Where is home?</h2>
-    <p>Distances are then measured from there. It is saved only in this browser and never published.</p>
+    <p>Distances are then measured from there. <span class="offline-only">It is saved only in this browser and never published.</span><span class="online-only">Only you can see it.</span></p>
     <label for="homeaddress">Address</label>
     <input type="text" id="homeaddress" autocomplete="street-address" placeholder="Street 1, 56068 Koblenz">
     <p id="homemsg" role="status"></p>
@@ -222,7 +223,10 @@ button:active,.acts a:active{transform:scale(.96)}
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
-<script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script type="module">
+await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
 const PAGE = 40;
@@ -858,6 +862,7 @@ function loadMine(){
 
 let loading = false;
 async function file(name){
+  if (window.jobx) return window.jobx.file(name);
   const answer = await fetch(`board-data/${name}.json`, {cache:'no-cache'});
   if (!answer.ok) throw new Error(name + ' ' + answer.status);
   return answer.json();
@@ -886,6 +891,7 @@ async function loadJobs(){
 }
 loadMine();
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
+addEventListener('jobx-changed', () => { loadMine(); render() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs() });
 setInterval(loadJobs, 10 * 60 * 1000);
 render();
