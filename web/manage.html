@@ -126,7 +126,7 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
 h3{font-size:15px;margin:18px 0 0}
 .source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
-#connected .source:first-child{border:0}
+#connected .source:first-child{border:0}#others{margin-top:10px}.source.plain .end{margin:-5px 0 0}.source.plain{grid-template-columns:auto 1fr auto}.found ul{list-style:none;margin:0;padding:0}.found li{padding:8px 0;border-top:1px solid var(--rule)}.found li small{display:block;color:var(--soft);font-size:14px}.found details{margin:10px 0}.found details .edit{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-left:0}.source .edit>button{justify-self:start}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
 .source .end{display:flex;align-items:center;gap:6px;margin:-9px -8px 0 0}
 .source .edit{grid-column:1/-1;padding-top:4px;grid-template-columns:1fr 2fr}.source .edit .hint:empty{display:none}.source .edit .wide,.source .edit .hint{grid-column:1/-1}
@@ -215,9 +215,9 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Not Connected Yet</h2>
-    <p class="hint">Switch on the ones you want. Each site needs its own reader, and some may not allow scanning.</p>
+    <p class="hint">“Connect” looks whether the jobs of a site can be read. Then it moves up and can be scanned. Some sites don’t allow it.</p>
     <div id="others"></div>
-    <form class="add" id="addsource" novalidate><input id="sourcename" aria-label="Name of the new source" placeholder="Name" autocomplete="off"><input id="sourceurl" type="url" aria-label="Address of the new source" placeholder="https://…" autocomplete="off"><button>Add Source</button></form>
+    <form class="add" id="addsource" novalidate><input id="sourcename" aria-label="Name of the new source" placeholder="Name" autocomplete="off"><input id="sourceurl" type="url" aria-label="Address of the new source" placeholder="https://…" autocomplete="off"><select id="sourcetype" aria-label="Type of the new source"><option value="">Not sure<option value="file">File<option value="page">Web page<option value="search">Search<option value="hand">By hand</select><button>Add Source</button></form>
     <p class="hint" id="sourcemsg" role="status"></p>
   </div>
 </section>
@@ -453,56 +453,119 @@ function times(){
 
 const KINDS = [['any','Any type'],['mini','Mini-job'],['part','Part-time']];
 let editing = null;
-// Sources with a reader. Name, address and description can be edited, these are what they start with.
-const CONNECTED = [
-  {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '12 made-up ads, to check that everything works.', feed: 'https://jobs.meherabhosen.com/test/jobs.json'},
-  {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.'}
+// Sources that are there from the start. What you change is in settings.details, what you add yourself in settings.own.
+// Not connected: sites with jobs in or around Koblenz, checked in December 2026.
+const BUILT_IN = [
+  {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '12 made-up ads, to check that everything works.', type: 'file', feed: 'https://jobs.meherabhosen.com/test/jobs.json', connected: true},
+  {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.', type: 'search', connected: true},
+  {id: 'zenjob', name: 'Zenjob', url: 'https://www.zenjob.com/de/jobs/koblenz/', about: 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.', type: 'hand'},
+  {id: 'studierendenwerk', name: 'Studierendenwerk Koblenz', url: 'https://www.jobs-studentenwerke.de/studierendenwerk-koblenz', about: 'One employer. Jobs in the canteens, dorms and offices on campus.'},
+  {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job.'},
+  {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.'}
 ];
+const TYPES = [['', 'Not sure'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
+const TYPE_HINTS = {'': 'The address is opened to find out what it is.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
+  search: 'Every site has its own kind of search, so this needs its own reader. Ask Claude to build it.', hand: 'Nothing to scan, for example because of a login or an app. Add its ads under Data.'};
+const PARTS_OF_A_JOB = [['title','Title'],['company','Company'],['place','Town'],['street','Street'],['zip','Postcode'],['remote','Remote'],['types','Job type'],['pay','Pay as text'],['pay_from','Pay from'],['pay_to','Pay to'],['pay_per','Pay per'],['posted','Posted on'],['ends','Last day'],['url','Link'],['text','Text'],['id','ID']];
 let openSource = null;
-function drawConnected(){
-  $('connected').replaceChildren(...CONNECTED.map(start => {
-    const {id} = start, now = () => ({...start, ...settings.details[id]}), on = !!settings.sources[id], open = openSource === id, active = settings.searches.filter(s => s.on).length;
-    const box = make('input', {type:'checkbox', className:'switch', checked: on}), name = make('b'), link = make('a', {target:'_blank', rel:'noopener'}, 'Visit'), about = make('p', {className:'hint'}), icon = logo(start.name);
-    box.setAttribute('role', 'switch');
-    box.addEventListener('change', () => { settings.sources[id] = box.checked; save(); drawConnected(); $('connected').querySelector(`[data-id="${id}"] .switch`).focus() });
-    const edit = make('button', {type:'button', className:'quiet'}, open ? 'Done' : 'Edit');
-    edit.setAttribute('aria-expanded', open);
-    edit.addEventListener('click', () => { openSource = open ? null : id; drawConnected(); $('connected').querySelector(`[data-id="${id}"] .end button`).focus() });
-    const describe = () => {
-      const s = now();
-      name.textContent = s.name; link.href = s.url; about.textContent = s.about; icon.textContent = [...s.name][0].toUpperCase();
-      box.setAttribute('aria-label', 'Scan ' + s.name);
-      edit.setAttribute('aria-label', `${open ? 'Done with' : 'Edit'} ${s.name}`);
-    };
-    describe();
-    const row = make('div', {className:'source'}, box, icon, make('div', {}, name, ' ', link, about),
-      make('div', {className:'end'}, make('span', {className:'state' + (on ? ' on' : '')}, !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On'), edit));
-    row.dataset.id = id;
-    if (!open) return row;
-    const wrong = make('p', {className:'hint'});
-    wrong.setAttribute('role', 'status');
-    const field = (key, label, address, wide) => {
-      const e = make('input', {type: address ? 'url' : 'text', value: now()[key], autocomplete:'off', maxLength: key === 'name' ? 200 : 1000});
-      e.addEventListener('change', () => {
-        let value = e.value.trim();
-        if (address){
-          try { value = new URL(value).href } catch { value = '' }
-          if (!(key === 'feed' ? /^https:/ : /^https?:/).test(value)){ wrong.textContent = `${label} needs a full address, starting with https://. The old one is kept.`; e.value = now()[key]; return }
-        }
-        if (key === 'name' && !value) value = start.name;
-        wrong.textContent = '';
-        e.value = value;
-        settings.details[id] = {...now(), [key]: value};
-        delete settings.details[id].id;
-        describe();
-        save();
-      });
-      return make('label', {className: wide ? 'wide' : ''}, label, e);
-    };
-    row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true),
-      start.feed && field('feed', 'File with the jobs', true, true), start.feed && make('p', {className:'hint'}, 'The scanner reads this file. It has to be built like our jobs.json.'), wrong));
-    return row;
-  }));
+/** Every source in the same form, wherever it is saved. */
+function allSources(){
+  return [...BUILT_IN.map(start => ({id: start.id, start, fixed: !!start.connected, get: () => ({...start, ...settings.details[start.id]}), on: () => !!settings.sources[start.id], turn: v => { settings.sources[start.id] = v },
+      set: change => { const {id, ...now} = {...start, ...settings.details[start.id], ...change}; settings.details[id] = now }})),
+    ...settings.own.map(o => ({id: o.id, start: o, get: () => o, on: () => !!o.on, turn: v => { o.on = v }, set: change => Object.assign(o, change), remove: () => { settings.own = settings.own.filter(x => x !== o) }}))];
+}
+function toggleSource(id){ openSource = openSource === id ? null : id; drawSources() }
+const fullAddress = (text, only = /^https?:$/) => { try { const u = new URL(text.trim()); return only.test(u.protocol) && u.hostname.includes('.') ? u.href : '' } catch { return '' } };
+function drawConnected(){ drawSources() }
+function drawSources(){
+  const all = allSources(), rows = all.map(sourceRow);
+  $('connected').replaceChildren(...rows.filter((r, i) => all[i].get().connected));
+  $('others').replaceChildren(...rows.filter((r, i) => !all[i].get().connected));
+}
+function sourceRow(source){
+  const {id} = source, {connected} = source.get(), open = openSource === id, on = source.on(), focus = what => $('sources').querySelector(`[data-id="${id}"] ${what}`)?.focus();
+  const name = make('b'), link = make('a', {target:'_blank', rel:'noopener'}, 'Visit'), about = make('p', {className:'hint'}), icon = logo('?'), box = connected && make('input', {type:'checkbox', className:'switch', checked: on});
+  const button = make('button', {type:'button', className: connected ? 'quiet' : ''}, open ? connected ? 'Done' : 'Close' : connected ? 'Edit' : 'Connect'), wrong = make('p', {className:'hint'});
+  if (box){ box.setAttribute('role', 'switch'); box.addEventListener('change', () => { source.turn(box.checked); save(); drawSources(); focus('.switch') }) }
+  button.setAttribute('aria-expanded', open);
+  button.addEventListener('click', () => { toggleSource(id); focus('.end button') });
+  wrong.setAttribute('role', 'status');
+  const describe = () => {
+    const s = source.get();
+    name.textContent = s.name; link.href = s.url; about.textContent = s.about || ''; icon.textContent = [...s.name][0].toUpperCase();
+    box && box.setAttribute('aria-label', 'Scan ' + s.name);
+    button.setAttribute('aria-label', `${button.textContent} ${s.name}`);
+  };
+  describe();
+  const {type} = source.get(), active = settings.searches.filter(s => s.on).length;
+  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On' : type === 'hand' ? 'By hand' : type === 'search' ? 'Needs a reader' : '';
+  const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : '')}, state), button));
+  row.dataset.id = id;
+  if (!open) return row;
+  const field = (key, label, address, wide) => {
+    const e = make('input', {type: address ? 'url' : 'text', value: source.get()[key] || '', autocomplete:'off', maxLength: key === 'name' ? 200 : 1000});
+    e.addEventListener('change', () => {
+      let value = e.value.trim();
+      if (address && !(value = fullAddress(value))){ wrong.textContent = `${label} needs a full address, starting with https://. The old one is kept.`; e.value = source.get()[key]; return }
+      if (key === 'name' && !value) value = BUILT_IN.find(b => b.id === id)?.name || new URL(source.get().url).hostname.replace(/^www\./, '');
+      wrong.textContent = '';
+      e.value = value;
+      source.set({[key]: value});
+      describe();
+      save();
+    });
+    return make('label', {className: wide ? 'wide' : ''}, label, e);
+  };
+  const leave = (text, question, act) => { const b = make('button', {type:'button', className:'quiet'}, text); b.addEventListener('click', () => { if (!confirm(question)) return; openSource = null; act(); save(); drawSources() }); return b };
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id === 'arbeitsagentur' ? [] : connectForm(source)),
+    connected && !source.fixed && leave('Disconnect', `Stop scanning ${source.get().name}? Its jobs leave the board, nothing is deleted.`, () => source.set({connected: false})),
+    source.remove && leave('Remove', `Remove ${source.get().name}? Its jobs leave the board.`, source.remove)));
+  return row;
+}
+/** Type and address, "Look for Jobs", what was found, and the button that takes it over. */
+function connectForm(source){
+  const now = {...source.get()}, type = make('select', {}, ...TYPES.map(([v, t]) => new Option(t, v))), address = make('input', {type:'url', value: now.feed || now.url, autocomplete:'off'}), hint = make('p', {className:'hint'});
+  const button = make('button', {type:'button'}, 'Look for Jobs'), says = make('p', {className:'hint'}), result = make('div', {className:'wide found'}), where = make('label', {}, 'Address of the jobs', address);
+  says.setAttribute('role', 'status');
+  type.value = now.type || '';
+  const explain = () => { const scan = !['search', 'hand'].includes(type.value); hint.textContent = TYPE_HINTS[type.value]; where.hidden = button.hidden = !scan; if (!scan){ says.textContent = ''; result.replaceChildren() } };
+  type.addEventListener('change', () => { explain(); result.replaceChildren(); says.textContent = ''; if (!source.get().connected){ source.set({type: type.value || null}); save() } });
+  explain();
+  let asked = 0;
+  async function lookFor(map){
+    const url = fullAddress(address.value), mine = ++asked;
+    if (!url){ says.textContent = 'Paste the full address, starting with https://'; return address.focus() }
+    if (!window.jobx){ says.textContent = 'Works online only.'; return }
+    button.disabled = true;
+    says.textContent = 'Looking. This can take up to a minute…';
+    let r;
+    try { r = await window.jobx.api('connect', {type: type.value || null, address: url, ...(map && {map})}) } catch (error){ r = {error: error.message} }
+    if (mine !== asked) return;
+    button.disabled = false;
+    if (r.error){ says.textContent = r.error + '.'; result.replaceChildren(); return }
+    says.textContent = !r.total ? 'No jobs could be read yet.' : r.jobs.length ? `${r.total} ${r.total === 1 ? 'job' : 'jobs'} found${r.total > r.jobs.length ? ', for example:' : ':'}` : `${r.total} job pages found.`;
+    const pay = p => p && `${p.min === p.max ? p.min : `${p.min}–${p.max}`} €/${p.unit}`;
+    const jobs = make('ul', {}, ...r.jobs.map(j => make('li', {}, make('b', {}, j.title), make('small', {}, [j.company, j.place && j.place + (j.km ? ` (${j.km} km)` : ''), pay(j.pay), j.hours && `${j.hours.min === j.hours.max ? j.hours.min : `${j.hours.min}–${j.hours.max}`} h/week`, j.posted && 'posted ' + j.posted].filter(Boolean).join(' · ') || 'Nothing else is known'))));
+    const parts = r.columns && make('details', {open: !r.total}, make('summary', {}, 'Which part is what'), make('div', {className:'edit'}, ...PARTS_OF_A_JOB.map(([key, label]) => {
+      const pick = make('select', {}, new Option('–', ''), ...r.columns.map(c => new Option(c.sample ? `${c.path}: ${c.sample.slice(0, 40)}` : c.path, c.path)));
+      pick.value = r.map.fields[key] || '';
+      pick.addEventListener('change', () => lookFor({list: r.map.list, fields: {...r.map.fields, [key]: pick.value}}));
+      return make('label', {}, label, pick);
+    })));
+    const take = make('button', {type:'button', className:'main', disabled: !r.total}, now.connected ? 'Save' : 'Connect');
+    take.addEventListener('click', () => {
+      source.set({type: r.type, feed: r.feed, map: r.map, connected: true});
+      if (!now.connected) source.turn(true);
+      openSource = null;
+      save();
+      drawSources();
+      $('connected').querySelector(`[data-id="${source.id}"] .end button`).focus();
+    });
+    result.replaceChildren(jobs, ...r.notes.map(n => make('p', {className:'hint'}, n + '.')), ...(parts ? [parts] : []), take);
+  }
+  button.addEventListener('click', () => lookFor());
+  address.addEventListener('keydown', event => { if (event.key === 'Enter'){ event.preventDefault(); lookFor() } });
+  return [make('label', {}, 'Type', type), where, hint, button, says, result];
 }
 function drawSearches(){
   drawConnected();
@@ -551,44 +614,24 @@ $('addsearch').addEventListener('click', () => {
   $('searches').lastChild.querySelector('.words input').focus();
 });
 
-// Sites that exist and have jobs in or around Koblenz, checked in December 2026.
-const OTHERS = [
-  ['stellenwerk', 'Stellenwerk Koblenz', 'https://www.stellenwerk.de/koblenz', 'Students only. The official job portal of Universität Koblenz: Werkstudent, side jobs, internships.'],
-  ['studentpartout', 'STUDENTpartout', 'https://www.studentpartout.de/jobs/firma/studentpartout-gmbh/studentpartout-gmbh-standort-koblenz', 'Students only. An agency with a Koblenz office: events, hotels, shops, warehouse.'],
-  ['zenjob', 'Zenjob', 'https://www.zenjob.com/de/jobs/koblenz/', 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.'],
-  ['studentjob', 'StudentJob', 'https://www.studentjob.de/nebenjob/koblenz', 'For students. Side jobs, weekend jobs and holiday jobs from many companies.'],
-  ['studierendenwerk', 'Studierendenwerk Koblenz', 'https://www.jobs-studentenwerke.de/studierendenwerk-koblenz', 'One employer. Jobs in the canteens, dorms and offices on campus.'],
-  ['lieferando', 'Lieferando Koblenz', 'https://www.lieferando.de/fahrer/koblenz', 'One employer. Food delivery as a mini-job or student job.'],
-  ['amazon', 'Amazon', 'https://www.amazon.jobs/', 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.']
-];
 function logo(name){
   const e = make('span', {className:'logo'}, name[0].toUpperCase());
   e.setAttribute('aria-hidden', 'true');
   return e;
 }
-function drawSources(){
-  const line = (name, url, about, on, set, remove) => {
-    const box = make('input', {type:'checkbox', className:'switch', checked: on});
-    box.setAttribute('role', 'switch');
-    box.setAttribute('aria-label', 'I want ' + name);
-    box.addEventListener('change', () => { set(box.checked); save(); drawSources() });
-    const drop = remove && make('button', {type:'button', className:'quiet'}, 'Remove');
-    drop?.addEventListener('click', () => { remove(); save(); drawSources() });
-    return make('div', {className:'source'}, box, logo(name), make('div', {}, make('b', {}, name), ' ', make('a', {href:url, target:'_blank', rel:'noopener'}, 'Visit'), drop, make('p', {className:'hint'}, about)),
-      on && make('span', {className:'state want'}, 'Wanted'));
-  };
-  $('others').replaceChildren(...OTHERS.map(([id, name, url, about]) => line(name, url, about, !!settings.sources[id], v => { settings.sources[id] = v })),
-    ...settings.own.map((o, i) => line(o.name, o.url, 'Added by you.', o.on, v => { o.on = v }, () => settings.own.splice(i, 1))));
-}
 $('addsource').addEventListener('submit', event => {
   event.preventDefault();
-  let url = null;
-  try { url = new URL($('sourceurl').value.trim()) } catch {}
-  if (!url || !/^https?:$/.test(url.protocol)){ $('sourcemsg').textContent = 'Paste the full address, starting with https://'; return $('sourceurl').focus() }
-  settings.own.push({name: $('sourcename').value.trim() || url.hostname.replace(/^www\./, ''), url: url.href, on: true});
-  $('sourcename').value = $('sourceurl').value = $('sourcemsg').textContent = '';
+  const url = fullAddress($('sourceurl').value);
+  if (!url){ $('sourcemsg').textContent = 'Paste the full address, starting with https://'; return $('sourceurl').focus() }
+  const id = 'own-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''), type = $('sourcetype').value;
+  settings.own.push({id, name: $('sourcename').value.trim() || new URL(url).hostname.replace(/^www\./, ''), url, about: '', on: false, type: type || null, connected: false});
+  $('sourcename').value = $('sourceurl').value = $('sourcetype').value = $('sourcemsg').textContent = '';
+  openSource = id;
   save();
   drawSources();
+  const row = $('others').querySelector(`[data-id="${id}"]`);
+  row.scrollIntoView({block:'nearest'});
+  if (!['search', 'hand'].includes(type)) [...row.querySelectorAll('button')].find(b => b.textContent === 'Look for Jobs').click();
 });
 
 function chips(id, list, text){
@@ -1449,7 +1492,7 @@ function draw(){
     const e = $(id), value = (part ? settings[part] : settings)[id];
     if (e.type === 'checkbox') e.checked = value; else e.value = value;
   }
-  times(); drawSearches(); drawSources(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawWeights();
+  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawWeights();
 }
 
 let undo = null;
