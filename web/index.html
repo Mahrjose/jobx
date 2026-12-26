@@ -638,6 +638,8 @@ const MAP_TABS = ['new','saved'];
 const PINS = {student:['#a34b00','Student Jobs'], mini:['#1c5bd9','Mini-Jobs'], other:['#4b5563','Part-Time and Other']};
 const pinKind = job => { const t = typesOf(job); return t.includes('Werkstudent') || t.includes('Student Job') ? 'student' : t.includes('Mini-Job') ? 'mini' : 'other' };
 let view = 'list', map = null, mapLoading = null, pins = null, mapRows = [], picked = [], pickedOpen = new Set(), fitted = '';
+// Jobs of the group you clicked. Those on the same spot fan out around it, from this zoom on.
+let fan = new Set(), fanZoom = 0;
 try { if (localStorage.getItem('jobx-view') === 'map') view = 'map' } catch {}
 for (const name of ['list','map']) $('view-' + name).addEventListener('click', () => {
   view = name;
@@ -674,9 +676,20 @@ function drawPins(){
     const at = map.project([job.lat, job.lon]), near = groups.find(g => g.at.distanceTo(at) < 34);
     if (near) near.jobs.push(job); else groups.push({at, jobs:[job]});
   }
-  for (const g of groups){
+  const pieces = groups.flatMap(g => {
+    if (g.jobs.length < 2 || map.getZoom() < fanZoom || !g.jobs.every(j => fan.has(j.id))) return [g];
+    const spots = g.jobs.map(j => map.project([j.lat, j.lon])), n = spots.length;
+    const middle = L.point(spots.reduce((t, s) => t + s.x, 0) / n, spots.reduce((t, s) => t + s.y, 0) / n);
+    const radius = Math.max(38, n * 30 / (2 * Math.PI));
+    return g.jobs.map((job, i) => {
+      const turn = 2 * Math.PI * i / n - Math.PI / 2, at = map.unproject(middle.add([radius * Math.cos(turn), radius * Math.sin(turn)]));
+      L.polyline([map.unproject(spots[i]), at], {color:'#0c0f14', weight:1.5, opacity:.7, interactive:false}).addTo(pins);
+      return {jobs:[job], place: at};
+    });
+  });
+  for (const g of pieces){
     const many = g.jobs.length > 1, kinds = new Set(g.jobs.map(pinKind)), size = many ? Math.min(46, 30 + g.jobs.length) : 24;
-    const place = many ? L.latLngBounds(g.jobs.map(j => [j.lat, j.lon])).getCenter() : [g.jobs[0].lat, g.jobs[0].lon];
+    const place = g.place || (many ? L.latLngBounds(g.jobs.map(j => [j.lat, j.lon])).getCenter() : [g.jobs[0].lat, g.jobs[0].lon]);
     const name = many ? `${g.jobs.length} jobs` : `${cleanTitle(g.jobs[0].title)}, ${g.jobs[0].company}${g.jobs[0].address ? '' : ' (approximate place)'}`;
     const face = dot(kinds.size === 1 ? [...kinds][0] : '#0c0f14', g.jobs.some(j => j.address), many && String(g.jobs.length), g.jobs.some(j => picked.includes(j.id)));
     const m = L.marker(place, {icon: L.divIcon({className:'', html: face, iconSize:[size, size]}), title: name}).addTo(pins);
@@ -686,7 +699,13 @@ function drawPins(){
       pickedOpen = new Set(many ? [] : picked);
       drawPicked();
       const bounds = L.latLngBounds(g.jobs.map(j => [j.lat, j.lon]));
-      if (many && !bounds.getSouthWest().equals(bounds.getNorthEast()) && map.getZoom() < 16) map.fitBounds(bounds, {padding:[50, 50], maxZoom:16});
+      if (many){
+        fan = new Set(picked);
+        const oneSpot = bounds.getSouthWest().equals(bounds.getNorthEast()); // closer would not show more
+        fanZoom = Math.max(map.getZoom(), oneSpot ? 14 : Math.min(17, map.getBoundsZoom(bounds, false, L.point(140, 140))));
+        if (fanZoom > map.getZoom()) return map.setView(bounds.getCenter(), fanZoom); // the pins are drawn again after zooming
+        map.panInside(place, {padding:[90, 90]});
+      } else if (!fan.has(picked[0])) fan = new Set();
       drawPins();
     });
   }
