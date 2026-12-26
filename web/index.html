@@ -461,13 +461,22 @@ const EMPTY = {
   apply: {via: '', send: '', not_needed: '', next: '', person: '', phone: '', email: '', number: ''},
   gets: [], // [what, more about it]
   other: [], // whatever fits nowhere else
-  company: {name: '', about: '', size: '', hired_by: '', website: ''},
+  company: {name: '', about: '', size: '', hired_by: '', website: '', links: []}, // links: addresses of its pages on LinkedIn, Instagram and so on
   ad: {source: '', posted: '', first_seen: '', changed: '', also_on: ''}
 };
 const GLANCE = [['pay','pay','Pay'], ['take_home','wallet','Take-Home'], ['hours','hours','Hours'], ['when','weekend','When'], ['type','type','Type'], ['start','play','Start'], ['length','span','Length'], ['place','pin','Place'],
   ['german','language','German'], ['papers','paper','Papers'], ['apply_by','bell','Apply By'], ['apply_via','send','Apply Via']];
 const MATTERS = ['pay', 'hours', 'german', 'when', 'start', 'type', 'place', 'length', 'apply_by', 'apply_via', 'take_home', 'papers']; // what you would ask about first
 const GERMAN = {none: 'Not needed', basic: 'Basic', good: 'Good'};
+const SOCIAL = {'linkedin.com': 'LinkedIn', 'xing.com': 'Xing', 'instagram.com': 'Instagram', 'facebook.com': 'Facebook', 'fb.com': 'Facebook', 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube', 'x.com': 'X', 'twitter.com': 'X', 'threads.net': 'Threads', 'kununu.com': 'kununu', 'github.com': 'GitHub'};
+/** [name, address] of a company page, or null if the address is no web page. */
+function companyLink(address){
+  try {
+    const url = new URL(/^https?:/i.test(address) ? address : 'https://' + address), host = url.hostname.replace(/^www\./, '');
+    return /^https?:$/.test(url.protocol) && host.includes('.') ? [SOCIAL[host.split('.').slice(-2).join('.')] || host, url.href] : null;
+  } catch { return null }
+}
+const SOCIAL_LINKS = new RegExp(`(?<![\\w.@-])(?:https?://)?(?:[\\w-]+\\.)*(?:${Object.keys(SOCIAL).join('|').replaceAll('.', '\\.')})/[^\\s<>"')]*[^\\s<>"').,;:!?]`, 'gi');
 const isFull = v => Array.isArray(v) ? v.some(Boolean) : !!v;
 const amount = n => n.toLocaleString('de-DE', n % 1 ? {minimumFractionDigits: 2} : {}), range = (a, b) => a === b ? amount(a) : `${amount(a)}–${amount(b)}`;
 const fromDay = d => { const [y, m, n] = d.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, n) }, longDay = d => d.toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
@@ -476,6 +485,9 @@ function detailsOf(job){
   const tagged = name => job.tags.find(t => t.icon === name && t.color !== 'empty')?.text || '', e = job.estimate, find = pattern => (items('contact').join('\n').match(pattern) || parts.flatMap(p => p.items).map(i => i[1]).join('\n').match(pattern))?.[0] || '';
   const email = find(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/), phone = find(/(?<!\d)(?:\+49|0)[\d\s/()-]{7,}\d/), papers = job.licence ? ['Driving licence'] : [];
   const left = job.ends && Math.round((fromDay(job.ends) - midnight(new Date())) / 864e5), start = job.start && fromDay(job.start);
+  const social = [...new Set(parts.flatMap(p => p.items).flatMap(i => i[1].match(SOCIAL_LINKS) || []))].filter(a => !/\/(?:share|sharer|sharing|jobs|intent)\b/i.test(a));
+  // An address in the text about the company is its website. In an ad that could not be sorted it can be anything.
+  const site = parts.some(p => ['tasks', 'wants'].includes(p.kind)) && items('about').join(' ').match(/(?<![\w.@-])(?:https?:\/\/|www\.)[^\s<>"')]*[^\s<>"').,;:!?]/gi)?.find(a => !social.includes(a));
   const now = {
     summary: job.summary,
     glance: {
@@ -495,7 +507,7 @@ function detailsOf(job){
     must: items('wants'), papers, tasks: items('tasks'), know: items('facts'), gets: items('offers').map(t => [t]),
     other: parts.some(p => ['tasks', 'wants'].includes(p.kind)) ? [] : [...items('about'), ...items('contact')], // an ad that could not be sorted
     apply: {via: [email && 'Email', phone && (email ? 'phone' : 'Phone')].filter(Boolean).join(' or '), email, phone},
-    company: {name: job.company},
+    company: {name: job.company, website: site || '', links: social},
     ad: {source: job.source, posted: job.posted && longDay(fromDay(job.posted)), first_seen: job.first_seen && longDay(new Date(job.first_seen))}
   };
   const pick = (empty, ...from) => Array.isArray(empty) || typeof empty === 'string' ? from.find(isFull) ?? from.at(-1) ?? empty : Object.fromEntries(Object.keys(empty).map(k => [k, pick(empty[k], ...from.map(f => f?.[k]))]));
@@ -505,7 +517,12 @@ const title = (name, color, text) => make('h3', {}, make('span', {className:'sig
 const points = (list, open) => make('ul', {className:'points' + (open ? ' open' : '')}, ...list.map(t => make('li', {}, ...linked(t))));
 // Empty parts are left out, so an ad that says little stays short.
 const group = (name, list, open) => list.length ? [make('h4', {}, name), points(list, open)] : [];
-const pairs = rows => { const known = rows.filter(row => row[1]); return known.length && make('dl', {className:'pairs'}, ...known.flatMap(([name, value]) => [make('dt', {}, name), make('dd', {}, ...linked(value))])) };
+const pairs = rows => { const known = rows.filter(row => row[1]); return known.length && make('dl', {className:'pairs'}, ...known.flatMap(([name, value]) => [make('dt', {}, name), value instanceof Node ? value : make('dd', {}, ...linked(value))])) };
+const linkRow = list => {
+  const e = make('dd'), known = new Map(list.map(companyLink).filter(Boolean));
+  [...known].forEach(([name, href], i) => e.append(i ? ' · ' : '', make('a', {href, target:'_blank', rel:'noopener'}, name)));
+  return known.size ? e : null;
+};
 const block = (head, ...kids) => { const full = kids.flat().filter(Boolean); return full.length && make('section', {}, head, ...full) };
 const beside = (...sides) => { const full = sides.filter(Boolean); return full.length && make('div', {className: full.length > 1 ? 'two' : ''}, ...full) }; // one alone gets the whole width
 const ruled = e => { e && e.classList.add('rule'); return e };
@@ -527,7 +544,7 @@ function detailView(job){
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]])))),
     ruled(d.gets.length && block(title('gift', 'green', 'What You Get'), make('ul', {className:'points gets'}, ...d.gets.map(([what, extra]) => make('li', {}, icon('check'), ...linked(what), extra ? make('small', {}, extra) : ''))))),
     ruled(d.other.length && block(title('note', 'amber', 'Anything Else'), points(d.other, true))),
-    ruled(beside(block(title('field', 'blue', 'Company'), pairs([['Name', c.name], ['What they do', c.about], ['Size', c.size], ['Hired by', c.hired_by], ['Website', c.website]])),
+    ruled(beside(block(title('field', 'blue', 'Company'), pairs([['Name', c.name], ['What they do', c.about], ['Size', c.size], ['Hired by', c.hired_by], ['Website', c.website], ['Links', linkRow(c.links)]])),
       block(title('site', 'empty', 'About the Ad'), pairs([['Found on', ad.source], ['Posted', ad.posted], ['First seen', ad.first_seen], ['Last changed', ad.changed], ['Also on', ad.also_on]]))))
   ].filter(Boolean);
 }
