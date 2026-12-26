@@ -54,3 +54,10 @@ export function jobValue(job, field){
   if (field === 'pay' || field === 'hours') return tag(field) || 'not stated';
   return String(job[field] ?? 'not stated');
 }
+
+/** "Parse CV" and "Read Added Files" were saved without instructions before they worked. Those get ours, your own stay. */
+export function upgraded(step){
+  if (!['cv', 'file'].includes(step.key) || step.schema) return step;
+  const {system, user, schema, effort, max, timeout} = LLM_START.steps.find(s => s.key === step.key);
+  return {...step, system, user, schema, effort, max, timeout};
+}
