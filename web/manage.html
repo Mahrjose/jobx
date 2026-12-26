@@ -185,7 +185,7 @@ h2{display:flex;align-items:center;gap:10px}
 <header><div class="wrap"><h1>Manage</h1><p id="saved" role="status"></p><a href="/">Back to Jobs</a><button type="button" id="logout" class="quiet online-only">Log Out</button></div></header>
 <div class="wrap"><nav id="tabs" aria-label="Settings"></nav></div>
 <main class="wrap">
-<p id="preview"><span class="offline-only"><b>Preview.</b> These settings are saved in this browser only.</span><span class="online-only">Saved in your database. Scans, sources and the LLM follow these settings. “Parse CV” and added files come next.</span></p>
+<p id="preview"><span class="offline-only"><b>Preview.</b> These settings are saved in this browser only.</span><span class="online-only">Saved in your database. Scans, sources and the LLM follow these settings.</span></p>
 
 <section id="scanning" hidden>
   <div class="card">
@@ -230,7 +230,7 @@ h2{display:flex;align-items:center;gap:10px}
     <div id="cvs"></div>
     <div class="row"><button type="button" id="addcv">Add CV</button><input type="file" id="cvfile" accept="application/pdf,.pdf" hidden></div>
     <p class="hint" id="cvmsg" role="status"></p>
-    <p class="hint" id="cvhint" hidden>“Parse CV” lets the LLM read that CV and fill in About You, Experience, Education, Projects, Skills, Languages and Certificates. It only runs when you press it, and changes nothing else. It works once the LLM is connected.</p>
+    <p class="hint" id="cvhint" hidden>“Parse CV” lets the LLM read that CV and add what is new to About You, Experience, Education, Projects, Skills, Languages and Certificates. It only runs when you press it. What you typed yourself stays. The text of the CV goes to the model chosen in the LLM tab.</p>
   </div>
   <div class="card">
     <h2>About You</h2>
@@ -364,7 +364,7 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Add Data</h2>
-    <p class="hint">Add jobs from a file. CSV and JSON can be parsed right away, without the LLM. Text and PDF ads wait until the LLM is connected.</p>
+    <p class="hint">Add jobs from a file. CSV and JSON are read without the LLM. Text, PDF and saved web pages are read by the LLM.</p>
     <div id="imports" class="entries"></div>
     <div class="row"><button type="button" id="addimport">Add File</button><input type="file" id="importfile" accept=".csv,.tsv,.json,.txt,.md,.html,.pdf" multiple hidden></div>
     <p class="hint" id="importmsg" role="status"></p>
@@ -390,6 +390,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
 <script type="module">
+import {pdfText, plainText, fillProfile} from '/parse.js';
 import {KINDS_LLM, LLM_START, stepOf, aboutMe, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
@@ -567,6 +568,24 @@ function saveCvs(next){
   timer = setTimeout(() => { $('saved').textContent = '' }, 2500);
   return true;
 }
+let parsing = null;
+async function parseCv(cv){
+  parsing = cv.id;
+  drawCvs();
+  $('cvmsg').textContent = `Reading “${cv.name}”. This can take up to a minute…`;
+  let message;
+  try {
+    const text = await pdfText(cv.data).catch(() => { throw new Error('This PDF could not be opened.') });
+    if (text.length < 80) throw new Error('This PDF has no text in it, it is probably a scan. Export the CV as a PDF from Word, Google Docs or similar.');
+    const {output} = await window.jobx.api('parse', {step:'cv', text}), before = structuredClone(settings.profile), added = fillProfile(settings.profile, output, newId);
+    save();
+    draw();
+    message = added.length ? [`Added from “${cv.name}”: ${added.join(', ')}. Please check it below.`, quiet('Undo', () => { settings.profile = before; save(); draw(); $('cvmsg').textContent = '' })] : ['Everything in this CV is already in your profile.'];
+  } catch (error){ message = [error.message] }
+  parsing = null;
+  drawCvs();
+  $('cvmsg').replaceChildren(...message);
+}
 function drawCvs(){
   $('cvhint').hidden = !cvs.length;
   $('addcv').textContent = cvs.length ? 'Add Another CV' : 'Add CV';
@@ -576,7 +595,8 @@ function drawCvs(){
     const use = make('select', {}, ...USES.map(([v, t]) => new Option(t, v)));
     use.value = cv.use;
     use.addEventListener('change', () => saveCvs(cvs.map(c => c.id === cv.id ? {...c, use: use.value} : c)));
-    const parse = make('button', {type:'button', disabled:true}, 'Parse CV');
+    const parse = make('button', {type:'button', disabled: !window.jobx || !!parsing}, parsing === cv.id ? 'Parsing…' : 'Parse CV');
+    parse.addEventListener('click', () => parseCv(cv));
     parse.setAttribute('aria-describedby', 'cvhint');
     const view = make('button', {type:'button', className:'quiet'}, 'View');
     view.addEventListener('click', () => {
@@ -1080,11 +1100,32 @@ function takeOver({columns, rows}, choice){
   return {jobs, double, untitled};
 }
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+let reading = null;
+/** Ads as text or PDF: the LLM splits them into jobs. */
+async function readFree(item){
+  reading = item.id;
+  $('importmsg').textContent = `Reading “${item.file}”. This can take up to a minute…`;
+  drawImports();
+  let message;
+  try {
+    const text = item.kind === 'pdf' ? await pdfText(item.data).catch(() => { throw new Error('This PDF could not be opened.') }) : plainText(item.data, item.file);
+    if (text.length < 40) throw new Error(`There is no readable text in “${item.file}”.`);
+    const {output} = await window.jobx.api('parse', {step:'file', text}), {jobs, double} = takeOver({columns: PARTS.map(p => p[0]), rows: output.jobs}, Object.fromEntries(PARTS.map(([key]) => [key, key])));
+    if (!jobs.length) throw new Error(double ? 'These jobs are already here.' : `No job was found in “${item.file}”.`);
+    if (!saveImports(imports.map(({data, ...i}) => i.id === item.id ? {...i, jobs} : {...i, ...(data != null && {data})}))) throw new Error('There is no room left in this browser for that. Remove another file first.');
+    showTable('imported');
+    message = `${plural(jobs.length, 'job')} added${double ? `, ${double} already here` : ''}. See “Imported” above.`;
+  } catch (error){ message = error.message }
+  reading = null;
+  drawImports();
+  $('importmsg').textContent = message;
+}
 function drawImports(){
   $('imports').replaceChildren(...imports.map(item => {
-    const free = item.kind === 'text' || item.kind === 'pdf', status = item.jobs ? plural(item.jobs.length, 'job') + ' added' : free ? 'Waits for the LLM' : 'Not parsed yet';
-    const parse = make('button', {type:'button', disabled: free}, 'Parse');
+    const free = item.kind === 'text' || item.kind === 'pdf', status = item.jobs ? plural(item.jobs.length, 'job') + ' added' : reading === item.id ? 'Reading…' : 'Not parsed yet';
+    const parse = make('button', {type:'button', disabled: free && (!window.jobx || !!reading)}, 'Parse');
     parse.addEventListener('click', () => {
+      if (free) return void readFree(item);
       try {
         const table = readTable(item);
         if (!table.rows.length) throw 0;

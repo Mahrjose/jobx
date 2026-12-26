@@ -13,6 +13,10 @@ const READ_SCHEMA = '{}';
 const MATCH_SYSTEM = 'Part of the private version.';
 const MATCH_USER = 'Part of the private version.';
 const MATCH_SCHEMA = '{}';
+const CV_SYSTEM = 'Part of the private version.';
+const CV_SCHEMA = '{}';
+const FILE_SYSTEM = 'Part of the private version.';
+const FILE_SCHEMA = '{}';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
 export const LLM_START = {
   connections: [{id:'main', kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret:'OPENROUTER_API_KEY', models: [{id:'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5}, {id:'mistralai/mistral-5-flash', in: 0.084, out: 0.24}, {id:'deepseek/deepseek-v4.1-flash-1214', in: 0.02, out: 0.1}]}],
@@ -20,8 +24,8 @@ export const LLM_START = {
   steps: [
     stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', effort:'none', max: 4000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
     stepOf({id:'match', name:'Match With Me', key:'match', fixed:true, about:'Compares the ad with your profile and gives a score with reasons.', after:'read', trigger:'both', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 4000}),
-    stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', batch: false, system: 'Part of the private version.', user: `{{file.text}}`, format:'json', schema:'', max: 6000}),
-    stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: 'Part of the private version.', user: `{{file.text}}`, schema:'', max: 8000})
+    stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
+    stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
   ],
   limits: {calls: 200, errors: 5}
 };
