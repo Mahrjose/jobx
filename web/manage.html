@@ -386,6 +386,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
 <script type="module">
+import {KINDS_LLM, LLM_START, stepOf} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -394,33 +395,6 @@ const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scannin
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
 const LEVELS = ['Ignore','Low','Medium','High'];
-// ---- LLM: which service does what, with which prompt, and in which order ----
-const KINDS_LLM = {
-  anthropic: {name:'Anthropic (Claude)', url:'https://api.anthropic.com', secret:'ANTHROPIC_API_KEY'},
-  openai: {name:'OpenAI', url:'https://api.openai.com/v1', secret:'OPENAI_API_KEY'},
-  google: {name:'Google Gemini', url:'https://generativelanguage.googleapis.com', secret:'GEMINI_API_KEY'},
-  openrouter: {name:'OpenRouter', url:'https://openrouter.ai/api/v1', secret:'OPENROUTER_API_KEY', hint:'One key for models of many companies. Model names look like company/model.'},
-  custom: {name:'Own server (OpenAI compatible)', url:'', secret:'CUSTOM_LLM_API_KEY', hint:'For LiteLLM, vLLM, Ollama and similar. It has to be reachable from the internet, not only from your computer.'}
-};
-const RULES_TEXT = 'Part of the private version.';
-const READ_SYSTEM = 'Part of the private version.';
-const READ_USER = 'Part of the private version.';
-const READ_SCHEMA = '{}';
-const MATCH_SYSTEM = 'Part of the private version.';
-const MATCH_USER = 'Part of the private version.';
-const MATCH_SCHEMA = '{}';
-const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'claude-haiku-5-5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
-const LLM_START = {
-  connections: [{id:'main', kind:'anthropic', name:'Anthropic', url: KINDS_LLM.anthropic.url, secret:'ANTHROPIC_API_KEY', models: [{id:'claude-haiku-5-5', in: 0.1, out: 0.5}, {id:'claude-sonnet-5-5', in: 2, out: 10}]}],
-  blocks: [{id:'rules', name:'rules', text: RULES_TEXT}],
-  steps: [
-    stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
-    stepOf({id:'match', name:'Match With Me', key:'match', fixed:true, about:'Compares the ad with your profile and gives a score with reasons.', after:'read', trigger:'both', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 1000}),
-    stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', batch: false, system: 'Part of the private version.', user: `{{file.text}}`, format:'json', schema:'', max: 6000}),
-    stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: 'Part of the private version.', user: `{{file.text}}`, schema:'', max: 8000})
-  ],
-  limits: {calls: 200, errors: 5}
-};
 const START = {
   active: true, searches: [], sources: {arbeitsagentur: true}, own: [],
   scan: {every: 2, from: 7, to: 21},
