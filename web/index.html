@@ -667,7 +667,7 @@ function dot(kind, exact, text, on){
 function drawPins(){
   pins.clearLayers();
   const home = getHome();
-  if (home) L.marker([home.lat, home.lon], {icon: L.divIcon({className:'', html: dot('#0f7a40', true, icon('home')), iconSize:[32, 32]}), keyboard:false, interactive:false}).addTo(pins);
+  if (home) L.marker([home.lat, home.lon], {icon: L.divIcon({className:'', html: dot('#0f7a40', true, icon('home')), iconSize:[32, 32]}), keyboard:false, interactive:false, zIndexOffset:5000}).addTo(pins);
   // Pins that would cover each other become one pin with a number.
   const groups = [];
   for (const job of mapRows){
@@ -703,7 +703,7 @@ async function drawMap(rows, key){
   drawPicked();
   $('legend').replaceChildren(...Object.entries(PINS).map(([kind, [, name]]) => make('span', {}, dot(kind, true), name)),
     make('span', {}, dot('#4b5563', false), 'Approximate Place'), make('span', {}, dot('#0c0f14', true), 'Mixed Group'),
-    missing > 0 && make('span', {}, `${missing} ${missing === 1 ? 'job is' : 'jobs are'} remote or without a place, see List`));
+    ...(missing ? [make('span', {}, `${missing} ${missing === 1 ? 'job is' : 'jobs are'} remote or without a place, see List`)] : []));
   try { await startMap() } catch { mapLoading = null; $('legend').textContent = 'The map could not load. Reload the page, or use List.'; return }
   map.invalidateSize();
   if (key !== fitted && mapRows.length){ fitted = key; map.fitBounds(L.latLngBounds(mapRows.map(j => [j.lat, j.lon])), {padding:[30, 30], maxZoom:15, animate:false}) }
