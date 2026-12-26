@@ -102,7 +102,7 @@ td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
 <main class="wrap">
 <p id="preview"><b>Preview.</b> These settings are saved in this browser only. They start to control the scanning once jobx has its database.</p>
 
-<section id="scanning">
+<section id="scanning" hidden>
   <div class="card">
     <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
     <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
@@ -137,7 +137,7 @@ td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
   </div>
 </section>
 
-<section id="profile" hidden>
+<section id="profile">
   <div class="card">
     <h2>CV</h2>
     <p class="hint">jobx will read your CV and fill in the fields below for you to check. This page is still public, so uploading comes with the login.</p>
@@ -219,7 +219,7 @@ td label{display:grid;place-items:center;min-height:42px;cursor:pointer}
 {
 const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', KEY];
-const TABS = [['scanning','Scanning'],['sources','Sources'],['profile','Profile'],['matching','Matching'],['backup','Backup']];
+const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], PARTS = ['Morning','Afternoon','Evening'];
 const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
 const LEVELS = ['Ignore','Low','Medium','High'];
@@ -468,7 +468,7 @@ function start(){
   settings.searches = settings.searches.map(({found: old, ...s}) => found.get(same(s)) == null ? s : {...s, found: found.get(same(s))});
   draw();
 }
-const tabNow = () => TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'scanning';
+const tabNow = () => TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : TABS[0][0];
 addEventListener('hashchange', () => show(tabNow()));
 show(tabNow());
 start();
