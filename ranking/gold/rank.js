@@ -1,0 +1,122 @@
+// Silver -> gold: how well a job fits the profile. Plain arithmetic, no LLM. It takes one job and his settings and returns the ranking, and knows no source and no database.
+// Every question ("factor") gets a value from 0 to 1, or null if the ad doesn't say. The weights of the Matching tab decide how much each one counts.
+// Nothing is ever left out: what breaks a rule of "Never Suggest" or "Looking For" sinks to the bottom, with the reason.
+import {skillsIn} from '../silver/skills.js';
+import {LEVELS} from '../silver/facts.js';
+
+/** Raise this after changing a rule here: every job is then ranked again. */
+export const RANKING = 1;
+const TOP = 50, SUNK = .2, UNKNOWN = .4, FRESH = 10; // the score of a top match, what is left of a sunk one, what an unknown answer counts, and how many of the 100 points are for new ads
+const START = {
+  service: {german: 'A1', km: '10', notraining: true, nolicence: true, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
+  tech: {german: 'A1', km: '50', nolicence: true, weights: {skills: 3, level: 2, language: 2, hours: 2, pay: 2, near: 1}}
+};
+const between = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), mean = list => list.reduce((a, b) => a + b, 0) / list.length, euro = n => `${n % 1 ? n.toFixed(2) : n} €`;
+const level = l => LEVELS.indexOf(l), days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
+
+/** What the ranking needs to know about him, worked out once per run. */
+export function person({profile = {}, match = {}}, today){
+  const month = s => { const [y, m = 1] = String(s).split('-').map(Number); return y * 12 + m }, spans = (profile.experience || []).filter(e => e.from && (e.now || e.to)).map(e => [month(e.from), e.now ? month(today) : month(e.to) + 1]).sort((a, b) => a[0] - b[0]);
+  let worked = 0, until = 0;
+  for (const [from, to] of spans){ worked += Math.max(0, to - Math.max(from, until)); until = Math.max(until, to) }
+  const degrees = (profile.education || []).filter(e => !e.now).map(e => e.degree);
+  return {
+    rules: Object.fromEntries(['service', 'tech'].map(k => [k, {...START[k], ...match[k], weights: {...START[k].weights, ...match[k]?.weights}}])),
+    kinds: profile.kinds || [], remote: profile.remote !== false, times: {free: profile.free || {}, uni: profile.uni || {}, busy: profile.busy || {}},
+    german: profile.languages?.find(l => /german|deutsch/i.test(l.name))?.level || null, years: worked / 12, bachelor: degrees.some(d => ['bachelor', 'master', 'phd', 'diploma'].includes(d)), master: degrees.some(d => ['master', 'phd', 'diploma'].includes(d)),
+    skills: skillsIn([...(profile.skills || []), ...(profile.experience || []).map(e => e.skills), ...(profile.projects || []).map(e => e.skills)].join('\n')), today
+  };
+}
+
+// ---- The factors: [value, what to say about it, false if that is nothing good even with a high value] ----
+const PART = {mornings: [360, 720], afternoons: [720, 1080], evenings: [1080, 1320], nights: [1320, 1440]};
+/** How free he is in a part of the day: 1 available, .6 not marked (possible, but not preferred), 0 class or busy. The best three days count, or the best day of a weekend. */
+function freeIn(part, {free, uni, busy}){
+  const [from, to] = PART[part] || [600, 1200], day = d => { const minutes = days => (days[d] || []).reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0) / (to - from), taken = between(minutes(uni) + minutes(busy)), liked = between(minutes(free), 0, 1 - taken); return liked + .6 * (1 - taken - liked) };
+  const all = (part === 'weekends' ? [5, 6] : [0, 1, 2, 3, 4]).map(day).sort((a, b) => b - a);
+  return mean(all.slice(0, part === 'weekends' ? 1 : 3));
+}
+const FACTORS = {
+  near(job, me, rules){
+    if (job.workplace === 'remote') return [1, 'Fully remote'];
+    if (job.km == null) return [null, 'where it is'];
+    const v = between(1 - .7 * Math.max(0, job.km - 1) / (+rules.km || 50));
+    return [v, `${Math.round(job.km)} km from home`];
+  },
+  hours(job, me){
+    if (![me.times.free, me.times.uni, me.times.busy].some(d => Object.keys(d).length)) return [null, null];
+    const parts = job.day_parts || [];
+    if (parts.length){ const v = mean(parts.map(p => freeIn(p, me.times))), fits = v >= .7, said = parts.join(' and ').replace(/^./, c => c.toUpperCase()); return !fits && job.flexible ? [.75, 'Flexible hours'] : [v, fits ? `${said} fit your week` : `${said} are not your preferred times`, fits] }
+    return job.flexible ? [.8, 'Flexible hours'] : [null, 'the working times'];
+  },
+  language(job, me){
+    if (job.german === 'none') return [1, 'No German needed'];
+    if (!job.german) return job.language === 'en' ? [.9, 'The ad is in English'] : [null, 'how much German it needs'];
+    const gap = level(job.german) - Math.max(level(me.german || 'none'), 0);
+    return gap <= 0 ? [between(1 - .1 * level(job.german), .7), job.german === 'basic' ? 'Basic German is enough' : `German ${job.german} is enough`] : [between(.4 - .1 * gap), `Asks for German: ${job.german}`];
+  },
+  easy(job){
+    const asks = [[!!job.licence || job.own_car, .3, 'a licence'], [(job.degree || []).length, .6, 'a degree or training'], [job.experience === 'much', .5, 'a lot of experience'], [job.experience === 'some', .25, 'experience'], [level(job.german) > level('B1'), .3, 'good German'], [(job.papers || []).length, .15 * (job.papers || []).length, (job.papers || []).join(', ')]].filter(a => a[0]);
+    const v = between(1 - asks.reduce((s, a) => s + a[1], 0));
+    return [job.experience === 'none' ? Math.max(v, .5) : asks.length ? v : .85, job.experience === 'none' ? 'No experience needed' : asks.length ? `Asks for ${asks.map(a => a[2]).join(' and ')}` : 'Few requirements', job.experience === 'none' || !asks.length];
+  },
+  pay(job, me, rules, tech){
+    const hourly = perHour(job), [low, high] = tech ? [14, 22] : [13.5, 18];
+    if (hourly == null) return job.tariff ? [.6, `Paid by tariff (${job.tariff})`] : [null, 'the pay'];
+    return [between((hourly - low) / (high - low), .1), job.pay_unit === 'hour' ? `${euro(job.pay_max)} an hour` : `About ${euro(Math.round(hourly))} an hour`];
+  },
+  skills(job, me){
+    const asked = job.skills || [], mine = asked.filter(s => me.skills.includes(s));
+    if (!asked.length) return [null, 'the skills it needs'];
+    return [between(mine.length / asked.length + .1 * Math.min(3, mine.length - 1)), mine.length ? `You know ${mine.slice(0, 5).join(', ')}${asked.length > mine.length ? ` (${mine.length} of ${asked.length} skills)` : ''}` : `Asks for ${asked.slice(0, 4).join(', ')}`];
+  },
+  level(job, me){
+    if (/\b(?:senior|lead|principal|head of|leiter\w*)\b/i.test(job.title || '')) return [0, 'A senior position'];
+    if (job.degree?.includes('master') && !me.master) return [.1, 'Asks for a finished Master'];
+    if (job.experience_years) return [between(1 - .3 * Math.max(0, job.experience_years - me.years)), `Asks for ${job.experience_years} years of experience`];
+    if (job.kinds.some(k => ['werkstudent', 'internship'].includes(k))) return [1, 'Made for students'];
+    return job.experience ? [{none: .9, some: .8, much: .4}[job.experience], job.experience === 'much' ? 'Asks for a lot of experience' : 'Your experience is enough'] : [null, 'how much experience it needs'];
+  }
+};
+const perHour = job => { const pay = job.pay_max && (job.pay_min + job.pay_max) / 2, week = job.hours_max && (job.hours_min + job.hours_max) / 2; return !pay ? null : job.pay_unit === 'hour' ? pay : job.pay_unit === 'day' ? pay / 8 : job.pay_unit === 'month' ? (week || job.load === 'full' ? pay / 4.35 / (week || 40) : null) : pay / 52 / (week || 40) };
+
+// ---- What makes a job sink ----
+const KIND = {werkstudent: ['werkstudent', 'Werkstudent'], internship: ['internship', 'internship'], mini: ['mini', 'mini-job'], part: ['part', 'part-time'], full: ['full', 'full-time'], shifts: ['shifts', 'single shifts'], short: ['holiday', 'semester break job'], phd: ['phd', 'PhD position']};
+/** "promoter" finds "Promoterin" too, but "hr" does not find "Lehrer". */
+const avoided = (job, words = []) => words.find(w => w.trim() && new RegExp(`(?<![\\p{L}\\d])${w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(`${job.title}\n${job.company || ''}`));
+export function sinks(job, me, rules){
+  const word = avoided(job, rules.avoid), out = [], add = (when, why) => { if (when) out.push(why) }, names = (job.kinds || []).map(k => KIND[k]).filter(Boolean);
+  add(job.track === 'other', job.track_why?.replace(/^it wants/, 'Wants').replace(/^./, c => c.toUpperCase()) || 'Another field');
+  add(me.kinds.length && names.length && (job.kinds.includes('phd') || !names.some(([id]) => me.kinds.includes(id))), `You are not looking for: ${names.map(n => n[1]).join(', ')}`);
+  add(job.workplace === 'remote' && !me.remote, 'You are not looking for remote jobs');
+  add(rules.german && level(job.german) > level(rules.german), `German above ${rules.german}: ${job.german}`);
+  add(+rules.km && job.workplace !== 'remote' && job.km > +rules.km, `Farther than ${rules.km} km`);
+  add(+rules.pay && job.pay_unit === 'hour' && job.pay_max < +rules.pay, `Pays less than ${rules.pay} €`);
+  add(rules.notraining && job.degree?.length, 'Needs an Ausbildung or a degree');
+  add(rules.nolicence && (job.licence || job.own_car), 'Needs a driving licence');
+  add(rules.nonight && job.day_parts?.includes('nights'), 'Has night shifts');
+  add(rules.noweekend && job.day_parts?.includes('weekends'), 'Has weekend work');
+  add(word, `You avoid "${word}"`);
+  add(job.apply_until && job.apply_until < me.today, 'The deadline is over');
+  add(job.problem, 'The ad could not be read');
+  return [...new Set(out)];
+}
+
+/** One job of silver, ranked. fit: how well it matches (0–100). score: the same with new ads a little higher and sunk ones at the bottom, this is what the board sorts by. */
+export function rank(job, me){
+  job = {...job, ...Object.fromEntries(['km', 'pay_min', 'pay_max', 'hours_min', 'hours_max', 'experience_years'].map(k => [k, job[k] == null ? null : +job[k]])), kinds: job.kinds || []};
+  const tech = job.track === 'tech', rules = me.rules[tech ? 'tech' : 'service'], parts = {}, good = [], bad = [], unknown = [];
+  let sum = 0, weights = 0, known = 0;
+  for (const [name, weight] of Object.entries(rules.weights)){
+    if (!FACTORS[name] || !weight) continue;
+    const [value, text, positive = true] = FACTORS[name](job, me, rules, tech);
+    parts[name] = value == null ? null : +value.toFixed(2);
+    weights += weight; sum += weight * (value ?? UNKNOWN);
+    if (value == null){ if (text) unknown.push(text); continue }
+    known += weight;
+    if (value >= .6 && positive) good.push([value * weight, text]); else if (value < .4) bad.push([(1 - value) * weight, text]);
+  }
+  const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, job.posted_on || job.first_seen?.slice(0, 10) || me.today)), sunk = sinks(job, me, rules);
+  const full = fit * (100 - FRESH) / 100 + FRESH * between(1 - age / 30), score = Math.round(sunk.length ? full * SUNK / Math.sqrt(sunk.length) : full), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : score >= TOP ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, sunk, good: order(good), bad: order(bad), unknown, parts};
+}
