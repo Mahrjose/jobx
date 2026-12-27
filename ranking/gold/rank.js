@@ -1,11 +1,12 @@
 // Silver -> gold: how well a job fits the profile. Plain arithmetic, no LLM. It takes one job and his settings and returns the ranking, and knows no source and no database.
 // Every question ("factor") gets a value from 0 to 1, or null if the ad doesn't say. The weights of the Matching tab decide how much each one counts.
 // Nothing is ever left out: what breaks a rule of "Never Suggest" or "Looking For" sinks to the bottom, with the reason.
+import {filled} from './same.js';
 import {skillsIn} from '../silver/skills.js';
 import {LEVELS} from '../silver/facts.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 1;
+export const RANKING = 2;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, FRESH = 10; // the score of a top match, what is left of a sunk one, what an unknown answer counts, and how many of the 100 points are for new ads
 const START = {
   service: {german: 'A1', km: '10', notraining: true, nolicence: true, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
@@ -41,7 +42,7 @@ const FACTORS = {
     if (job.workplace === 'remote') return [1, 'Fully remote'];
     if (job.km == null) return [null, 'where it is'];
     const v = between(1 - .7 * Math.max(0, job.km - 1) / (+rules.km || 50));
-    return [v, `${Math.round(job.km)} km from home`];
+    return [v, `${job.near === 'town' ? 'About ' : ''}${job.km < 10 && job.near !== 'town' ? job.km.toFixed(1) : Math.round(job.km)} km from home`]; // "about": only the town is known
   },
   hours(job, me){
     if (![me.times.free, me.times.uni, me.times.busy].some(d => Object.keys(d).length)) return [null, null];
@@ -104,6 +105,7 @@ export function sinks(job, me, rules){
 
 /** One job of silver, ranked. fit: how well it matches (0–100). score: the same with new ads a little higher and sunk ones at the bottom, this is what the board sorts by. */
 export function rank(job, me){
+  job = filled(job, job.others);
   job = {...job, ...Object.fromEntries(['km', 'pay_min', 'pay_max', 'hours_min', 'hours_max', 'experience_years'].map(k => [k, job[k] == null ? null : +job[k]])), kinds: job.kinds || []};
   const tech = job.track === 'tech', rules = me.rules[tech ? 'tech' : 'service'], parts = {}, good = [], bad = [], unknown = [];
   let sum = 0, weights = 0, known = 0;
@@ -118,5 +120,5 @@ export function rank(job, me){
   }
   const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, job.posted_on || job.first_seen?.slice(0, 10) || me.today)), sunk = sinks(job, me, rules);
   const full = fit * (100 - FRESH) / 100 + FRESH * between(1 - age / 30), score = Math.round(sunk.length ? full * SUNK / Math.sqrt(sunk.length) : full), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : score >= TOP ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, sunk, good: order(good), bad: order(bad), unknown, parts};
+  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : score >= TOP ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, near: job.near ?? null, sunk, good: order(good), bad: order(bad), unknown, parts};
 }
