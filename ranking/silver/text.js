@@ -1,0 +1,40 @@
+// Helpers for finding things in German and English ads.
+const LETTER = '\\p{L}\\p{N}_';
+/** A pattern where \w and \b also know letters like ä and ß. Needs String.raw. */
+export function rx(source, flags = 'i'){
+  let out = '', inside = false;
+  for (let i = 0; i < source.length; i++){
+    const c = source[i];
+    if (c === '\\'){
+      const next = source[++i];
+      out += next === 'w' ? (inside ? LETTER : `[${LETTER}]`) : next === 'b' ? `(?:(?<=[${LETTER}])(?![${LETTER}])|(?<![${LETTER}])(?=[${LETTER}]))` : c + next;
+      continue;
+    }
+    if (c === '[') inside = true;
+    if (c === ']') inside = false;
+    out += c;
+  }
+  return new RegExp(out, [...new Set(flags + 'u')].join(''));
+}
+/** The sentence around a match: the proof for a fact. */
+const END = /\n|(?<!\b(?:ca|mind|min|max|bzw|inkl|evtl|ggf|Std|Nr|z\.\s?B|v\.\s?a|u\.\s?a|d\.\s?h|\d))[.!?](?:\s|$)/i;
+export function quote(text, match, limit = 180){
+  const before = text.slice(0, match.index).split(END).at(-1), after = text.slice(match.index + match[0].length).split(END)[0];
+  const all = [...(before + match[0] + after)], start = all.length > limit ? Math.max(0, [...before].length - Math.floor((limit - [...match[0]].length) / 2)) : 0;
+  return ((start ? '…' : '') + all.slice(start, start + limit).join('') + (start + limit < all.length ? '…' : '')).replace(/^[\s\-–*,;:]+|[\s\-–*,;:]+$/g, '');
+}
+/** Every match of a pattern with its sentence. */
+export const matches = (text, pattern) => [...text.matchAll(new RegExp(pattern, [...new Set(pattern.flags + 'g')].join('')))].map(m => ({m, quote: quote(text, m, 500)}));
+export const SOFT = rx(String.raw`von Vorteil|wünschenswert|idealerweise|gerne?\b|optional|kein Muss|keine Voraussetzung|nicht (?:erforderlich|nötig|notwendig)|ein Plus|bevorzugt|nice to have|a plus|preferabl|ist aber nicht`);
+
+const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+const iso = (y, m, d) => { const date = new Date(Date.UTC(y, m - 1, d)); return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date.toISOString().slice(0, 10) : null };
+/** 2026-12-01T…, 01.12.2026 or 1. Dezember 2026, as 2026-12-01. year: for dates that don't say it. */
+export function dateOf(text, year){
+  let m = String(text ?? '').match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return iso(+m[1], +m[2], +m[3]);
+  m = String(text ?? '').match(/(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})/);
+  if (m) return iso(+m[3], +m[2], +m[1]);
+  m = String(text ?? '').match(rx(String.raw`(\d{1,2})\.\s?(${MONTHS.join('|')})\s?(\d{4})?`));
+  return m && (m[3] || year) ? iso(+(m[3] || year), MONTHS.indexOf(m[2].toLowerCase()) + 1, +m[1]) : null;
+}
