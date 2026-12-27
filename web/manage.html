@@ -125,8 +125,19 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .facts dt{font-size:13px;color:var(--soft)}
 .facts dd{margin:0;font-weight:500}
 #runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule);max-height:290px;overflow-y:auto;overscroll-behavior:contain;padding-right:10px;scrollbar-width:thin}
-.run{display:grid;grid-template-columns:150px 50px 1fr;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}.run span:first-child{color:var(--soft)}.run .bad{color:light-dark(#a80f17,#ffb1ac)}
-@media(max-width:560px){.run{grid-template-columns:1fr auto}.run span:last-child{grid-column:1/-1}}
+.run{border-bottom:1px solid var(--rule);font-size:15px}
+.run summary{display:grid;grid-template-columns:150px 1fr;gap:2px 12px;padding:9px 26px 9px 0;cursor:pointer;list-style:none;position:relative}
+.run summary::-webkit-details-marker{display:none}
+.run summary::after{content:"";position:absolute;right:8px;top:15px;width:7px;height:7px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.run[open] summary::after{transform:rotate(225deg);top:19px}
+.run summary span:first-child,.run.idle summary{color:var(--soft)}
+.bad{color:light-dark(#a80f17,#ffb1ac)}
+.parts{padding:0 0 12px 162px;display:grid;gap:10px}
+.parts b{font-weight:500}
+.parts small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.parts small.bad{color:light-dark(#a80f17,#ffb1ac)}
+#alarms p{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:light-dark(#fde8e8,#40191b);color:light-dark(#8c0d14,#ffc4c0);overflow-wrap:anywhere}
+@media(max-width:560px){.run summary{grid-template-columns:1fr}.parts{padding-left:0}}
 #times{margin:12px 0 0;font-size:15px}
 .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
@@ -209,8 +220,9 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
-    <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
-    <div class="row"><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
+    <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div class="online-only"><dt>Next scan</dt><dd id="next">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
+    <div id="alarms" role="alert"></div>
+    <div class="row"><label class="online-only">Scan<select id="runwhat"></select></label><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
     <div id="runs" class="online-only" role="region" aria-label="Last scans" tabindex="0"></div>
   </div>
 </section>
@@ -479,6 +491,7 @@ function times(){
   $('to').closest('label').hidden = every === 24;
   $('from').closest('label').firstChild.textContent = every === 24 ? 'At' : 'From';
   if (every === 24) out.push(from); else for (let h = from; h <= to; h += every) out.push(h);
+  drawNext();
   $('times').textContent = !settings.active ? 'Collecting is turned off.' : !out.length ? '“Until” has to be later than “From”.' :
     `${out.length} ${out.length === 1 ? 'scan' : 'scans'} a day: ${out.map(h => h + ':00').join(', ')}`;
 }
@@ -1666,29 +1679,92 @@ for (const h of document.querySelectorAll('h2')){
 const money = n => '$' + (n >= 1 ? n.toFixed(2) : n.toFixed(5).replace(/0+$/, '').replace(/\.$/, ''));
 let watching = null, startedAt = 0;
 const when = iso => new Date(iso).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
-function runText(r){
-  const c = r.counts || {}, off = r.error ? r.error + '.' : '';
-  if (r.status === 'running') return r.kind === 'scan' ? 'Looking for jobs…' : 'The LLM is working…';
-  if (r.kind === 'scan') return [off, c.new != null && `${c.new} new`, c.gone ? `${c.gone} gone` : '', c.active != null && `${c.active} online`, c.note].filter(Boolean).join(' · ') || 'Nothing to do';
-  return [off, c.read ? `${plural(c.read, 'ad')} read` : '', c.match ? `${c.match} matched` : '', c.failed && !off ? `${c.failed} failed` : '', c.waiting ? `${c.waiting} waiting` : '', c.cost ? `${money(c.cost)} paid` : '', c.note && !off ? c.note : ''].filter(Boolean).join(' · ') || 'Nothing new to read';
+const took = ms => ms < 1000 ? 'under a second' : ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 6000) / 10} min`;
+const sourceName = id => allSources().find(s => s.id === id)?.get().name || id;
+const line = parts => parts.filter(Boolean).join(' · ');
+/** A scan and the LLM run that follows it belong together. runs: newest first. */
+function pairs(runs){
+  const out = [];
+  let llm = null;
+  for (const r of runs){
+    if (r.kind === 'scan'){ out.push({id: r.id, scan: r, llm}); llm = null }
+    else { if (llm) out.push({id: llm.id, llm}); llm = r }
+  }
+  return llm ? [...out, {id: llm.id, llm}] : out;
+}
+const llmText = c => line([c.read && `${plural(c.read, 'ad')} read by the LLM`, c.match && `${c.match} matched`, c.waiting && `${c.waiting} waiting`, c.failed && `${c.failed} failed`, (c.cost || 0) > 0 && money(c.cost)]);
+function runText({scan, llm}){
+  if (scan?.status === 'running') return ['Looking for jobs…'];
+  const c = scan?.counts || {}, l = llm?.counts || {}, bad = scan?.status === 'failed' || llm?.status === 'failed';
+  const what = line([c.new && `${c.new} new`, c.back && `${c.back} back`, c.gone && `${c.gone} gone`, llm?.status === 'running' ? 'the LLM is working…' : llmText(l)]);
+  return [line([c.only && `Only ${sourceName(c.only)}`, scan?.error, llm?.status === 'failed' && llm.error, what || (!bad && (c.note || 'Nothing new')), !bad && c.active != null && `${c.active} online`]), bad, !what && !bad];
+}
+function runParts({scan, llm}){
+  const small = (text, bad) => make('small', {className: bad ? 'bad' : ''}, text), list = scan?.counts?.sources;
+  const parts = (list || []).map(s => make('div', {}, make('b', {}, sourceName(s.id)), ' ',
+    s.error ? small(s.error, true) : small(line([s.found != null && `${plural(s.found, 'ad')} found`, `${s.new || 0} new`, s.gone && `${s.gone} gone`, s.expired && `${s.expired} past the last day`, s.active != null && `${s.active} online`, s.note])),
+    s.detail && small(s.detail), ...(s.ads || []).map(a => small(`Left out: “${a.ad || 'an ad without any text'}”, ${a.why}`, true)), s.broken > (s.ads?.length || 0) && small(`${s.broken - (s.ads?.length || 0)} more left out`, true), small(`Took ${took(s.ms)}`)));
+  if (scan && !list && scan.status !== 'running') parts.push(make('div', {}, small('This scan is from before details were recorded.')));
+  if (list && !list.length) parts.push(make('div', {}, small(scan.counts.note || 'No source was read.')));
+  if (llm && llm.status !== 'running') parts.push(make('div', {}, make('b', {}, 'LLM'), llm.status === 'failed' ? small(llm.error, true) : small(llmText(llm.counts) || 'Nothing new to read'), llm.counts.note && llm.counts.note !== llm.error && small(llm.counts.note), llm.finished_at && small(`Took ${took(new Date(llm.finished_at) - new Date(llm.started_at))}`)));
+  return make('div', {className:'parts'}, ...parts);
+}
+// ---- What keeps failing. Three times in a row is no accident ----
+const TOO_OFTEN = 3;
+function drawAlarms(runs){
+  const scans = runs.filter(r => r.kind === 'scan' && r.status !== 'running'), out = [];
+  for (const s of allSources().filter(s => s.on() && s.get().connected)){
+    const results = scans.flatMap(r => (r.counts?.sources || []).filter(x => x.id === s.id).map(x => ({...x, at: r.started_at}))), fine = results.findIndex(x => !x.error), bad = fine < 0 ? results : results.slice(0, fine);
+    if (bad.length >= TOO_OFTEN) out.push(`${s.get().name} has failed ${bad.length}${fine < 0 ? ' or more' : ''} times in a row, since ${when(bad.at(-1).at)}: ${bad[0].error}.`);
+  }
+  const stopped = scans.findIndex(r => r.status !== 'failed' || r.counts?.sources?.length); // the whole scan broke off, before any source was done
+  if ((stopped < 0 ? scans.length : stopped) >= TOO_OFTEN) out.push(`The last ${stopped < 0 ? scans.length : stopped} scans did not finish: ${scans[0].error}.`);
+  $('alarms').replaceChildren(...out.map(t => make('p', {}, t)));
+}
+// The clock of the server ticks one minute after every full hour, and works in German time.
+let lastScan = null;
+function drawNext(){
+  const {every, from, to} = settings.scan, now = new Date(), [hour, minute] = now.toLocaleTimeString('en-GB', {timeZone:'Europe/Berlin'}).split(':').map(Number), planned = [];
+  if (every === 24) planned.push(from); else for (let h = from; h <= to; h += every) planned.push(h);
+  if (!settings.active || !planned.length){ $('next').textContent = settings.active ? 'None' : 'Turned off'; return }
+  const passed = planned.filter(h => h <= hour).at(-1), start = now - ((hour - passed) * 60 + minute) * 60000 - now.getSeconds() * 1000 - 999;
+  const late = passed != null && lastScan !== null && (!lastScan.started_at || new Date(lastScan.started_at) < start || lastScan.status === 'failed'); // the next tick catches up
+  const next = late ? hour + (minute < 1 ? 0 : 1) : planned.find(h => h > hour);
+  $('next').textContent = next == null || next > 23 ? `Tomorrow, ${planned[0]}:01` : `Today, ${next}:01`;
+}
+function drawRunWhat(){
+  const had = $('runwhat').value, on = allSources().filter(s => s.on() && s.get().connected);
+  $('runwhat').replaceChildren(new Option('All sources', ''), ...on.map(s => new Option('Only ' + s.get().name, s.id)));
+  $('runwhat').value = on.some(s => s.id === had) ? had : '';
 }
 async function openRuns(){
   clearTimeout(watching);
+  drawRunWhat();
   if (!window.jobx){ $('runmsg').textContent = 'Works online only.'; return }
   try {
     const {can, runs} = await window.jobx.api('scan'), running = runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
     const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
-    $('runs').replaceChildren(...runs.map(r => make('div', {className:'run'}, make('span', {}, when(r.started_at)), make('b', {}, r.kind === 'scan' ? 'Scan' : 'LLM'), make('span', {className: r.status === 'failed' ? 'bad' : ''}, runText(r)))));
+    const open = new Set([...document.querySelectorAll('.run[open]')].map(e => e.dataset.id)), scroll = $('runs').scrollTop;
+    $('runs').replaceChildren(...pairs(runs).map(pair => {
+      const [text, bad, idle] = runText(pair), row = make('details', {className: 'run' + (idle ? ' idle' : ''), open: open.has(String(pair.id))}, make('summary', {}, make('span', {}, when((pair.scan || pair.llm).started_at)), make('span', {className: bad ? 'bad' : ''}, text)), runParts(pair));
+      row.dataset.id = pair.id;
+      return row;
+    }));
+    $('runs').scrollTop = scroll;
+    drawAlarms(runs);
+    lastScan = runs.find(r => r.kind === 'scan' && !r.counts?.only) || {};
+    drawNext();
     $('runnow').disabled = !can || running || coming;
-    $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts a scan right away, besides the planned ones.';
+    $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts right away, besides the planned scans.';
     if (startedAt && !running && fresh) refreshFacts();
     if ((running || coming) && !$('scanning').hidden) watching = setTimeout(openRuns, 5000);
   } catch (error){ $('runmsg').textContent = error.message }
 }
 $('runnow').addEventListener('click', async () => {
+  const source = $('runwhat').value;
   $('runnow').disabled = true;
   $('runmsg').textContent = 'Starting…';
-  try { await window.jobx.api('scan', {}); startedAt = Date.now(); openRuns() } catch (error){ $('runmsg').textContent = error.message; $('runnow').disabled = false }
+  try { await window.jobx.api('scan', source ? {source} : {}); startedAt = Date.now(); openRuns() } catch (error){ $('runmsg').textContent = error.message; $('runnow').disabled = false }
 });
 
 // ---- Is the key working, and what is left on it? ----
