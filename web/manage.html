@@ -291,9 +291,6 @@ h2{display:flex;align-items:center;gap:10px}
   <div class="card">
     <h2>Looking For</h2>
     <div class="inline"><label class="tick"><input type="checkbox" id="remote">Remote</label><span id="kinds" class="inline"></span></div>
-    <div class="row"><label>Can start from<input type="date" id="startfrom"></label></div>
-    <div class="col"><label>Kinds of work you would like<textarea id="roles" class="short" placeholder="Data engineering, AI, web development, warehouse, café…"></textarea></label>
-      <label>Limits on how much you may work<textarea id="limits" class="short" placeholder="For example 20 hours a week during the semester"></textarea></label></div>
   </div>
   <div class="card">
     <h2>When You Can Work</h2>
@@ -425,7 +422,7 @@ const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
   active: false, searches: [], sources: {}, details: {}, own: [], // nothing is scanned until you switch it on
   scan: {every: 2, from: 7, to: 21},
-  profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], startfrom: '', roles: '', limits: '', finewith: [], extra: '', hours: 20, free: {}, licence: false, remote: true, rides: []},
+  profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], finewith: [], extra: '', hours: 20, free: {}, licence: false, remote: true, rides: []},
   match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
 };
 START.llm = LLM_START;
@@ -451,7 +448,7 @@ function save(){
 
 // Plain fields: [id, part of the settings, whether it is a number]
 const FIELDS = [['active', null], ['every','scan',1], ['from','scan',1], ['to','scan',1],
-  ...['about','links','startfrom','roles','limits','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'], ['remote','profile'],
+  ...['about','links','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'], ['remote','profile'],
   ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes','budget'].map(id => [id, 'match'])];
 for (const id of ['from','to']) $(id).append(...Array.from({length: 24}, (_, h) => new Option(`${h}:00`, h)));
 for (const [id, part, isNumber] of FIELDS){
