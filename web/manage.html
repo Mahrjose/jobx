@@ -124,7 +124,7 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 0}
 .facts dt{font-size:13px;color:var(--soft)}
 .facts dd{margin:0;font-weight:500}
-#runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule)}
+#runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule);max-height:290px;overflow-y:auto;overscroll-behavior:contain;padding-right:10px;scrollbar-width:thin}
 .run{display:grid;grid-template-columns:150px 50px 1fr;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}.run span:first-child{color:var(--soft)}.run .bad{color:light-dark(#a80f17,#ffb1ac)}
 @media(max-width:560px){.run{grid-template-columns:1fr auto}.run span:last-child{grid-column:1/-1}}
 #times{margin:12px 0 0;font-size:15px}
@@ -199,19 +199,19 @@ h2{display:flex;align-items:center;gap:10px}
 <main class="wrap">
 <section id="scanning" hidden>
   <div class="card">
-    <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
-    <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
-    <div class="row"><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
-    <div id="runs" class="online-only"></div>
-  </div>
-  <div class="card">
     <h2>Schedule</h2>
     <div class="row">
-      <label>Scan every<select id="every"><option value="1">Hour<option value="2">2 hours<option value="3">3 hours<option value="4">4 hours<option value="6">6 hours<option value="24">Day</select></label>
+      <label>Scan every<select id="every"><option value="1">1 hour<option value="2">2 hours<option value="3">3 hours<option value="4">4 hours<option value="6">6 hours<option value="24">24 hours</select></label>
       <label>From<select id="from"></select></label>
       <label>Until<select id="to"></select></label>
     </div>
     <p id="times" aria-live="polite"></p>
+  </div>
+  <div class="card">
+    <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
+    <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
+    <div class="row"><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
+    <div id="runs" class="online-only" role="region" aria-label="Last scans" tabindex="0"></div>
   </div>
 </section>
 
@@ -1678,7 +1678,7 @@ async function openRuns(){
   try {
     const {can, runs} = await window.jobx.api('scan'), running = runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
     const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
-    $('runs').replaceChildren(...runs.slice(0, 8).map(r => make('div', {className:'run'}, make('span', {}, when(r.started_at)), make('b', {}, r.kind === 'scan' ? 'Scan' : 'LLM'), make('span', {className: r.status === 'failed' ? 'bad' : ''}, runText(r)))));
+    $('runs').replaceChildren(...runs.map(r => make('div', {className:'run'}, make('span', {}, when(r.started_at)), make('b', {}, r.kind === 'scan' ? 'Scan' : 'LLM'), make('span', {className: r.status === 'failed' ? 'bad' : ''}, runText(r)))));
     $('runnow').disabled = !can || running || coming;
     $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts a scan right away, besides the planned ones.';
     if (startedAt && !running && fresh) refreshFacts();
