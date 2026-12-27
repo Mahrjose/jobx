@@ -300,10 +300,10 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>When You Can Work</h2>
-    <p class="hint">Mark when you would like to work, when you are at uni and when you are busy. Whatever you leave empty counts as possible, just not preferred.</p>
+    <p class="hint">Mark when you are available, when you are at uni and when you are busy. Whatever you leave empty counts as possible, just not preferred.</p>
     <div id="promise" role="status" hidden><b id="promised"></b> <span id="promisetext"></span><span id="promisetags"></span></div>
     <div class="row"><label>Most hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
-    <div id="timekey" aria-hidden="true"><span><i class="free"></i>Work</span><span><i class="uni"></i>Uni</span><span><i class="busy"></i>Busy</span><span><i></i>Possible, not preferred</span></div>
+    <div id="timekey" aria-hidden="true"><span><i class="free"></i>Available</span><span><i class="uni"></i>Uni</span><span><i class="busy"></i>Busy</span><span><i></i>Possible, not preferred</span></div>
     <div id="week"></div>
   </div>
   <div class="card">
@@ -813,7 +813,7 @@ for (const id of ['homelat', 'homelon']) $(id).addEventListener('change', () => 
   for (const k of ADDRESS) $('home' + k).value = typed[k];
 });
 // Work, uni and busy times: for each day (0 is Monday) a list of [start, end] in minutes after midnight, sorted and never overlapping.
-const TIMES = [['free','Work'],['uni','Uni'],['busy','Busy']];
+const TIMES = [['free','Available'],['uni','Uni'],['busy','Busy']];
 const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const EARLIEST = 0, LATEST = 1440, STEP = 30;
 function tidy(ranges){
@@ -915,7 +915,7 @@ function drawPromise(){
   ].filter(Boolean);
   $('promise').hidden = !total;
   $('promised').textContent = total > most ? `${most}h+` : `${total}h`;
-  $('promisetext').textContent = total > most ? `a week. You marked ${total}h for work and want to work at most ${most}h.` : 'a week';
+  $('promisetext').textContent = total > most ? `a week. You are available for ${total}h and want to work at most ${most}h.` : 'a week';
   $('promisetags').replaceChildren(...tags.map(t => make('span', {className:'state want'}, t)));
 }
 $('addskill').addEventListener('submit', event => {

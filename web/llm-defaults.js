@@ -60,7 +60,7 @@ export function matchOf(saved = {}){
 export function aboutMe(profile, match, cvs = []){
   const {free = {}, uni = {}, busy = {}, ...me} = profile || {}, {service, tech} = matchOf(match);
   const list = days => Object.entries(days).map(([d, r]) => `${DAYS[d]}: ${r.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ')}`), marked = [free, uni, busy].some(days => Object.keys(days).length);
-  const times = {prefers_to_work: list(free), in_class: list(uni), busy: list(busy), ...(marked && {all_other_times: 'can work, but does not prefer it'})};
+  const times = {available: list(free), in_class: list(uni), busy: list(busy), ...(marked && {all_other_times: 'can work, but does not prefer it'})};
   const rules = ({weights, wishes, ...never}) => ({never_suggest: never, weights: Object.fromEntries(Object.entries(weights).map(([k, n]) => [k, LEVELS[n]])), wishes});
   return {profile: JSON.stringify(clean({...me, times, cvs: cvs.map(c => ({name: c.name, use: c.use}))}), null, 1),
     matching: JSON.stringify(clean({for_service_jobs: rules(service), for_tech_jobs: rules(tech)}), null, 1)};
