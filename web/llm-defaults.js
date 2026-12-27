@@ -32,17 +32,38 @@ export const LLM_START = {
 
 // ---- What the prompts can use ----
 export const JOB_FIELDS = ['title','company','place','km','text','type','pay','hours','posted','url'];
-const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], LEVELS = ['Ignore','Low','Medium','High'];
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+export const LEVELS = ['Ignore','Low','Medium','High'];
 const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const empty = x => x === '' || x === false || x == null || (typeof x === 'object' && !Object.keys(x).length);
 const clean = v => Array.isArray(v) ? v.map(clean).filter(x => !empty(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !['id','file'].includes(k)).map(([k, x]) => [k, clean(x)]).filter(([, x]) => !empty(x))) : v;
 
+// The Matching tab has one set of rules for service jobs and one for tech jobs. Weights: 0 (Ignore) to 3 (High).
+export const JOB_KINDS = [['service','Service Jobs'],['tech','Tech Jobs']];
+export const WEIGHTS = {
+  service: [['near','Close to home',''],['hours','Fits my free times',''],['language','English or little German',''],['easy','Easy to get','Few requirements, open to beginners'],['pay','Good pay','']],
+  tech: [['skills','Matches my skills',''],['level','Matches my experience','Not too junior and not too senior'],['language','English or little German',''],['hours','Fits my free times',''],['pay','Good pay',''],['near','Close to home','']]
+};
+const RULES = {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, avoid: [], wishes: ''};
+const MATCH = {
+  service: {...RULES, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
+  tech: {...RULES, km: '50', notraining: false, weights: {skills: 3, level: 2, language: 2, hours: 2, pay: 2, near: 1}}
+};
+/** The settings with everything in place. Until December 2026 there was only one set, for all jobs: it becomes the one for service jobs. */
+export function matchOf(saved = {}){
+  const {budget = '1', service, tech, weights = {}, ...old} = saved || {}, {km, notraining, ...both} = old;
+  const set = (kind, from, own = {}) => ({...structuredClone(MATCH[kind]), ...from, weights: Object.fromEntries(WEIGHTS[kind].map(([key]) => [key, own[key] ?? MATCH[kind].weights[key]]))});
+  return service || tech ? {budget, service: set('service', service, service?.weights), tech: set('tech', tech, tech?.weights)} : {budget, service: set('service', old, weights), tech: set('tech', both)};
+}
+
 /** The profile and the matching settings as text, without empty fields. */
 export function aboutMe(profile, match, cvs = []){
-  const {free = {}, ...me} = profile || {}, {weights = {}, budget, wishes, ...rules} = match || {};
-  const times = Object.entries(free).map(([d, r]) => `${DAYS[d]}: ${r.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ')}`);
-  return {profile: JSON.stringify(clean({...me, free_times: times, cvs: cvs.map(c => ({name: c.name, use: c.use}))}), null, 1),
-    matching: JSON.stringify(clean({never_suggest: rules, weights: Object.fromEntries(Object.entries(weights).map(([k, n]) => [k, LEVELS[n]])), wishes}), null, 1)};
+  const {free = {}, uni = {}, busy = {}, ...me} = profile || {}, {service, tech} = matchOf(match);
+  const list = days => Object.entries(days).map(([d, r]) => `${DAYS[d]}: ${r.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ')}`), marked = [free, uni, busy].some(days => Object.keys(days).length);
+  const times = {prefers_to_work: list(free), in_class: list(uni), busy: list(busy), ...(marked && {all_other_times: 'can work, but does not prefer it'})};
+  const rules = ({weights, wishes, ...never}) => ({never_suggest: never, weights: Object.fromEntries(Object.entries(weights).map(([k, n]) => [k, LEVELS[n]])), wishes});
+  return {profile: JSON.stringify(clean({...me, times, cvs: cvs.map(c => ({name: c.name, use: c.use}))}), null, 1),
+    matching: JSON.stringify(clean({for_service_jobs: rules(service), for_tech_jobs: rules(tech)}), null, 1)};
 }
 /** Is there anything to compare a job with? The hours and ticks alone are not enough. */
 export function knowsMe(profile){ const {hours, licence, remote, rides, ...rest} = clean(profile || {}); return Object.keys(rest).length > 0 }

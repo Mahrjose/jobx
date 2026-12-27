@@ -69,7 +69,8 @@ textarea.short{min-height:48px}
 #promise{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--bg)}
 #promised{font-size:26px;line-height:1.1;color:var(--blue)}
 #promisetags{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:12px;vertical-align:3px}
-#tables label:has(:checked),.step .levels label:has(:checked){background:var(--blue);color:var(--onblue)}
+#jobkind{margin-top:14px;background:var(--panel)}
+#jobkind label:has(:checked),#tables label:has(:checked),.step .levels label:has(:checked){background:var(--blue);color:var(--onblue)}
 textarea.code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important}
 textarea.code{min-height:110px;max-height:520px}
 pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;color:var(--ink)}
@@ -159,10 +160,15 @@ h3{font-size:15px;margin:18px 0 0}
 #week{margin-top:14px}
 .day b{font-weight:500}
 .bar{position:relative;height:16px;border-radius:8px;background:light-dark(#e9ecf1,#2a2f39);overflow:hidden}
-.bar i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--blue)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:8px}
+.free{--t:var(--blue);--tp:var(--pale)}.uni{--t:light-dark(#e0a100,#e8b93a);--tp:light-dark(#fdf1cd,#443814)}.busy{--t:light-dark(#d03a3f,#ef7175);--tp:light-dark(#fde3e3,#4b2325)}
+.bar .free,.bar .uni,.bar .busy{background:var(--t)}
+#timekey{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;color:var(--soft)}
+#timekey span{display:inline-flex;align-items:center;gap:7px}
+#timekey i{width:14px;height:14px;border-radius:4px;background:var(--t,light-dark(#dfe3ea,#2a2f39))}
 .hours{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);line-height:1.2;grid-column:2}
 .ranges{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.range{display:inline-flex;align-items:center;gap:4px;background:var(--pale);border-radius:8px;padding:3px 3px 3px 10px;font-weight:500}
+.range{display:inline-flex;align-items:center;gap:4px;background:var(--tp);border-radius:8px;padding:3px 3px 3px 6px;font-weight:500}
 .range select{min-height:38px;padding:0 4px;border:0;background:none;font-weight:500}
 .range select option{background:var(--panel)}
 .range button{min-height:38px;width:36px;padding:0;border:0;background:none;font-size:19px;line-height:1}
@@ -294,9 +300,10 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>When You Can Work</h2>
-    <p class="hint">Add every stretch of free time, as many as you like per day.</p>
+    <p class="hint">Mark when you would like to work, when you are at uni and when you are busy. Whatever you leave empty counts as possible, just not preferred.</p>
     <div id="promise" role="status" hidden><b id="promised"></b> <span id="promisetext"></span><span id="promisetags"></span></div>
     <div class="row"><label>Most hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
+    <div id="timekey" aria-hidden="true"><span><i class="free"></i>Work</span><span><i class="uni"></i>Uni</span><span><i class="busy"></i>Busy</span><span><i></i>Possible, not preferred</span></div>
     <div id="week"></div>
   </div>
   <div class="card">
@@ -317,12 +324,13 @@ h2{display:flex;align-items:center;gap:10px}
 </section>
 
 <section id="matching" hidden>
+  <div class="levels" id="jobkind" role="radiogroup" aria-label="These settings are for"></div>
   <div class="card">
     <h2>Never Suggest</h2>
     <p class="hint">Jobs that break one of these rules cannot be a top match. They stay in the normal list.</p>
     <div class="row">
       <label>German above<select id="german"><option>A1<option>A2<option>B1<option>B2<option value="">No limit</select></label>
-      <label>Farther than<select id="km"><option value="5">5 km<option value="10">10 km<option value="15">15 km<option value="25">25 km<option value="">No limit</select></label>
+      <label>Farther than<select id="km"><option value="5">5 km<option value="10">10 km<option value="15">15 km<option value="25">25 km<option value="50">50 km<option value="100">100 km<option value="">No limit</select></label>
       <label>Pay per hour below<select id="pay"><option value="">No limit<option value="14">14 €<option value="15">15 €<option value="16">16 €<option value="18">18 €</select></label>
     </div>
     <div class="ticks">
@@ -331,6 +339,9 @@ h2{display:flex;align-items:center;gap:10px}
       <label class="tick"><input type="checkbox" id="nonight">Has night shifts</label>
       <label class="tick"><input type="checkbox" id="noweekend">Has weekend work</label>
     </div>
+    <p class="hint">Words and companies to avoid, in the title or the company name:</p>
+    <div class="chips" id="avoid"></div>
+    <form class="add" id="addavoid"><input id="avoidword" aria-label="Word or company to avoid" placeholder="Call center, promoter, a company…" autocomplete="off"><button>Add</button></form>
   </div>
   <div class="card">
     <h2>What Matters to You</h2>
@@ -339,7 +350,7 @@ h2{display:flex;align-items:center;gap:10px}
   <div class="card">
     <h2><label for="wishes">In Your Own Words</label></h2>
     <p class="hint">Anything the choices above do not cover. The LLM reads this for every match.</p>
-    <div class="col"><textarea id="wishes" placeholder="I would like something with computers, but warehouse is fine too. No door-to-door sales."></textarea></div>
+    <div class="col"><textarea id="wishes"></textarea></div>
   </div>
 </section>
 
@@ -410,20 +421,18 @@ h2{display:flex;align-items:center;gap:10px}
 <script type="module">
 import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
-import {KINDS_LLM, LLM_START, stepOf, aboutMe, upgraded, jobValue, JOB_FIELDS} from '/llm-defaults.js';
+import {KINDS_LLM, LLM_START, stepOf, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, upgraded, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', 'jobx-imports', KEY];
 const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['llm','LLM'],['data','Data'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const WEIGHTS = [['near','Close to home',''],['pay','Good pay',''],['field','Close to my field','Uses my studies or earlier work'],['easy','Easy to get','Few requirements, open to beginners'],['language','English or little German',''],['hours','Fits my free times','']];
-const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
   active: false, searches: [], sources: {}, details: {}, own: [], // nothing is scanned until you switch it on
   scan: {every: 2, from: 7, to: 21},
-  profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], finewith: [], extra: '', hours: 20, free: {}, licence: false, remote: true, rides: []},
-  match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
+  profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], finewith: [], extra: '', hours: 20, free: {}, uni: {}, busy: {}, licence: false, remote: true, rides: []},
+  match: matchOf()
 };
 START.llm = LLM_START;
 let original = START, settings = structuredClone(START);
@@ -435,7 +444,7 @@ function make(tag, props = {}, ...kids){
 }
 const merge = (base, over) => ({...structuredClone(base), ...over,
   llm: {...base.llm, ...over?.llm}, sources: {...base.sources, ...over?.sources}, details: {...base.details, ...over?.details}, scan: {...base.scan, ...over?.scan}, profile: {...base.profile, ...over?.profile},
-  match: {...base.match, ...over?.match, weights: {...base.match.weights, ...over?.match?.weights}}});
+  match: over?.match ? matchOf(over.match) : structuredClone(base.match)});
 
 const file = async name => { if (window.jobx) return window.jobx.file(name); const a = await fetch(`board-data/${name}.json`, {cache:'no-cache'}); if (!a.ok) throw 0; return a.json() };
 let timer;
@@ -449,13 +458,16 @@ function save(){
 // Plain fields: [id, part of the settings, whether it is a number]
 const FIELDS = [['active', null], ['every','scan',1], ['from','scan',1], ['to','scan',1],
   ...['about','links','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'], ['remote','profile'],
-  ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes','budget'].map(id => [id, 'match'])];
+  ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes'].map(id => [id, 'rules']), ['budget', 'match']];
+// The Matching tab shows one of its two sets at a time.
+let kind = 'service';
+const group = part => part === 'rules' ? settings.match[kind] : part ? settings[part] : settings;
 for (const id of ['from','to']) $(id).append(...Array.from({length: 24}, (_, h) => new Option(`${h}:00`, h)));
 for (const [id, part, isNumber] of FIELDS){
   const e = $(id);
   e.addEventListener(e.type === 'checkbox' || e.tagName === 'SELECT' ? 'change' : 'input', () => {
     if (isNumber && (e.value === '' || !e.checkValidity())) return;
-    (part ? settings[part] : settings)[id] = e.type === 'checkbox' ? e.checked : isNumber ? +e.value : e.value;
+    group(part)[id] = e.type === 'checkbox' ? e.checked : isNumber ? +e.value : e.value;
     if (part === 'scan' || id === 'active') times();
     if (id === 'hours') drawPromise();
     save();
@@ -662,11 +674,11 @@ $('addsource').addEventListener('submit', event => {
   if (!['search', 'hand'].includes(type)) [...row.querySelectorAll('button')].find(b => b.textContent === 'Look for Jobs').click();
 });
 
-function chips(id, list, text){
+function chips(id, list, text, redraw = drawProfile){
   $(id).replaceChildren(...list.map((item, i) => {
     const x = make('button', {type:'button'}, '×');
     x.setAttribute('aria-label', 'Remove ' + text(item));
-    x.addEventListener('click', () => { list.splice(i, 1); save(); drawProfile() });
+    x.addEventListener('click', () => { list.splice(i, 1); save(); redraw() });
     return make('span', {className:'chip'}, text(item), x);
   }));
 }
@@ -800,7 +812,8 @@ for (const id of ['homelat', 'homelon']) $(id).addEventListener('change', () => 
   keepHome({...home, lat, lon}, 'Saved.');
   for (const k of ADDRESS) $('home' + k).value = typed[k];
 });
-// Free time: for each day (0 is Monday) a list of [start, end] in minutes after midnight, sorted and never overlapping.
+// Work, uni and busy times: for each day (0 is Monday) a list of [start, end] in minutes after midnight, sorted and never overlapping.
+const TIMES = [['free','Work'],['uni','Uni'],['busy','Busy']];
 const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const EARLIEST = 0, LATEST = 1440, STEP = 30;
 function tidy(ranges){
@@ -820,53 +833,65 @@ function nextRange(ranges){
   for (const [a, b] of ranges){ if (a - from >= 90) return [Math.max(from + 30, a - 150), a - 30]; from = b }
   return null;
 }
+/** Takes the time [from, to] out of the ranges. */
+const cut = (ranges, [from, to]) => ranges.flatMap(([a, b]) => [[a, Math.min(b, from)], [Math.max(a, to), b]].filter(r => r[1] > r[0]));
 function drawWeek(){
-  const free = settings.profile.free;
-  const change = (d, ranges, focus) => {
-    const joined = tidy(ranges);
-    if (joined.length) free[d] = joined; else delete free[d];
+  const p = settings.profile, of = d => TIMES.flatMap(([type]) => (p[type][d] || []).map(range => ({type, range}))).sort((x, y) => x.range[0] - y.range[0]);
+  const put = (type, d, ranges) => { if (ranges.length) p[type][d] = ranges; else delete p[type][d] };
+  // Replaces one entry (or none) by another (or none). Where two kinds of time overlap, the new one wins.
+  const change = (d, old, now, focus) => {
+    const before = TIMES.map(([type]) => [type, (p[type][d] || []).filter(r => r !== old?.range)]), count = before.reduce((n, [, r]) => n + r.length, now ? 1 : 0);
+    const replaced = now && before.some(([type, ranges]) => type !== now.type && ranges.some(([a, b]) => a < now.range[1] && b > now.range[0]));
+    for (const [type, ranges] of before) put(type, d, !now ? ranges : type === now.type ? tidy([...ranges, now.range]) : cut(ranges, now.range));
     save();
     drawWeek();
-    if (joined.length < ranges.length) $('saved').textContent = 'Saved. Times that touch were joined.';
-    ($('week').querySelector(`[data-day="${d}"] ${focus}`) || $('week').querySelector(`[data-day="${d}"] .plus`))?.focus();
+    if (replaced) $('saved').textContent = 'Saved. The time that overlapped was replaced.';
+    else if (of(d).length < count) $('saved').textContent = 'Saved. Times that touch were joined.';
+    const day = $('week').querySelector(`[data-day="${d}"]`), at = now ? of(d).findIndex(t => t.type === now.type && t.range[0] <= now.range[0] && t.range[1] >= now.range[1]) : -1;
+    (day.querySelectorAll('.range')[at]?.querySelector(focus) || day.querySelector('.plus')).focus();
   };
   const scale = make('div', {className:'day', style:'border:0;padding:0'}, make('div', {className:'hours'}, ...[0, 6, 12, 18, 24].map(h => make('span', {}, h + ':00'))));
   scale.setAttribute('aria-hidden', 'true');
+  const days = DAYS.map((_, d) => of(d));
   $('week').replaceChildren(scale, ...DAYS.map((day, d) => {
-    const ranges = free[d] || [], bar = make('div', {className:'bar'}, ...ranges.map(([a, b]) => {
-      const i = make('i');
+    const entries = days[d], bar = make('div', {className:'bar'}, ...entries.map(({type, range: [a, b]}) => {
+      const i = make('i', {className: type});
       i.style.left = a / 14.4 + '%';
       i.style.width = (b - a) / 14.4 + '%';
       return i;
     }));
     bar.setAttribute('aria-hidden', 'true');
-    const next = nextRange(ranges), plus = make('button', {type:'button', className:'plus', disabled: !next}, ranges.length ? '+ Add' : '+ Add Time');
-    plus.setAttribute('aria-label', 'Add free time on ' + day);
-    plus.addEventListener('click', () => change(d, [...ranges, next], '.range:last-of-type select'));
+    const next = nextRange(entries.map(e => e.range)), plus = make('button', {type:'button', className:'plus', disabled: !next}, entries.length ? '+ Add' : '+ Add Time');
+    plus.setAttribute('aria-label', 'Add time on ' + day);
+    plus.addEventListener('click', () => change(d, null, {type: 'free', range: next}, '.kind'));
     const box = make('div', {className:'day'}, make('b', {}, day), bar, plus);
     box.dataset.day = d;
-    if (!ranges.length) return box;
-    const list = make('div', {className:'ranges'}, ...ranges.map((r, i) => {
-      const pick = (end) => {
-        const e = make('select');
+    if (!entries.length) return box;
+    const list = make('div', {className:'ranges'}, ...entries.map(entry => {
+      const {type, range: r} = entry, what = make('select', {className:'kind'}, ...TIMES.map(([id, name]) => new Option(name, id)));
+      what.value = type;
+      what.setAttribute('aria-label', `${day}, ${clock(r[0])} to ${clock(r[1])} is for`);
+      what.addEventListener('change', () => change(d, entry, {type: what.value, range: r}, '.kind'));
+      const pick = end => {
+        const e = make('select', {className: end ? 'until' : 'from'});
         for (let m = end ? r[0] + STEP : EARLIEST; m <= (end ? LATEST : LATEST - STEP); m += STEP) e.add(new Option(clock(m), m));
         e.value = r[end];
         e.setAttribute('aria-label', `${day}, ${end ? 'until' : 'from'}`);
         e.addEventListener('change', () => {
-          const v = +e.value, now = end ? [r[0], v] : [v, r[1] > v ? r[1] : Math.min(v + 60, LATEST)];
-          change(d, ranges.map((x, n) => n === i ? now : x), `.range:nth-of-type(${i + 1}) select:nth-of-type(${end + 1})`);
+          const v = +e.value, crosses = entries.some(o => o.type !== type && o.range[0] < r[0] && o.range[1] > v); // moved over another kind of time: it keeps its length
+          change(d, entry, {type, range: end ? [r[0], v] : [v, crosses ? v + r[1] - r[0] : r[1] > v ? r[1] : Math.min(v + 60, LATEST)]}, '.' + e.className);
         });
         return e;
       };
       const x = make('button', {type:'button'}, '×');
       x.setAttribute('aria-label', `Remove ${day} ${clock(r[0])} to ${clock(r[1])}`);
-      x.addEventListener('click', () => change(d, ranges.filter((_, n) => n !== i), '.plus'));
-      return make('span', {className:'range'}, pick(0), '–', pick(1), x);
+      x.addEventListener('click', () => change(d, entry, null));
+      return make('span', {className:'range ' + type}, what, pick(0), '–', pick(1), x);
     }));
-    const empty = DAYS.map((_, n) => n).filter(n => !free[n]);
+    const empty = days.flatMap((e, n) => e.length ? [] : [n]);
     if (empty.length){
       const copy = make('button', {type:'button', className:'quiet'}, 'Copy to Empty Days');
-      copy.addEventListener('click', () => { for (const n of empty) free[n] = structuredClone(ranges); save(); drawWeek() });
+      copy.addEventListener('click', () => { for (const n of empty) for (const [t] of TIMES) if (p[t][d]) p[t][n] = structuredClone(p[t][d]); save(); drawWeek() });
       list.append(copy);
     }
     box.append(list);
@@ -890,7 +915,7 @@ function drawPromise(){
   ].filter(Boolean);
   $('promise').hidden = !total;
   $('promised').textContent = total > most ? `${most}h+` : `${total}h`;
-  $('promisetext').textContent = total > most ? `a week. You are free for ${total}h and want to work at most ${most}h.` : 'a week';
+  $('promisetext').textContent = total > most ? `a week. You marked ${total}h for work and want to work at most ${most}h.` : 'a week';
   $('promisetags').replaceChildren(...tags.map(t => make('span', {className:'state want'}, t)));
 }
 $('addskill').addEventListener('submit', event => {
@@ -1541,24 +1566,44 @@ function drawBlocks(){
 $('addblock').addEventListener('click', () => { const b = {id: newId(), name: freeName('text', llm().blocks.map(x => x.name)), text:''}; llm().blocks.push(b); openBlock = b.id; save(); drawBlocks(); drawSteps(); $('blocks').querySelector('[name=bname]').select() });
 for (const k of ['calls','errors']) $('l-' + k).addEventListener('input', () => { const e = $('l-' + k); if (e.value && e.checkValidity()){ llm().limits[k] = +e.value; save() } });
 
+const WISHES = {service: 'Warehouse or café is fine. No door-to-door sales.', tech: 'Data or backend work, rather a small team than a big company.'};
+function drawMatching(){
+  $('jobkind').replaceChildren(...JOB_KINDS.map(([key, name]) => {
+    const radio = make('input', {type:'radio', name:'jobkind', checked: key === kind});
+    radio.addEventListener('change', () => { kind = key; draw(); $('jobkind').querySelector(':checked').focus() });
+    return make('label', {}, radio, name);
+  }));
+  $('wishes').placeholder = WISHES[kind];
+  drawAvoid();
+  drawWeights();
+}
+const drawAvoid = () => chips('avoid', settings.match[kind].avoid, s => s, drawAvoid);
+$('addavoid').addEventListener('submit', event => {
+  event.preventDefault();
+  const have = settings.match[kind].avoid;
+  for (const s of $('avoidword').value.split(',').map(s => s.trim()).filter(Boolean)) if (!have.some(h => h.toLowerCase() === s.toLowerCase())) have.push(s);
+  $('avoidword').value = '';
+  save();
+  drawAvoid();
+});
 function drawWeights(){
-  $('weights').replaceChildren(...WEIGHTS.map(([key, name, hint]) => {
-    const group = make('div', {className:'levels'}, ...LEVELS.map((level, n) => {
-      const radio = make('input', {type:'radio', name:'w-' + key, checked: settings.match.weights[key] === n});
-      radio.addEventListener('change', () => { settings.match.weights[key] = n; save() });
+  $('weights').replaceChildren(...WEIGHTS[kind].map(([key, name, hint]) => {
+    const levels = make('div', {className:'levels'}, ...LEVELS.map((level, n) => {
+      const radio = make('input', {type:'radio', name:'w-' + key, checked: settings.match[kind].weights[key] === n});
+      radio.addEventListener('change', () => { settings.match[kind].weights[key] = n; save() });
       return make('label', {}, radio, level);
     }));
-    group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', name);
-    return make('div', {className:'weight'}, make('div', {}, name, hint && make('small', {}, hint)), group);
+    levels.setAttribute('role', 'radiogroup');
+    levels.setAttribute('aria-label', name);
+    return make('div', {className:'weight'}, make('div', {}, name, hint && make('small', {}, hint)), levels);
   }));
 }
 function draw(){
   for (const [id, part] of FIELDS){
-    const e = $(id), value = (part ? settings[part] : settings)[id];
+    const e = $(id), value = group(part)[id];
     if (e.type === 'checkbox') e.checked = value; else e.value = value;
   }
-  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawHome(); drawWeights();
+  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawHome(); drawMatching();
 }
 
 let undo = null;
