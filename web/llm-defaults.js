@@ -44,8 +44,8 @@ export function aboutMe(profile, match, cvs = []){
   return {profile: JSON.stringify(clean({...me, free_times: times, cvs: cvs.map(c => ({name: c.name, use: c.use}))}), null, 1),
     matching: JSON.stringify(clean({never_suggest: rules, weights: Object.fromEntries(Object.entries(weights).map(([k, n]) => [k, LEVELS[n]])), wishes}), null, 1)};
 }
-/** Is there anything to compare a job with? The number of hours alone is not enough. */
-export function knowsMe(profile){ const {hours, licence, rides, ...rest} = clean(profile || {}); return Object.keys(rest).length > 0 }
+/** Is there anything to compare a job with? The hours and ticks alone are not enough. */
+export function knowsMe(profile){ const {hours, licence, remote, rides, ...rest} = clean(profile || {}); return Object.keys(rest).length > 0 }
 
 export function jobValue(job, field){
   const tag = icon => job.tags?.find(t => t.icon === icon)?.text;

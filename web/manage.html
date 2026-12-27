@@ -111,6 +111,11 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 #pager p{margin:0;align-self:center}
 .inline{display:flex;flex-wrap:wrap;gap:0 24px}
 .hint+.inline{margin-top:8px}
+#homeform{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 34px}
+#homeform .row{flex-wrap:nowrap}
+#homeform .wide{flex:1 1 0;min-width:0}
+#homeform .zip{flex:0 0 104px}
+#kinds{display:contents}
 .switch{appearance:none;width:52px!important;height:30px!important;border-radius:15px;background:light-dark(#aab1bd,#4a515e);position:relative;flex:none;cursor:pointer;transition:background-color .15s}
 .switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 .switch:checked{background:var(--blue)}
@@ -268,8 +273,24 @@ h2{display:flex;align-items:center;gap:10px}
     <div data-list="certificates"></div>
   </div>
   <div class="card">
+    <h2>Home</h2>
+    <p class="hint">Distances start here. Saving looks the address up once with OpenStreetMap. The LLM never sees it.</p>
+    <form id="homeform" novalidate>
+      <div>
+        <div class="row"><label class="wide">Street and number<input id="homestreet" autocomplete="address-line1" placeholder="Street 1"></label></div>
+        <div class="row"><label class="zip">Postcode<input id="homezip" autocomplete="postal-code" inputmode="numeric" placeholder="56068"></label><label class="wide">City<input id="homecity" autocomplete="address-level2" placeholder="Koblenz"></label></div>
+        <div class="row"><button class="main">Save</button></div>
+      </div>
+      <div>
+        <div class="row"><label class="wide">Latitude<input id="homelat" inputmode="decimal"></label><label class="wide">Longitude<input id="homelon" inputmode="decimal"></label></div>
+        <div class="row"><button type="button" id="homecenter">Use City Center</button></div>
+      </div>
+    </form>
+    <p class="hint" id="homemsg" role="status"></p>
+  </div>
+  <div class="card">
     <h2>Looking For</h2>
-    <div id="kinds" class="inline"></div>
+    <div class="inline"><label class="tick"><input type="checkbox" id="remote">Remote</label><span id="kinds" class="inline"></span></div>
     <div class="row"><label>Can start from<input type="date" id="startfrom"></label></div>
     <div class="col"><label>Kinds of work you would like<textarea id="roles" class="short" placeholder="Data engineering, AI, web development, warehouse, café…"></textarea></label>
       <label>Limits on how much you may work<textarea id="limits" class="short" placeholder="For example 20 hours a week during the semester"></textarea></label></div>
@@ -391,6 +412,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script src="/sync.js"></script>
 <script type="module">
 import {pdfText, plainText, fillProfile} from '/parse.js';
+import {HOME, findAddress, getHome} from '/home.js';
 import {KINDS_LLM, LLM_START, stepOf, aboutMe, upgraded, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
@@ -403,7 +425,7 @@ const LEVELS = ['Ignore','Low','Medium','High'];
 const START = {
   active: false, searches: [], sources: {}, details: {}, own: [], // nothing is scanned until you switch it on
   scan: {every: 2, from: 7, to: 21},
-  profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], startfrom: '', roles: '', limits: '', finewith: [], extra: '', hours: 20, free: {}, licence: false, rides: []},
+  profile: {skills: [], languages: [], experience: [], education: [], projects: [], certificates: [], about: '', links: '', kinds: [], startfrom: '', roles: '', limits: '', finewith: [], extra: '', hours: 20, free: {}, licence: false, remote: true, rides: []},
   match: {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, wishes: '', budget: '1', weights: Object.fromEntries(WEIGHTS.map(w => [w[0], 2]))}
 };
 START.llm = LLM_START;
@@ -429,7 +451,7 @@ function save(){
 
 // Plain fields: [id, part of the settings, whether it is a number]
 const FIELDS = [['active', null], ['every','scan',1], ['from','scan',1], ['to','scan',1],
-  ...['about','links','startfrom','roles','limits','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'],
+  ...['about','links','startfrom','roles','limits','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'], ['remote','profile'],
   ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes','budget'].map(id => [id, 'match'])];
 for (const id of ['from','to']) $(id).append(...Array.from({length: 24}, (_, h) => new Option(`${h}:00`, h)));
 for (const [id, part, isNumber] of FIELDS){
@@ -729,7 +751,7 @@ $('cvfile').addEventListener('change', async () => {
 
 const TICKS = {
   rides: [['car','Car'],['bike','Bike'],['ebike','E-bike'],['scooter','Scooter or moped'],['ticket','Bus and train ticket']],
-  kinds: [['werkstudent','Werkstudent'],['mini','Mini-job'],['part','Part-time'],['shifts','Single shifts'],['internship','Internship'],['holiday','Semester break jobs']],
+  kinds: [['werkstudent','Werkstudent'],['mini','Mini-job'],['part','Part-time'],['full','Full-time'],['shifts','Single shifts'],['internship','Internship'],['holiday','Semester break jobs']],
   finewith: [['lifting','Heavy lifting'],['standing','Standing all day'],['outside','Working outside'],['cold','Cold storage'],['early','Starting before 6:00'],['late','Working after 22:00'],['guests','Talking to customers'],['phone','Phone calls'],['screen','Computer work']]
 };
 function drawProfile(){
@@ -743,6 +765,44 @@ function drawProfile(){
   drawLists();
   drawWeek();
 }
+// Home has its own place in the browser and the database, because the profile goes to the LLM.
+const sayHome = text => { $('homemsg').textContent = text }, ADDRESS = ['street', 'zip', 'city'];
+const typedHome = () => Object.fromEntries(ADDRESS.map(k => [k, $('home' + k).value.trim()]));
+function drawHome(){
+  const home = getHome();
+  for (const k of [...ADDRESS, 'lat', 'lon']) $('home' + k).value = home?.[k] ?? '';
+}
+function keepHome(home, text){
+  try { if (home) localStorage.setItem(HOME, JSON.stringify(home)); else localStorage.removeItem(HOME) } catch { return sayHome('Your browser did not let me save that.') }
+  drawHome();
+  sayHome(text);
+}
+async function lookUp(q, then){
+  sayHome('Looking it up…');
+  try {
+    const hit = await findAddress(q);
+    if (hit) then(hit); else sayHome('That address was not found. Check it, or type latitude and longitude yourself.');
+  } catch { sayHome('The lookup did not work. Try again, or type latitude and longitude yourself.') }
+}
+$('homeform').addEventListener('submit', event => {
+  event.preventDefault();
+  const typed = typedHome(), home = getHome();
+  if (!ADDRESS.some(k => typed[k])) return keepHome(null, home ? 'Home removed.' : 'Type your address first.');
+  if (home && ADDRESS.every(k => typed[k] === (home[k] || ''))) return sayHome('Saved.'); // the point may have been set by hand
+  lookUp([typed.street, `${typed.zip} ${typed.city}`.trim()].filter(Boolean).join(', '), ({lat, lon}) => keepHome({...typed, lat, lon}, 'Found and saved. You can still change latitude and longitude.'));
+});
+$('homecenter').addEventListener('click', () => {
+  const typed = typedHome(), city = typed.city || 'Koblenz';
+  lookUp(city, ({lat, lon}) => keepHome({...typed, lat, lon}, `Saved: the center of ${city}.`));
+});
+for (const id of ['homelat', 'homelon']) $(id).addEventListener('change', () => {
+  const [lat, lon] = ['homelat', 'homelon'].map(i => $(i).value.trim() === '' ? NaN : +$(i).value.trim().replace(',', '.'));
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return sayHome('Not saved yet. Both have to be numbers, for example 50.3569 and 7.5890.');
+  const home = getHome(); // the address stays as it was saved, a changed one is only kept with "Save"
+  const typed = typedHome();
+  keepHome({...home, lat, lon}, 'Saved.');
+  for (const k of ADDRESS) $('home' + k).value = typed[k];
+});
 // Free time: for each day (0 is Monday) a list of [start, end] in minutes after midnight, sorted and never overlapping.
 const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const EARLIEST = 0, LATEST = 1440, STEP = 30;
@@ -1501,7 +1561,7 @@ function draw(){
     const e = $(id), value = (part ? settings[part] : settings)[id];
     if (e.type === 'checkbox') e.checked = value; else e.value = value;
   }
-  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawWeights();
+  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawHome(); drawWeights();
 }
 
 let undo = null;
@@ -1542,7 +1602,7 @@ const BADGES = {
   'About You': [335, 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7'],
   'Education': [145, 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6'], 'Projects': [18, 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14'],
   'Certificates and Permits': [38, 'M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM9 13l-2 8 5-3 5 3-2-8'],
-  'Looking For': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
+  'Home': [215, 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6'], 'Looking For': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
   'Fine With Me': [215, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6'], 'Anything Else': [268, 'M12 5v14M5 12h14'],
   'Work Experience': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'When You Can Work': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
   'Getting Around': [18, 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01'],

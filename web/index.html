@@ -255,6 +255,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
 <script type="module">
+import {HOME, findAddress, getHome} from '/home.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -557,8 +558,6 @@ function adLink(job, main){
   return /^https?:\/\//.test(job.url) && make('a', {className: main ? 'main' : '', href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, 'Open Ad');
 }
 // Distances are measured here in the browser, so that home never has to leave it.
-const HOME = 'jobx-home';
-function getHome(){ try { return JSON.parse(localStorage.getItem(HOME)) } catch { return null } }
 function kmBetween(a, b){
   const rad = Math.PI / 180, s = (x, y) => Math.sin((y - x) * rad / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(s(a.lat, b.lat) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * s(a.lon, b.lon)));
@@ -926,11 +925,9 @@ $('homeform').addEventListener('submit', async event => {
   if (!q) return say('Type your address first.');
   say('Looking it up…');
   try {
-    const answer = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({q, format:'jsonv2', limit:'1', countrycodes:'de'}));
-    if (!answer.ok) throw 0;
-    const [hit] = await answer.json();
+    const hit = await findAddress(q);
     if (!hit) return say('That address was not found. Try only street, number, postcode and city.');
-    setHome({lat: +hit.lat, lon: +hit.lon}, 'Distances are now from home');
+    setHome(hit, 'Distances are now from home');
   } catch { say('The lookup did not work. Try again, or use your current location.') }
 });
 $('homehere').addEventListener('click', () => {
