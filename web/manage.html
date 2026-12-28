@@ -26,7 +26,10 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
 h1{font-size:34px;line-height:1.05;margin:0}
 header a{margin-left:auto;color:inherit;font-weight:500;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
 header a:hover{color:var(--blue)}
-#saved{margin:0;color:var(--soft)}
+#saved{position:fixed;z-index:8;right:20px;top:20px;max-width:min(340px,calc(100vw - 32px));margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:14px 18px;font-weight:500}
+#saved:empty{display:none}
+#saved:not(.bad)::before{content:"✓" / "";margin-right:10px;font-weight:700;color:light-dark(#0f8a48,#6fdc9d)}
+.keysaid{margin:12px 0 0;font-size:15px;font-weight:500}.keysaid.good{color:light-dark(#0f7a40,#6fdc9d)}.keysaid.bad,.hint.bad{color:light-dark(#b3261e,#ff9d94)}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--blue)}
 nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:4px 4px 0 0}
 nav a[aria-current]{background:var(--blue);color:var(--onblue);font-weight:700}
@@ -488,11 +491,16 @@ const merge = (base, over) => ({...structuredClone(base), ...over,
 
 const file = async name => { if (window.jobx) return window.jobx.file(name); const a = await fetch(`board-data/${name}.json`, {cache:'no-cache'}); if (!a.ok) throw 0; return a.json() };
 let timer;
-function save(){
-  try { localStorage.setItem(KEY, JSON.stringify(settings)); $('saved').textContent = 'Saved' }
-  catch { $('saved').textContent = 'Your browser did not let me save that.' }
+/** Says in the corner what just happened, wherever the page is scrolled to. */
+function say(text, bad = false){
+  $('saved').textContent = text;
+  $('saved').classList.toggle('bad', bad);
   clearTimeout(timer);
-  timer = setTimeout(() => { $('saved').textContent = '' }, 2500);
+  timer = setTimeout(() => { $('saved').textContent = '' }, bad ? 6000 : 3000);
+}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); say('Saved') }
+  catch { say('Your browser did not let me save that.', true) }
 }
 
 // Plain fields: [id, part of the settings, whether it is a number]
@@ -807,9 +815,7 @@ function saveCvs(next){
   try { localStorage.setItem(CVS, JSON.stringify(next)) }
   catch { $('cvmsg').textContent = 'There is no room left in this browser for that. Remove another CV first.'; return false }
   cvs = next;
-  $('saved').textContent = 'Saved';
-  clearTimeout(timer);
-  timer = setTimeout(() => { $('saved').textContent = '' }, 2500);
+  say('Saved');
   return true;
 }
 let parsing = null;
@@ -961,8 +967,8 @@ function drawWeek(){
     for (const [type, ranges] of before) put(type, d, !now ? ranges : type === now.type ? tidy([...ranges, now.range]) : cut(ranges, now.range));
     save();
     drawWeek();
-    if (replaced) $('saved').textContent = 'Saved. The time that overlapped was replaced.';
-    else if (of(d).length < count) $('saved').textContent = 'Saved. Times that touch were joined.';
+    if (replaced) say('Saved. The time that overlapped was replaced.');
+    else if (of(d).length < count) say('Saved. Times that touch were joined.');
     const day = $('week').querySelector(`[data-day="${d}"]`), at = now ? of(d).findIndex(t => t.type === now.type && t.range[0] <= now.range[0] && t.range[1] >= now.range[1]) : -1;
     (day.querySelectorAll('.range')[at]?.querySelector(focus) || day.querySelector('.plus')).focus();
   };
@@ -1580,15 +1586,16 @@ function withUndo(text, act){
 /** The key of OpenRouter: it goes to the server once, and never comes back. */
 function keyForm(){
   const saved = keyState?.key, field = make('input', {type:'password', name:'apikey', autocomplete:'off', placeholder:'sk-or-…', disabled: !window.jobx}), go = make('button', {disabled: !window.jobx}, 'Save Key'), said = make('p', {className:'hint', role:'status'});
+  const status = !window.jobx ? 'API key: works online only.' : !keyState ? 'API key: checking…' : (keyState.ok ? '✓ API key works: ' : 'API key does not work: ') + (saved ? `the one that ends in ${saved.ends}, saved on ${new Date(saved.saved_at).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}.` : 'the one from the GitHub secrets.') + (keyState.ok ? '' : ` ${keyState.error}.`);
   field.setAttribute('aria-label', 'API key');
   field.dataset.lpignore = 'true';
   const send = async key => {
-    go.disabled = true; said.textContent = key ? 'Checking the key…' : 'Changing…';
-    try { await window.jobx.api('key', {key}); field.value = ''; await checkKey(); $('llmmsg').textContent = key ? 'Key saved. Everything uses it from now on.' : 'The key from GitHub is used again.' } catch (error){ said.textContent = error.message; go.disabled = false }
+    go.disabled = true; go.textContent = key ? 'Checking…' : 'Changing…'; said.textContent = ''; said.classList.remove('bad');
+    try { await window.jobx.api('key', {key}); field.value = ''; await checkKey(); say(key ? 'Key saved, and it works' : 'The key from GitHub is used again') } catch (error){ said.textContent = error.message; said.classList.add('bad'); go.textContent = 'Save Key'; go.disabled = false }
   };
   const form = make('form', {className:'add'}, field, go, saved ? quiet('Use the one from GitHub', () => send(null)) : '');
   form.addEventListener('submit', event => { event.preventDefault(); if (field.value.trim()) send(field.value.trim()) });
-  return [make('p', {className:'hint'}, 'API key: ' + (!window.jobx ? 'works online only.' : saved ? `the one that ends in ${saved.ends}, saved on ${new Date(saved.saved_at).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}.` : 'the one from the GitHub secrets.')), form, said,
+  return [make('p', {className:'keysaid' + (!window.jobx || !keyState ? '' : keyState.ok ? ' good' : ' bad')}, status), form, said,
     make('p', {className:'hint'}, 'Paste a new key here to replace it. It is checked first, then stored encrypted, and never shown again. All your OpenRouter providers use the same key.')];
 }
 function drawConnections(){
@@ -1775,7 +1782,7 @@ function draw(){
 let undo = null;
 $('resetall').addEventListener('click', event => {
   if (undo){ settings = undo; undo = null; save() }
-  else { undo = settings; settings = structuredClone(original); localStorage.removeItem(KEY); $('saved').textContent = 'Settings reset' }
+  else { undo = settings; settings = structuredClone(original); localStorage.removeItem(KEY); say('Settings reset') }
   event.target.textContent = undo ? 'Undo Reset' : 'Reset Settings';
   draw();
 });
