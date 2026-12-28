@@ -459,7 +459,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script type="module">
 import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
-import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, upgraded, jobValue, JOB_FIELDS} from '/llm-defaults.js';
+import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, withAllSteps, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -1477,7 +1477,7 @@ function freeName(base, taken){ let name = base, n = 2; while (taken.includes(na
 
 // Everything a prompt can use. Real values come from your profile and from a job on the board.
 function values(step, job){
-  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', jobs: '(your best jobs, with what the Reader found)', today: new Date().toISOString().slice(0, 10)};
+  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', jobs: '(your best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', today: new Date().toISOString().slice(0, 10)};
   for (const f of JOB_FIELDS) out['job.' + f] = job ? jobValue(job, f) : `(${f} of the job)`;
   for (const b of llm().blocks) out['text.' + b.name] = b.text;
   for (const s of before(step)) out[s.key + '.output'] = `(result of “${s.name}”)`;
@@ -1824,6 +1824,7 @@ function runParts({scan, llm}){
 }
 // ---- What keeps failing. Three times in a row is no accident ----
 const TOO_OFTEN = 3;
+let openProblems = []; // what the watcher found, see jobx-watch/
 function drawAlarms(runs){
   const scans = runs.filter(r => r.kind === 'scan' && r.status !== 'running'), out = [];
   for (const s of allSources().filter(s => s.on() && s.get().connected)){
@@ -1832,7 +1833,8 @@ function drawAlarms(runs){
   }
   const stopped = scans.findIndex(r => r.status !== 'failed' || r.counts?.sources?.length); // the whole scan broke off, before any source was done
   if ((stopped < 0 ? scans.length : stopped) >= TOO_OFTEN) out.push(`The last ${stopped < 0 ? scans.length : stopped} scans did not finish: ${scans[0].error}.`);
-  $('alarms').replaceChildren(...out.map(t => make('p', {}, t)));
+  for (const p of openProblems) if (!(p.kind === 'source_failed' && out.some(t => t.startsWith(`${sourceName(p.source)} has failed`)))) out.push(`${p.title}. ${p.detail}`);
+  $('alarms').replaceChildren(...out.map(t => make('p', {}, t)), ...openProblems.filter(p => p.note).map(p => make('p', {className:'hint'}, make('b', {}, 'Probably: '), `${p.note.cause} ${p.note.todo}`)));
 }
 // The clock of the pipeline ticks every five minutes, and works in German time.
 let lastOf = null; // when each source was last scanned: {id: {started_at, status}}. null: not known yet
@@ -1860,7 +1862,7 @@ async function openRuns(){
   drawRunWhat();
   if (!window.jobx){ $('runmsg').textContent = 'Works online only.'; return }
   try {
-    const {can, busy, runs} = await window.jobx.api('scan'), running = busy || runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
+    const {can, busy, runs, problems = []} = await window.jobx.api('scan'), running = busy || runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
     const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
     const open = new Set([...document.querySelectorAll('.run[open]')].map(e => e.dataset.id)), scroll = $('runs').scrollTop;
     $('runs').replaceChildren(...pairs(runs).map(pair => {
@@ -1869,6 +1871,7 @@ async function openRuns(){
       return row;
     }));
     $('runs').scrollTop = scroll;
+    openProblems = problems;
     drawAlarms(runs);
     lastOf = {};
     for (const r of runs) for (const x of r.counts?.sources || []) lastOf[x.id] ||= r;
@@ -1919,7 +1922,7 @@ function start(){
   let own = null;
   try { own = JSON.parse(localStorage.getItem(KEY)) } catch {}
   settings = merge(original, own || {});
-  settings.llm.steps = settings.llm.steps.map(upgraded);
+  settings.llm.steps = withAllSteps(settings.llm.steps);
   const p = settings.profile;
   for (const key of ['experience', 'education']) if (typeof p[key] === 'string') p[key] = p[key].trim() ? [{text: p[key]}] : []; // these were plain text at first
   if (own){ // files whose entry is gone

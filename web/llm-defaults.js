@@ -18,11 +18,14 @@ const CV_SYSTEM = 'Part of the private version.';
 const CV_SCHEMA = '{}';
 const FILE_SYSTEM = 'Part of the private version.';
 const FILE_SCHEMA = '{}';
+const WATCH_SYSTEM = 'Part of the private version.';
+const WATCH_USER = 'Part of the private version.';
+const WATCH_SCHEMA = '{}';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
 // Everything the intelligence does. [key of its step, name, what it does, whether it already works]
 export const ROLES = [
   ['In the Background', [['read','Reader','Understands each new ad: tasks, requirements, facts only the text gives away, and insights.', true], ['match','Judge','Looks at your best jobs side by side: where to apply first, why, and what to watch out for.', true],
-    ['watch','Source Watcher','Notices when a site changed, and says what is probably wrong.', false], ['market','Market Insights','What all ads together say: wanted skills, pay, who keeps searching.', false]]],
+    ['watch','Source Watcher','When a source breaks, compares its page with before and says what probably happened.', true], ['market','Market Insights','What all ads together say: wanted skills, pay, who keeps searching.', false]]],
   ['When You Ask', [['assistant','Assistant','Answers questions about your jobs and drafts applications.', false], ['cv','CV Parser','Fills your profile from a CV.', true], ['file','File Reader','Turns text and PDF ads you added into jobs.', true]]]
 ];
 export const LLM_START = {
@@ -31,6 +34,7 @@ export const LLM_START = {
   steps: [
     stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', effort:'none', max: 5000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
     stepOf({id:'match', name:'Judge', key:'match', fixed:true, about:'Compares your best jobs with each other and with your profile.', after:'read', effort:'medium', timeout: 90, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 9000}),
+    stepOf({id:'watch', name:'Source Watcher', key:'watch', fixed:true, about:'Explains why a source stopped working. Code notices it, the model only explains.', system: WATCH_SYSTEM, user: WATCH_USER, schema: WATCH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
     stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
   ],
@@ -85,6 +89,8 @@ export function jobValue(job, field){
 
 /** "Parse CV" and "Read Added Files" were saved without instructions before they worked. Those get ours, your own stay. The Reader has a new task since 28 December 2026: its old prompt is kept as a version. */
 const OLD_READER = []; // sentences of our earlier prompts
+/** Saved settings may be from before a role existed. Those get our start for it. */
+export const withAllSteps = steps => [...steps.map(upgraded), ...LLM_START.steps.filter(s => !steps.some(x => x.key === s.key)).map(s => structuredClone(s))];
 export function upgraded(step){
   if (step.key === 'read' && (!step.schema?.includes('"insights"') || OLD_READER.some(t => step.system.includes(t)))){
     const {system, user, schema, max} = LLM_START.steps.find(s => s.key === 'read');
