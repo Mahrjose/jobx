@@ -84,8 +84,9 @@ export function jobValue(job, field){
 }
 
 /** "Parse CV" and "Read Added Files" were saved without instructions before they worked. Those get ours, your own stay. The Reader has a new task since 28 December 2026: its old prompt is kept as a version. */
+const OLD_READER = []; // sentences of our earlier prompts
 export function upgraded(step){
-  if (step.key === 'read' && !step.schema?.includes('"insights"')){
+  if (step.key === 'read' && (!step.schema?.includes('"insights"') || OLD_READER.some(t => step.system.includes(t)))){
     const {system, user, schema, max} = LLM_START.steps.find(s => s.key === 'read');
     return {...step, system, user, schema, max, versions: [{at: '2026-12-28T03:00:00Z', system: step.system, user: step.user, note: 'before the new Reader'}, ...(step.versions || [])].slice(0, 20)};
   }
