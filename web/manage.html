@@ -139,6 +139,24 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 #alarms p{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:light-dark(#fde8e8,#40191b);color:light-dark(#8c0d14,#ffc4c0);overflow-wrap:anywhere}
 @media(max-width:560px){.run summary{grid-template-columns:1fr}.parts{padding-left:0}}
 #times{margin:12px 0 0;font-size:15px}
+.plan{display:grid;grid-template-columns:minmax(0,1fr) 190px 110px 110px;gap:4px 14px;align-items:end;padding:10px 0;border-top:1px solid var(--rule)}
+.plan:first-child{border:0}
+.plan b{display:block;font-weight:500}.plan small{color:var(--soft);font-size:14px}
+.plan>div{align-self:center}
+.plan label{font-size:13px;color:var(--soft)}.plan select{display:block;width:100%;font-size:16px;color:var(--ink)}
+@media(max-width:640px){.plan{grid-template-columns:repeat(2,minmax(0,1fr))}.plan>div,.plan>label:nth-child(2){grid-column:1/-1}}
+.take{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:6px;padding-top:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.take>h3,.take>.hint,.take>.wide,.take>fieldset,.take>details{grid-column:1/-1;margin-bottom:0}
+.take fieldset{border:0;margin:0;padding:0}.take legend{font-size:13px;color:var(--soft);padding:0;margin-bottom:6px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.edit .pills label{display:inline-flex;align-items:center;min-height:38px;padding:0 13px;border:1px solid var(--rule);border-radius:6px;font-size:15px;color:var(--ink);cursor:pointer}
+.edit .pills input{position:absolute;width:1px;min-height:0;height:1px;opacity:0}
+.pills label:has(:checked){background:var(--pale);border-color:var(--blue);font-weight:500}
+.pills label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.edit .take .tick{display:flex!important}.edit .take .tick input{width:22px;flex:none}
+.take summary{cursor:pointer;color:var(--ink);font-size:15px}
+.take li{padding:6px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}.take ul{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow-y:auto}.take li small{display:block;color:var(--soft);font-size:14px}
+@media(max-width:560px){.take{grid-template-columns:minmax(0,1fr)}}
 .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
 h3{font-size:15px;margin:18px 0 0}
@@ -212,11 +230,14 @@ h2{display:flex;align-items:center;gap:10px}
   <div class="card">
     <h2>Schedule</h2>
     <div class="row">
-      <label>Scan every<select id="every"><option value="1">1 hour<option value="2">2 hours<option value="3">3 hours<option value="4">4 hours<option value="6">6 hours<option value="24">24 hours</select></label>
+      <label>Scan every<select id="every"><option value="0.5">30 minutes<option value="1">1 hour<option value="2">2 hours<option value="3">3 hours<option value="4">4 hours<option value="5">5 hours<option value="6">6 hours<option value="8">8 hours<option value="12">12 hours<option value="24">24 hours</select></label>
       <label>From<select id="from"></select></label>
       <label>Until<select id="to"></select></label>
     </div>
     <p id="times" aria-live="polite"></p>
+    <h3>For Each Source</h3>
+    <p class="hint">Give a source its own rhythm, for example a small board with fresh jobs more often than the rest.</p>
+    <div id="plans"></div>
   </div>
   <div class="card">
     <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
@@ -231,11 +252,13 @@ h2{display:flex;align-items:center;gap:10px}
   <div class="card">
     <h2>Scanning Now</h2>
     <div id="connected"></div>
-    <h3>Searches</h3>
-    <div id="searches"></div>
-    <button type="button" id="addsearch">Add Search</button>
-    <p class="hint" style="margin-top:10px">The same job can turn up in several searches. The board shows it once.</p>
-    <p class="hint" id="searchnote" hidden>Searches are for Arbeitsagentur. They wait until it is connected.</p>
+    <div id="searchbox" class="wide" hidden>
+      <h3>Searches</h3>
+      <p class="hint">This site is too big to read as a whole, so it gets questions. Each search is one of them.</p>
+      <div id="searches"></div>
+      <button type="button" id="addsearch">Add Search</button>
+      <p class="hint" style="margin-top:10px">The same job can turn up in several searches. The board shows it once.</p>
+    </div>
   </div>
   <div class="card">
     <h2>Not Connected Yet</h2>
@@ -486,14 +509,39 @@ for (const [id, part, isNumber] of FIELDS){
   });
 }
 
+const hourText = h => `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
+/** The planned scans of a day, as hours. */
+function slotsOf({every, from, to}){ if (every >= 24) return [from]; const out = []; for (let h = from; h <= to; h += every) out.push(h); return out }
+// ---- A source can have its own rhythm: rules.schedule ----
+const rulesOf = source => source.get().rules || {};
+/** Changes one part of the rules of a source. Empty parts are left out. */
+function setRules(source, change){
+  const rules = {...rulesOf(source), ...change};
+  source.set({rules: Object.fromEntries(Object.entries(rules).filter(([, v]) => v != null && (typeof v !== 'object' || Object.keys(v).length)))});
+  save();
+}
+function drawPlans(){
+  const list = allSources().filter(s => s.on() && s.get().connected);
+  $('plans').replaceChildren(...list.map(source => {
+    const {name} = source.get(), own = rulesOf(source).schedule, now = own || settings.scan;
+    const pick = (label, key, options, value) => { const e = make('select', {}, ...options.map(([v, t]) => new Option(t, v))); e.value = String(value); e.setAttribute('aria-label', `${name}: ${label}`);
+      e.addEventListener('change', () => { setRules(source, {schedule: key === 'every' && !e.value ? null : {every: now.every, from: now.from, to: now.to, [key]: +e.value}}); drawNext(); drawPlans(); [...$('plans').querySelectorAll('select')].find(x => x.getAttribute('aria-label') === e.getAttribute('aria-label'))?.focus() }); return make('label', {}, label, e) };
+    const hours = Array.from({length: 24}, (_, h) => [h, `${h}:00`]), slots = slotsOf(now);
+    return make('div', {className:'plan'}, make('div', {}, make('b', {}, name), make('small', {}, !slots.length ? '“Until” has to be later than “From”' : `${plural(slots.length, 'scan')} a day · next ${nextOf(source).toLowerCase()}`)),
+      pick('Scan every', 'every', [['', 'Same as above'], ...[...$('every').options].map(o => [o.value, o.textContent])], own ? own.every : ''),
+      own && pick(own.every >= 24 ? 'At' : 'From', 'from', hours, own.from), own && own.every < 24 && pick('Until', 'to', hours, own.to));
+  }));
+  if (!list.length) $('plans').textContent = 'No source is switched on.';
+}
 function times(){
-  const {every, from, to} = settings.scan, out = [];
+  const {every} = settings.scan, out = [];
   $('to').closest('label').hidden = every === 24;
   $('from').closest('label').firstChild.textContent = every === 24 ? 'At' : 'From';
-  if (every === 24) out.push(from); else for (let h = from; h <= to; h += every) out.push(h);
+  out.push(...slotsOf(settings.scan));
   drawNext();
+  drawPlans();
   $('times').textContent = !settings.active ? 'Collecting is turned off.' : !out.length ? '“Until” has to be later than “From”.' :
-    `${out.length} ${out.length === 1 ? 'scan' : 'scans'} a day: ${out.map(h => h + ':00').join(', ')}`;
+    `${out.length} ${out.length === 1 ? 'scan' : 'scans'} a day: ${out.length > 12 ? `${hourText(out[0])}, ${hourText(out[1])}, ${hourText(out[2])} … ${hourText(out.at(-1))}` : out.map(hourText).join(', ')}`;
 }
 
 const KINDS = [['any','Any type'],['mini','Mini-job'],['part','Part-time']];
@@ -523,10 +571,13 @@ function toggleSource(id){ openSource = openSource === id ? null : id; drawSourc
 const fullAddress = (text, only = /^https?:$/) => { try { const u = new URL(text.trim()); return only.test(u.protocol) && u.hostname.includes('.') ? u.href : '' } catch { return '' } };
 function drawConnected(){ drawSources() }
 function drawSources(){
+  const box = $('searchbox');
+  box.hidden = true;
+  $('sources').append(box); // so it is not lost when the rows are made again
   const all = allSources(), rows = all.map(sourceRow);
   $('connected').replaceChildren(...rows.filter((r, i) => all[i].get().connected));
   $('others').replaceChildren(...rows.filter((r, i) => !all[i].get().connected));
-  $('searchnote').hidden = all.some(s => s.id === 'arbeitsagentur' && s.get().connected);
+  drawPlans(); drawNext();
 }
 function sourceRow(source){
   const {id} = source, {connected} = source.get(), open = openSource === id, on = source.on(), focus = what => $('sources').querySelector(`[data-id="${id}"] ${what}`)?.focus();
@@ -544,7 +595,7 @@ function sourceRow(source){
   };
   describe();
   const {type} = source.get(), active = settings.searches.filter(s => s.on).length;
-  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On' : type === 'hand' ? 'By hand' : type === 'search' ? 'Needs a reader' : '';
+  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : Object.keys(rulesOf(source).take || {}).length ? 'Filtered' : 'On' : type === 'hand' ? 'By hand' : type === 'search' ? 'Needs a reader' : '';
   const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : '')}, state), button));
   row.dataset.id = id;
   if (!open) return row;
@@ -563,10 +614,45 @@ function sourceRow(source){
     return make('label', {className: wide ? 'wide' : ''}, label, e);
   };
   const leave = (text, question, act) => { const b = make('button', {type:'button', className:'quiet'}, text); b.addEventListener('click', () => { if (!confirm(question)) return; openSource = null; act(); save(); drawSources() }); return b };
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'Its reader for the new pipeline is not built yet. Your searches are kept.')]),
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'Its reader for the new pipeline is not built yet. You can already set up your searches.')]),
+    connected && takeForm(source),
     connected && !source.fixed && leave('Disconnect', `Stop scanning ${source.get().name}? Its jobs leave the board, nothing is deleted.`, () => source.set({connected: false})),
     source.remove && leave('Remove', `Remove ${source.get().name}? Its jobs leave the board.`, source.remove)));
+  if (id === 'arbeitsagentur'){ $('searchbox').hidden = false; row.querySelector('.edit').append($('searchbox')) }
   return row;
+}
+// ---- What to take from a source: rules.take, see jobx-data-pipeline/src/take.js ----
+const TAKE_KINDS = [['werkstudent','Werkstudent'],['internship','Internship'],['mini','Mini-job'],['part','Part-time'],['full','Full-time'],['shifts','Single shifts'],['holiday','Semester break jobs']], TAKE_GROUPS = [['service','Service'],['tech','Tech'],['other','Other field of study']];
+let intake = {}; // what each source has online and what its filter leaves out, from the pipeline
+async function loadIntake(){
+  if (!window.jobx) return;
+  try { intake = await window.jobx.api('sources') } catch { return }
+  for (const e of document.querySelectorAll('.intake')) e.replaceWith(intakeOf(e.dataset.source));
+}
+function intakeOf(id){
+  const now = intake[id], left = now?.left || [], box = make('details', {className:'intake'});
+  box.dataset.source = id;
+  if (!now){ const p = make('p', {className:'hint intake'}, 'What is left out shows up here within a few minutes.'); p.dataset.source = id; return p }
+  box.append(make('summary', {}, `${plural(now.online, 'ad')} read, ${left.length} left out${now.unread ? `. ${now.unread} more were not even opened` : ''}`), make('ul', {}, ...left.map(l => make('li', {}, l.title || 'No title', make('small', {}, l.why)))));
+  return box;
+}
+function takeForm(source){
+  const now = () => rulesOf(source).take || {}, change = (key, value) => { const {[key]: _, ...rest} = now(); setRules(source, {take: value && value.length !== 0 ? {...rest, [key]: value} : rest}); row(); }, box = make('div', {className:'take'});
+  const row = () => { const state = $('connected').querySelector(`[data-id="${source.id}"] .state`); if (state && source.on()) state.textContent = Object.keys(now()).length ? 'Filtered' : 'On' };
+  const pills = (key, label, options) => make('fieldset', {}, make('legend', {}, label), make('div', {className:'pills'}, ...options.map(([v, t]) => { const e = make('input', {type:'checkbox', checked: !!now()[key]?.includes(v)});
+    e.addEventListener('change', () => change(key, e.checked ? [...(now()[key] || []), v] : (now()[key] || []).filter(x => x !== v))); return make('label', {}, e, t) })));
+  const pick = (key, label, options) => { const e = make('select', {}, ...options.map(([v, t]) => new Option(t, v))); e.value = now()[key] || ''; e.addEventListener('change', () => change(key, e.value)); return make('label', {}, label, e) };
+  const words = (key, label, placeholder) => { const e = make('input', {type:'text', value: (now()[key] || []).join(', '), placeholder, autocomplete:'off', maxLength: 1000}); e.addEventListener('change', () => change(key, [...new Set(e.value.split(',').map(w => w.trim()).filter(Boolean))])); return make('label', {className:'wide'}, label, e) };
+  const students = make('input', {type:'checkbox', checked: !!now().students}), again = make('select', {}, ...[[6, 'Every 6 hours'], [24, 'Once a day'], [72, 'Every 3 days'], [168, 'Once a week']].map(([v, t]) => new Option(t, v)));
+  students.addEventListener('change', () => change('students', students.checked));
+  again.value = String(rulesOf(source).recheck || 24);
+  again.addEventListener('change', () => setRules(source, {recheck: +again.value === 24 ? null : +again.value}));
+  box.append(make('h3', {}, 'Take Only'), make('p', {className:'hint'}, 'Everything else from this source stays off your board. Nothing chosen means everything is taken. If an ad does not say something, it is taken.'),
+    pills('kinds', 'Kind of job', TAKE_KINDS), pills('groups', 'Group', TAKE_GROUPS), make('label', {className:'tick wide'}, students, 'Only jobs made for students'),
+    pick('german', 'German up to', [['', 'Any level'], ...['A1','A2','B1','B2'].map(l => [l, l])]), pick('km', 'Not farther than', [['', 'Any distance'], ...[5,10,15,25,50,100].map(n => [n, n + ' km'])]),
+    words('only', 'The title has one of these words', 'student, aushilfe, …'), words('never', 'Never with these words in the title or company', 'call center, promoter, …'),
+    make('p', {className:'hint'}, 'Separate words with commas. Ads that your words rule out are not even opened.'), make('label', {}, 'Look for changes in known ads', again), intakeOf(source.id));
+  return box;
 }
 /** Type and address, "Look for Jobs", what was found, and the button that takes it over. */
 function connectForm(source){
@@ -1696,7 +1782,7 @@ function runText({scan, llm}){
 function runParts({scan, llm}){
   const small = (text, bad) => make('small', {className: bad ? 'bad' : ''}, text), list = scan?.counts?.sources;
   const parts = (list || []).map(s => make('div', {}, make('b', {}, s.name || sourceName(s.id)), ' ',
-    s.error ? small(s.error, true) : small(line([s.found != null && `${plural(s.found, 'ad')} found`, `${s.new || 0} new`, s.changed && `${s.changed} changed`, s.gone && `${s.gone} gone`, s.expired && `${s.expired} past the last day`, s.active != null && `${s.active} online`, s.note])),
+    s.error ? small(s.error, true) : small(line([s.found != null && `${plural(s.found, 'ad')} found`, `${s.new || 0} new`, s.changed && `${s.changed} changed`, s.gone && `${s.gone} gone`, s.unread && `${s.unread} left out by title`, s.expired && `${s.expired} past the last day`, s.active != null && `${s.active} online`, s.note])),
     s.detail && small(s.detail), ...(s.ads || []).map(a => small(`Left out: “${a.ad || 'an ad without any text'}”, ${a.why}`, true)), s.broken > (s.ads?.length || 0) && small(`${s.broken - (s.ads?.length || 0)} more left out`, true), small(`Took ${took(s.ms)}`)));
   if (scan && !list && scan.status !== 'running') parts.push(make('div', {}, small('This scan is from before details were recorded.')));
   if (list && !list.length) parts.push(make('div', {}, small(scan.what === 'gold' ? 'The jobs could not be ranked. The board shows the last ranking.' : scan.counts.note || 'No source was read.')));
@@ -1716,15 +1802,20 @@ function drawAlarms(runs){
   $('alarms').replaceChildren(...out.map(t => make('p', {}, t)));
 }
 // The clock of the pipeline ticks every five minutes, and works in German time.
-let lastScan = null;
+let lastOf = null; // when each source was last scanned: {id: {started_at, status}}. null: not known yet
+/** When a source is scanned next, in words. */
+function nextOf(source){
+  const planned = slotsOf(rulesOf(source).schedule || settings.scan), now = new Date(), [hour, minute] = now.toLocaleTimeString('en-GB', {timeZone:'Europe/Berlin'}).split(':').map(Number), at = hour + minute / 60;
+  if (!settings.active) return 'Turned off';
+  if (!planned.length) return 'None';
+  const passed = planned.filter(h => h <= at).at(-1), last = lastOf?.[source.id];
+  if (lastOf && passed != null && (!last || new Date(last.started_at) < now - (at - passed) * 36e5 - 60000)) return 'Within 5 minutes'; // the next tick catches up
+  const next = planned.find(h => h > at);
+  return next == null ? `Tomorrow, ${hourText(planned[0])}` : `Today, ${hourText(next)}`;
+}
 function drawNext(){
-  const {every, from, to} = settings.scan, now = new Date(), [hour, minute] = now.toLocaleTimeString('en-GB', {timeZone:'Europe/Berlin'}).split(':').map(Number), planned = [];
-  if (every === 24) planned.push(from); else for (let h = from; h <= to; h += every) planned.push(h);
-  if (!settings.active || !planned.length){ $('next').textContent = settings.active ? 'None' : 'Turned off'; return }
-  const passed = planned.filter(h => h <= hour).at(-1), start = now - ((hour - passed) * 60 + minute) * 60000 - now.getSeconds() * 1000 - 999;
-  const late = passed != null && lastScan !== null && (!lastScan.started_at || new Date(lastScan.started_at) < start || lastScan.status === 'failed'); // the next tick catches up
-  const next = planned.find(h => h > hour);
-  $('next').textContent = late ? 'Within 5 minutes' : next == null ? `Tomorrow, ${planned[0]}:00` : `Today, ${next}:00`;
+  const all = allSources().filter(s => s.on() && s.get().connected).map(nextOf), order = t => t.startsWith('Within') ? -1 : /^(Today|Tomorrow)/.test(t) ? (t.startsWith('Tomorrow') ? 24 : 0) + t.match(/(\d+):(\d+)/).slice(1).reduce((h, m) => +h + m / 60) : 99;
+  $('next').textContent = !settings.active ? 'Turned off' : all.sort((a, b) => order(a) - order(b))[0] || 'No source is switched on';
 }
 function drawRunWhat(){
   const had = $('runwhat').value, on = allSources().filter(s => s.on() && s.get().connected);
@@ -1746,8 +1837,10 @@ async function openRuns(){
     }));
     $('runs').scrollTop = scroll;
     drawAlarms(runs);
-    lastScan = runs.find(r => r.kind === 'scan' && !r.counts?.only) || {};
+    lastOf = {};
+    for (const r of runs) for (const x of r.counts?.sources || []) lastOf[x.id] ||= r;
     drawNext();
+    drawPlans();
     $('runnow').disabled = !can || running || coming;
     $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts right away, besides the planned scans.';
     if (startedAt && !running && fresh) refreshFacts();
@@ -1786,6 +1879,7 @@ function show(tab){
   if (tab === 'data') loadData();
   if (tab === 'llm' && window.jobx) checkKey();
   if (tab === 'scanning') openRuns();
+  if (tab === 'sources') loadIntake();
 }
 function start(){
   let own = null;
