@@ -2,6 +2,7 @@
 // A tag is {icon, text, color}, plus "why" with the sentence of the ad it comes from.
 import {rx} from '../silver/text.js';
 import {estimate} from './estimate.js';
+import {extraDetails} from './extra.js';
 import {sections} from './sections.js';
 
 const r = String.raw, TEXT_LIMIT = 7000;
@@ -87,13 +88,15 @@ export function toCard(job, others, year = new Date().getUTCFullYear()){
     remote ? tag('home', 'Remote', 'grey', says(job, 'workplace')) : job.workplace === 'hybrid' && tag('home', 'Partly Home Office', 'grey', says(job, 'workplace')),
     night && tag('night', 'Night Shifts', 'amber', says(job, 'time_nights')), weekend && tag('weekend', 'Weekends', 'grey', says(job, 'time_weekends'))].filter(Boolean);
   const monthly = pay && ['month', 'year'].includes(pay.unit) ? {min: Math.round(pay.min / (pay.unit === 'year' ? 12 : 1)), max: Math.round(pay.max / (pay.unit === 'year' ? 12 : 1)), unit: 'month'} : pay;
+  const parted = sections({title: job.title, text}), {glance: more, ...extra} = extraDetails(job, parted);
   return {
     title: job.title, company: job.company || '', url: job.url || '', place: job.town || '', address: job.street ? [job.street, [job.postcode, job.town].filter(Boolean).join(' ')].filter(Boolean).join(', ') : null, remote, home_office: job.workplace === 'hybrid',
     pay: monthly, hours, german: job.german, licence: !!(job.licence || job.own_car), night, weekend, specialized: warn.some(a => !/Licence|Car/.test(a.text)), posted: job.posted_on, ends: job.apply_until, start: job.starts_on, contract: null,
-    tags, alerts: warn, estimate: estimate({pay: monthly, hours, mini: (job.kinds || []).includes('mini')}, year), sections: sections({title: job.title, text}),
+    tags, alerts: warn, estimate: estimate({pay: monthly, hours, mini: (job.kinds || []).includes('mini')}, year), sections: parted,
     details: {
+      ...extra,
       glance: {when: [parts.map(p => names[p]).join(', ') || (job.flexible ? 'Flexible' : ''), parts.length && job.flexible ? 'Flexible hours' : ''], ...(job.starts_now && !job.starts_on && {start: ['Right away']}), ...(!pay && job.tariff && {pay: ['By tariff', job.tariff]}),
-        papers: [[(job.licence || job.own_car) && 'Driving licence', ...(job.papers || [])].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase())]},
+        papers: [[(job.licence || job.own_car) && 'Driving licence', ...(job.papers || [])].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase())], ...more},
       papers: [job.licence && 'Driving licence', job.own_car && 'Own car', ...(job.papers || []).map(p => p.replace(/^./, c => c.toUpperCase()))].filter(Boolean),
       ad: {also_on: (others || []).map(o => [o.source_name, o.company, o.url].filter(Boolean).join(', ')).join(' · ')}
     }
