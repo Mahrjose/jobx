@@ -21,12 +21,15 @@ const FILE_SCHEMA = '{}';
 const WATCH_SYSTEM = 'Part of the private version.';
 const WATCH_USER = 'Part of the private version.';
 const WATCH_SCHEMA = '{}';
+const ASK_SYSTEM = 'Part of the private version.';
+const ASK_USER = 'Part of the private version.';
+const ASK_SCHEMA = '{}';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
 // Everything the intelligence does. [key of its step, name, what it does, whether it already works]
 export const ROLES = [
   ['In the Background', [['read','Reader','Understands each new ad: tasks, requirements, facts only the text gives away, and insights.', true], ['match','Advisor','Looks at your best jobs side by side: where to apply first, why, and what to watch out for.', true],
     ['watch','Source Watcher','When a source breaks, compares its page with before and says what probably happened.', true], ['market','Market Insights','What all ads together say: wanted skills, pay, who keeps searching.', false]]],
-  ['When You Ask', [['assistant','Assistant','Answers questions about your jobs and drafts applications.', false], ['cv','CV Parser','Fills your profile from a CV.', true], ['file','File Reader','Turns text and PDF ads you added into jobs.', true]]]
+  ['When You Ask', [['assistant','Assistant','Answers questions about your jobs and drafts applications.', true], ['cv','CV Parser','Fills your profile from a CV.', true], ['file','File Reader','Turns text and PDF ads you added into jobs.', true]]]
 ];
 export const LLM_START = {
   connections: [{id:'main', kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret:'OPENROUTER_API_KEY', models: [{id:'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5}, {id:'mistralai/mistral-5-flash', in: 0.084, out: 0.24}, {id:'deepseek/deepseek-v4.1-flash-1214', in: 0.02, out: 0.1}]}],
@@ -35,6 +38,7 @@ export const LLM_START = {
     stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', effort:'none', max: 5000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
     stepOf({id:'match', name:'Advisor', key:'match', fixed:true, about:'Compares your best jobs with each other and with your profile.', after:'read', effort:'medium', timeout: 90, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 9000}),
     stepOf({id:'watch', name:'Source Watcher', key:'watch', fixed:true, about:'Explains why a source stopped working. Code notices it, the model only explains.', system: WATCH_SYSTEM, user: WATCH_USER, schema: WATCH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
+    stepOf({id:'assistant', name:'Assistant', key:'assistant', fixed:true, about:'Answers questions about your jobs and drafts applications. It never changes or sends anything itself.', trigger:'manual', system: ASK_SYSTEM, user: ASK_USER, schema: ASK_SCHEMA, effort:'low', max: 5000, timeout: 60, retries: 1, reuse: false, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
     stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
   ],

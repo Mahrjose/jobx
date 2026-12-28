@@ -293,6 +293,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <script src="/sync.js"></script>
 <script type="module">
 import {getHome} from '/home.js';
+import {startAssistant} from '/assistant.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -653,6 +654,7 @@ function head(job, extra){
 // ---- The job in a window of its own, on top of the blurred board ----
 let boxJob = null, noteOpen = false;
 const box = $('jobbox');
+let helper = null; // the Assistant, only with the backend
 /** Finishes a card. In the list it opens the window, in the window it shows everything. */
 function finish(li, acts, job, content, inBox){
   li.append(acts);
@@ -665,7 +667,7 @@ function finish(li, acts, job, content, inBox){
   return li;
 }
 function drawBox(){
-  if (!boxJob || typingIn(box)) return;
+  if (!boxJob || typingIn($('jobinside'))) return;
   const job = jobs.find(j => j.id === boxJob);
   if (!job) return box.close();
   const inside = $('jobinside'), same = inside.dataset.id === job.id, at = box.scrollTop, card = (TRACKED.includes(stateOf(job)) ? application : row)(job, true), close = button('', () => box.close());
@@ -678,7 +680,14 @@ function drawBox(){
   opener.className = 'opennote';
   opener.append(icon('note'));
   labelNote(opener, job);
-  inside.replaceChildren(make('div', {className:'bar'}, name, opener, close, note), make('ul', {className:'jobs'}, card));
+  const ask = helper && button('', () => { openNote(false); helper.about(job) });
+  if (ask){
+    ask.className = 'askjob';
+    ask.append(icon('language'));
+    ask.setAttribute('aria-label', 'Ask the Assistant about this job');
+    ask.dataset.why = 'Ask about this job';
+  }
+  inside.replaceChildren(make('div', {className:'bar'}, ...[name, ask, opener, close, note].filter(Boolean)), make('ul', {className:'jobs'}, card));
   openNote(noteOpen, true);
   box.scrollTop = same ? at : 0;
 }
@@ -706,9 +715,11 @@ function show(job){
   boxJob = job.id;
   drawBox();
   if (box.open) return;
-  box.append($('tip'), $('toast')); // whatever is not in the window lies under the blur
+  const typing = helper?.panel.contains(document.activeElement);
+  box.append($('tip'), $('toast'), ...helper ? [helper.panel] : []); // whatever is not in the window lies under the blur
   box.showModal();
   box.focus(); // not the close button, which would start with a ring around it
+  helper?.moved(typing);
   window.history.pushState({job: job.id}, ''); // so the back button of a phone closes the window, not the page
 }
 box.addEventListener('click', event => { if (event.target === box) box.close() });
@@ -718,7 +729,8 @@ box.addEventListener('close', () => {
   noteOpen = false;
   delete $('jobinside').dataset.id;
   $('jobinside').replaceChildren();
-  document.body.append($('tip'), $('toast'));
+  document.body.append($('tip'), $('toast'), ...helper ? [helper.panel] : []);
+  helper?.moved(false);
   showTip(null);
   if (window.history.state?.job) window.history.back();
   document.querySelector(`#list [data-id="${CSS.escape(id || '')}"] [aria-haspopup]`)?.focus({preventScroll: true});
@@ -1114,6 +1126,7 @@ async function loadJobs(){
 }
 tab = tabNow();
 loadMine();
+if (window.jobx) helper = startAssistant({make, icon, stateOf, show, mark, findJob: id => jobs.find(j => j.id === id), titleOf: job => cleanTitle(job.title)});
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
 addEventListener('jobx-changed', () => { loadMine(); render() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs() });

@@ -1477,7 +1477,7 @@ function freeName(base, taken){ let name = base, n = 2; while (taken.includes(na
 
 // Everything a prompt can use. Real values come from your profile and from a job on the board.
 function values(step, job){
-  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', jobs: '(your best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', today: new Date().toISOString().slice(0, 10)};
+  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', jobs: '(your best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', applications: '(your applications, with dates)', notes: '(your notes)', looking_at: '(the job you have open)', ads: '(the full text of the ads it reads)', talk: '(your conversation)', today: new Date().toISOString().slice(0, 10)};
   for (const f of JOB_FIELDS) out['job.' + f] = job ? jobValue(job, f) : `(${f} of the job)`;
   for (const b of llm().blocks) out['text.' + b.name] = b.text;
   for (const s of before(step)) out[s.key + '.output'] = `(result of “${s.name}”)`;
