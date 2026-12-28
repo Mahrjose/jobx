@@ -598,7 +598,7 @@ function sourceRow(source){
   };
   describe();
   const {type} = source.get(), active = settings.searches.filter(s => s.on).length;
-  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : Object.keys(rulesOf(source).take || {}).length ? 'Filtered' : 'On' : type === 'hand' ? 'By hand' : type === 'search' ? 'Needs a reader' : '';
+  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : Object.keys(rulesOf(source).take || {}).length ? 'Filtered' : 'On' : type === 'hand' ? 'By hand' : '';
   const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : '')}, state), button));
   row.dataset.id = id;
   if (!open) return row;
@@ -617,7 +617,7 @@ function sourceRow(source){
     return make('label', {className: wide ? 'wide' : ''}, label, e);
   };
   const leave = (text, question, act) => { const b = make('button', {type:'button', className:'quiet'}, text); b.addEventListener('click', () => { if (!confirm(question)) return; openSource = null; act(); save(); drawSources() }); return b };
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'Its reader for the new pipeline is not built yet. You can already set up your searches.')]),
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is huge, so only what your searches find is read. Set them up here, then connect it.'), connectSearch(source)]),
     connected && takeForm(source),
     connected && !source.fixed && leave('Disconnect', `Stop scanning ${source.get().name}? Its jobs leave the board, nothing is deleted.`, () => source.set({connected: false})),
     source.remove && leave('Remove', `Remove ${source.get().name}? Its jobs leave the board.`, source.remove)));
@@ -656,6 +656,12 @@ function takeForm(source){
     words('only', 'The title has one of these words', 'student, aushilfe, …'), words('never', 'Never with these words in the title or company', 'call center, promoter, …'),
     make('p', {className:'hint'}, 'Separate words with commas. Ads that your words rule out are not even opened.'), make('label', {}, 'Look for changes in known ads', again), intakeOf(source.id));
   return box;
+}
+/** A source that is read by searches needs no address, only a switch. */
+function connectSearch(source){
+  const b = make('button', {type:'button', className:'main'}, 'Connect Now');
+  b.addEventListener('click', () => { source.set({connected: true}); source.turn(true); save(); drawSources(); $('connected').querySelector(`[data-id="${source.id}"] .end button`).focus() });
+  return b;
 }
 /** Type and address, "Look for Jobs", what was found, and the button that takes it over. */
 function connectForm(source){

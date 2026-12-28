@@ -19,7 +19,7 @@ export function leftOut(job, take){
   const words = byWords(job, take), kinds = job.kinds || [], level = l => LEVELS.indexOf(l);
   if (words) return words;
   if (take.kinds?.length && kinds.length && !kinds.some(k => take.kinds.includes(KIND[k]))) return `Is ${kinds.map(k => NAME[k] || k).join(', ')}`;
-  if (take.students && !kinds.includes('werkstudent') && !job.enrolled && !/student|studierende/i.test(job.title || '')) return 'Not made for students';
+  if (take.students && !['werkstudent', 'internship'].some(k => kinds.includes(k)) && !job.enrolled && !/student|studierende/i.test(job.title || '')) return 'Not made for students';
   if (take.groups?.length && job.track && !take.groups.includes(job.track)) return `Is ${GROUP[job.track]}`;
   if (take.german && level(job.german) > level(take.german)) return `German above ${take.german}: ${job.german}`;
   if (+take.km && job.workplace !== 'remote' && job.km != null && +job.km > +take.km) return `Farther than ${take.km} km`;
