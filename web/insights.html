@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>jobx insights</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button,select,input[type=search],input[type=text]{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 14px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1080px;margin:auto;padding:0 max(16px,3vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+:root{--mute:light-dark(#b3bdce,#4a5262);--none:light-dark(#e6e9ef,#2a2f39)}
+body{padding-bottom:40px}
+header{padding:24px 0 12px}
+header .wrap{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+h1{font-size:34px;line-height:1.05;margin:0}
+h1 a{color:inherit;text-decoration:none}
+#status{margin:0;color:var(--soft)}
+.top{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:inherit;text-decoration:none;font-weight:500}
+#status+.top{margin-left:auto}
+.top:hover,.top[aria-current]{color:var(--blue)}
+.top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main::before{content:"";display:block;height:2px;background:var(--ink)}
+#switch{display:flex;width:fit-content;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin:16px 0}
+#switch a{display:flex;align-items:center;min-height:42px;padding:0 20px;background:var(--panel);color:inherit;text-decoration:none}
+#switch a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
+#switch a:focus-visible{outline-offset:-3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wide{grid-column:1/-1}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.card h2{display:flex;gap:10px;align-items:center;margin:0;font-size:18px;line-height:1.3}
+.card .sub{margin:4px 0 14px;font-size:14px;color:var(--soft)}
+.sign{flex:none;display:flex;border-radius:7px}
+.sign svg{width:28px;height:28px;padding:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.amber{background:light-dark(#ffecc2,#4a3508);color:light-dark(#7a4d00,#ffcf66)}.green{background:light-dark(#d6f5e2,#123c26);color:light-dark(#0b6b38,#7fe3a8)}.violet{background:light-dark(#ece3ff,#33245c);color:light-dark(#5a2fc2,#c5adff)}.blue{background:light-dark(#dfe8fd,#1c2f57);color:light-dark(#1546a8,#a9c6ff)}.red{background:light-dark(#ffdeda,#4d1b18);color:light-dark(#a80f17,#ffb1ac)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:0 0 14px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--rule)}
+.stats div{background:var(--panel);padding:13px 18px}
+.stats dt{font-size:14px;color:var(--soft)}
+.stats dd{margin:2px 0 0;font-size:28px;font-weight:700;line-height:1.2}
+.stats small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.bars{display:grid;grid-template-columns:minmax(0,max-content) 1fr;gap:9px 12px;align-items:center;font-size:15px}
+.bars .b{display:flex;gap:8px;align-items:center}
+.bars i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--blue)}
+.bars i.m{background:var(--mute)}
+.bars em{flex:none;font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin:14px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--blue)}
+.legend i.m{background:var(--mute)}
+.say{margin:0;padding-left:20px}.say li+li{margin-top:6px}
+.card svg.chart{display:block;width:100%;height:auto}
+.chart text{font-size:13px;fill:var(--soft)}.chart .v{fill:var(--ink);font-weight:700}
+.scroll{overflow-x:auto}.scroll .chart{min-width:620px}
+.empty{padding:18px;border:1px dashed var(--rule);border-radius:10px;color:var(--soft)}
+.empty b{color:var(--ink)}.empty ul{margin:8px 0 0;padding-left:20px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}.bars>span:nth-child(odd){max-width:128px}.stats dd{font-size:24px}#status{order:3;width:100%}#status+.top{margin-left:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1><a href="/">jobx</a></h1><p id="status" role="status">Loading…</p><a class="top" href="/insights" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
+<main class="wrap">
+<nav id="switch" aria-label="Which insights"><a href="/insights/you">You</a><a href="/insights">The Market</a></nav>
+<div id="page"></div>
+</main>
+<script src="/config.js"></script>
+<script src="/sync.js"></script>
+<script type="module">
+import {marketOf, youOf} from '/insights.js';
+const ICONS = {star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', lang: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5', check: 'M5 13l4 4L19 7', pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10', field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3'};
+const BLUE = 'var(--blue)', MUTE = 'var(--mute)';
+// Names of companies and skills come from ads, so every text goes through here.
+const esc = text => String(text).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const card = (color, icon, title, sub, body, wide = false) => `<section class="card${wide ? ' wide' : ''}"><h2><span class="sign ${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg></span>${title}</h2><p class="sub">${sub}</p>${body}</section>`;
+const stats = rows => `<dl class="stats">${rows.map(([name, value, more]) => `<div><dt>${name}</dt><dd>${value}<small>${more}</small></dd></div>`).join('')}</dl>`;
+/** rows: [name, number, blue?] */
+const bars = (rows, most = Math.max(1, ...rows.map(r => r[1])), unit = '') => `<div class="bars">${rows.map(([name, n, blue]) => `<span>${esc(name)}</span><span class="b"><i class="${blue ? '' : 'm'}" style="width:${n ? Math.max(1, n / most * 78).toFixed(1) : 0}%"></i><em>${n}${unit}</em></span>`).join('')}</div>`;
+const legend = (blue, grey) => `<p class="legend"><span><i></i>${blue}</span><span><i class="m"></i>${grey}</span></p>`;
+const chart = (width, height, label, body) => `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+/** Columns standing on a line. rows: [label below, number, blue?, words for the mouse, show the number?] */
+function columns(rows, label, more = ''){
+  const width = 460, step = (width - 20) / rows.length, thick = Math.min(26, step * .62), most = Math.max(1, ...rows.map(r => r[1]));
+  return chart(width, 178, label, `<line x1="10" x2="450" y1="150" y2="150" stroke="var(--rule)"/>${rows.map(([name, n, blue, said, show], i) => {
+    const x = 10 + step * i + (step - thick) / 2, h = n / most * 116, r = Math.min(4, h), mid = (x + thick / 2).toFixed(1);
+    return `<g><title>${esc(said)}</title><rect x="${(10 + step * i).toFixed(1)}" y="10" width="${step.toFixed(1)}" height="140" fill="transparent"/>${n ? `<path d="M${x.toFixed(1)} 150v${-(h - r).toFixed(1)}q0-${r} ${r}-${r}h${(thick - 2 * r).toFixed(1)}q${r} 0 ${r} ${r}V150z" fill="${blue ? BLUE : MUTE}"/>` : ''}${show ? `<text class="${blue ? 'v' : ''}" x="${mid}" y="${(142 - h).toFixed(1)}" text-anchor="middle">${n}</text>` : ''}<text x="${mid}" y="170" text-anchor="middle">${esc(name)}</text></g>`;
+  }).join('')}${more}`);
+}
+const euro = n => n == null ? '–' : (n % 1 ? n.toFixed(2) : n) + ' €', share = (n, all) => all ? Math.round(n / all * 100) + ' %' : '–', plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const short = date => new Date(date).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function market(m, applied){
+  const g = m.german, dayMost = Math.max(...m.days), best = m.days.indexOf(dayMost), quiet = m.days.indexOf(Math.min(...m.days)), payMost = Math.max(...m.pays.map(p => p[1]));
+  return stats([['Ads read', m.ads, `${m.online} still online`], ['No German asked', share(g.none, m.ads), `${g.none} of ${m.ads}`], ['Middle pay', euro(m.median), 'an hour'], ['Work from home, partly', share(m.hybrid, m.ads), `${m.hybrid} hybrid, ${m.remote} fully remote`]]) +
+  `<div class="grid"><div id="says" class="wide" hidden></div>` +
+  card('blue', 'list', 'From All Ads to You', `Every ad your ${m.sources} sources had since ${short(m.since)}`, bars([['Ads read', m.ads], ['On your board', m.board], ['Break none of your rules', m.fine, true], ['You applied', applied, true]]), true) +
+  card('red', 'lang', 'German They Ask For', 'All ads. “Probably some” means the ad is in German but names no level', bars([['None or not mentioned', g.none, true], ['A1–A2', g.little, true], ['Probably some', g.some], ['B1', g.b1], ['B2', g.b2], ['C1', g.c1]]) + legend('Little or no German', 'More than that')) +
+  card('green', 'check', 'Skills They Want', `The ${m.with_skills} ads that name computer skills`, m.skills.length ? bars(m.skills.map(([name, ...rest]) => [name[0].toUpperCase() + name.slice(1), ...rest])) + legend('In your profile', 'Not in your profile') : '<p class="sub">None yet.</p>') +
+  card('green', 'pay', 'Pay per Hour', `${m.pay.length} of ${m.ads} ads name an hourly pay. The middle one is blue`, columns(m.pays.map(([from, n], i) => [i === 12 ? '24+' : from % 2 ? '' : from + ' €', n, from === Math.floor(m.median), `${from}${i === 12 ? ' € or more' : `–${from + 1} €`}: ${plural(n, 'ad')}`, n === payMost]), 'How many ads pay how much per hour')) +
+  card('violet', 'cal', 'When New Ads Go Up', `The weekday the ads were posted. Most on a ${FULL[best]}`, columns(m.days.map((n, i) => [DAYS[i], n, i === best, `${FULL[i]}: ${plural(n, 'ad')}`, i === best || i === quiet]), 'New ads by weekday')) +
+  card('violet', 'field', 'Who Is Hiring', 'Ads online right now, from everywhere your sources look', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on your board', 'Mostly left out by your filters'), true) + '</div>';
+}
+
+/** Where the applications went. Every ribbon is as thick as the number of applications in it. */
+function flow(y){
+  const f = y.flow, unit = Math.min(26, 190 / y.n), first = [['Waiting', f.waiting], ['Rejected', f.no], ['Closed', f.out], ['Interview', f.interview, true]].filter(r => r[1]), then = [['Offer', f.offer, true], ['Rejected', f.after_no], ['Closed', f.after_out], ['Still open', f.after_open]].filter(r => r[1]);
+  const size = n => Math.max(3, n * unit), tall = rows => rows.reduce((h, r) => h + Math.max(size(r[1]), 30) + 14, 0), height = Math.max(tall(first) + 20, tall(then) + 20, y.n * unit + 40, 120);
+  const ribbon = (x1, y1, x2, y2, h, blue) => { const m = (x1 + x2) / 2; return `<path d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}V${y2 + h}C${m} ${y2 + h} ${m} ${y1 + h} ${x1} ${y1 + h}z" fill="${blue ? BLUE : MUTE}" opacity=".4"/>` };
+  const node = (x, top, n, name, blue) => `<rect x="${x}" y="${top}" width="10" height="${size(n)}" rx="2" fill="${blue ? BLUE : MUTE}"/><text class="v" x="${x + 18}" y="${top + size(n) / 2 - 1}">${name}</text><text x="${x + 18}" y="${top + size(n) / 2 + 15}">${n}</text>`;
+  let out = '', left = 20, top = 20, at = null;
+  const place = (rows, x, startY) => { let pos = startY; return rows.map(r => { const here = pos + Math.max(0, (30 - size(r[1])) / 2); pos += Math.max(size(r[1]), 30) + 14; return [r, x, here] }) };
+  for (const [[name, n, blue], x, here] of place(first, 400, top)){ out += ribbon(110, left, x, here, size(n), blue) + node(x, here, n, name, blue); left += size(n); if (name === 'Interview') at = here }
+  if (at != null) for (const [[name, n, blue], x, here] of place(then, 680, Math.max(20, Math.min(at, height - tall(then))))){ out += ribbon(495, at, x, here, size(n), blue) + node(x, here, n, name, blue); at += size(n) }
+  return `<div class="scroll">${chart(830, Math.ceil(height), `Of ${y.n} applications, ${y.interviews} led to an interview`, `<rect x="100" y="20" width="10" height="${y.n * unit}" rx="2" fill="${BLUE}"/><text class="v" x="90" y="${20 + y.n * unit / 2}" text-anchor="end">Applied</text><text x="90" y="${36 + y.n * unit / 2}" text-anchor="end">${y.n}</text>${out}`)}</div>`;
+}
+/** The last half year, a column per week. */
+function calendar(days){
+  const today = new Date(), start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7 - 25 * 7);
+  let cells = '', months = '';
+  for (let w = 0; w < 26; w++) for (let d = 0; d < 7; d++){
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d), n = days[`${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`] || 0;
+    if (day > today) continue;
+    if (day.getDate() === 1 || (!w && !d)) months += w || day.getDate() < 20 ? `<text x="${40 + w * 30}" y="14">${day.toLocaleDateString('en-GB', {month: 'short'})}</text>` : '';
+    cells += `<rect x="${40 + w * 30}" y="${24 + d * 22}" width="26" height="18" rx="3" fill="${n ? BLUE : 'var(--none)'}" opacity="${n ? [.35, .55, .78, 1][Math.min(n, 4) - 1] : 1}"><title>${short(day)}: ${n ? plural(n, 'step') : 'nothing'}</title></rect>`;
+  }
+  return `<div class="scroll">${chart(830, 182, 'What you did on each day of the last half year', `${[[0, 'M'], [2, 'W'], [4, 'F']].map(([i, t]) => `<text x="30" y="${38 + i * 22}" text-anchor="end">${t}</text>`).join('')}${months}${cells}`)}</div>`;
+}
+function you(y){
+  const later = [];
+  let cards = '';
+  if (y.n >= 5) cards += card('violet', 'send', 'Where Your Applications Went', 'All since you started', flow(y), true); else later.push('Where your applications went: from 5 applications');
+  if (y.n >= 5 && y.weeks.length >= 2) cards += card('blue', 'chart', 'Applications per Week', 'This week in blue', columns(y.weeks.map(([day, n], i, all) => [(all.length - 1 - i) % 2 ? '' : short(day), n, i === all.length - 1, `Week of ${short(day)}: ${plural(n, 'application')}`, i === all.length - 1 || n === Math.max(...all.map(w => w[1]))]), 'Applications per week'));
+  else later.push('Applications per week: from 5 applications in 2 weeks');
+  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'What Gets You Answers', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('What gets you answers: from 10 applications');
+  if (y.n) cards += card('violet', 'cal', 'Your Search, Day by Day', 'Darker means more: applied, followed up, interviews', calendar(y.days), true);
+  return stats([['Applied', y.n, y.n ? `${y.thisWeek} this week` : 'none yet'], ['Got an answer', y.n ? share(y.answered, y.n) : '–', `${y.answered} of ${y.n}`], ['Interviews', y.interviews, y.n ? `${share(y.interviews, y.n)} of all` : 'none yet'], ['Usual wait', y.wait == null ? '–' : y.wait ? plural(y.wait, 'day') : 'Same day', 'until the first answer']]) +
+    `<div class="grid">${cards}${later.length ? `<div class="empty wide"><b>${cards ? 'More charts come with more applications' : 'Your charts start with your first application'}</b><ul>${later.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`;
+}
+
+const saved = key => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } };
+const file = async name => { if (window.jobx) return window.jobx.file(name); const a = await fetch(`/board-data/${name}.json`, {cache: 'no-cache'}); if (!a.ok) throw 0; return a.json() };
+const box = document.getElementById('page'), status = document.getElementById('status');
+let counted = null, said = null;
+/** The sentences of the model come after the charts, because it takes a few seconds the first time each day. */
+function says(){
+  const place = document.getElementById('says');
+  if (!place || !said?.points?.length) return;
+  place.outerHTML = card('amber', 'star', 'What This Means', 'Written by the model from the numbers below, once a day', `<ul class="say">${said.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`, true);
+}
+async function draw(){
+  const mine = location.pathname.replace(/\/$/, '').endsWith('/you');
+  for (const a of document.querySelectorAll('#switch a')) if (a.pathname.endsWith('/you') === mine) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  const y = youOf(saved('jobx-mine').marks);
+  if (mine){ status.textContent = 'Insights'; box.innerHTML = you(y); return }
+  if (!counted){
+    box.replaceChildren();
+    try { counted = await file('market') } catch { status.textContent = 'The numbers could not be loaded. Reload the page to try again.'; return }
+    if (location.pathname.replace(/\/$/, '').endsWith('/you')) return;
+  }
+  status.textContent = 'Insights';
+  if (!counted.ads){ box.innerHTML = '<p class="empty"><b>No ads yet.</b> The charts start with the first scan.</p>'; return }
+  box.innerHTML = market(marketOf(counted, saved('jobx-settings').profile), y.n);
+  says();
+  if (!said && window.jobx) try { said = await window.jobx.api('market'); says() } catch { said = {} } // the charts are complete without it
+}
+document.getElementById('switch').addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+  event.preventDefault();
+  if (link.href !== location.href) history.pushState(null, '', link.href);
+  draw();
+});
+addEventListener('popstate', draw);
+addEventListener('jobx-changed', draw);
+await window.jobx?.ready;
+draw();
+</script>
+</body>
+</html>
