@@ -695,7 +695,7 @@ function openNote(open, quiet){
   if (open){ area.focus(); area.setSelectionRange(area.value.length, area.value.length) }
 }
 box.addEventListener('click', event => { if (noteOpen && !event.target.closest('.note,.opennote,#toast')) openNote(false) });
-box.addEventListener('keydown', event => { // the first Escape closes the note, the second one the window
+document.addEventListener('keydown', event => { // the first Escape closes the note, the second one the window
   if (event.key !== 'Escape' || !noteOpen) return;
   event.preventDefault();
   openNote(false);
