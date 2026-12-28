@@ -1,4 +1,5 @@
-// What to take from a source: the filter that is set for it on the Manage page. {kinds, students, groups, german, km, only, never}, all optional.
+// What to take from a source: the filter that is set for it on the Manage page. {kinds, students, groups, german, km, only, never, abroad}, all optional.
+// abroad: false is for companies that list their jobs of all countries. The page connector writes the country behind a town that is not in Germany.
 // What an ad doesn't say is no reason to leave it out. Only "for students" needs a clear sign.
 import {LEVELS} from './silver/levels.js';
 
@@ -22,6 +23,7 @@ export function leftOut(job, take){
   if (take.students && /schüler|pupils/i.test(job.title || '') && !/stud/i.test(job.title)) return 'Is for school pupils';
   if (take.students && !['werkstudent', 'internship'].some(k => kinds.includes(k)) && !job.enrolled && !/student|studierende/i.test(job.title || '')) return 'Not made for students';
   if (take.groups?.length && job.track && !take.groups.includes(job.track)) return `Is ${GROUP[job.track]}`;
+  if (take.abroad === false && /, \p{Lu}/u.test(job.town || '')) return `Is in ${job.town}`;
   if (take.german && level(job.german) > level(take.german)) return `German above ${take.german}: ${job.german}`;
   if (+take.km && job.workplace !== 'remote' && job.km != null && +job.km > +take.km) return `Farther than ${take.km} km`;
   return null;
