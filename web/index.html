@@ -159,7 +159,6 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .note div{display:flex;justify-content:space-between;align-items:center;min-height:24px;font-size:13px;color:var(--soft)}
 .note button{min-height:32px;border:0;background:none;padding:0 4px;color:inherit;text-decoration:underline;font-size:14px}
 .noted{display:inline-flex;vertical-align:-3px;margin-left:8px;color:light-dark(#a87400,#ffcf66);cursor:help}
-.fields label{margin:0}
 #empty{background:var(--panel);padding:40px 16px;margin:0;text-align:center}
 #next{margin:16px auto 0;display:block}
 #toast{position:fixed;z-index:8;right:20px;top:20px;width:min(340px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;min-height:56px;font-weight:500;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
@@ -173,12 +172,20 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .next{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin:8px 0 0;font-weight:500}
 .next svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .closed h2,.closed .facts{opacity:.6}
-.log{list-style:none;margin:0;padding:0;font-size:15px}
-.log li{display:flex;gap:12px;padding:3px 0}
-.log time{flex:none;width:64px;color:var(--soft)}
-.fields{display:flex;flex-wrap:wrap;gap:10px 14px}
-.fields label{flex:1 1 200px;max-width:280px;font-size:14px;color:var(--soft)}
-.fields input{width:100%;min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 12px;font-size:16px;color:var(--ink)}
+.track .log{list-style:none;margin:0;padding:18px 18px 6px;background:var(--panel);border-top:1px solid var(--rule)}
+.log li{position:relative;display:flex;gap:14px;padding-bottom:20px}
+.log li:not(:last-child)::before{content:"";position:absolute;left:6px;top:20px;bottom:-4px;width:2px;background:light-dark(#c3cbd9,#3d4452)}
+.log li:has(+.next-step)::before{background:none;border-left:2px dashed light-dark(#c3cbd9,#3d4452)}
+.log .at{flex:none;width:14px;height:14px;margin-top:5px;border-radius:50%;background:light-dark(#9aa6ba,#646e80)}
+.log .now .at{background:var(--blue);box-shadow:0 0 0 4px light-dark(#dfe8fd,#1c2f57)}
+.log .next-step .at{background:none;border:2px solid light-dark(#9aa6ba,#646e80)}
+.log li>div{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;min-width:0;flex:1}
+.log b{flex:1 0 100%;font-weight:600}
+.log .next-step b{font-weight:500;color:var(--soft)}
+.log li>div>span{font-size:14.5px;color:var(--soft)}
+.log .plain{min-height:0;border:0;background:none;padding:0;font-size:14.5px;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.log input{min-height:40px;border:1px solid var(--rule);background:var(--panel);border-radius:6px;padding:0 10px;font:inherit;font-size:16px;color:var(--ink)}
+.track>.acts{margin:0;padding:12px 18px;border-top:1px solid var(--rule)}
 .more .acts{margin:0}
 #kinds{display:inline-flex;margin-top:16px}
 #kinds button{min-height:40px;padding:0 20px;border-radius:0;color:var(--ink);border-right-width:0}
@@ -759,26 +766,42 @@ function moveTo(job, stage, text, extra = {}){
 }
 const history = m => m.log || [{text:'Applied', at: m.at}];
 
-function applicationDetails(job){
-  const {m, stage} = progress(job), box = make('div', {className:'more'});
-  box.append(make('ol', {className:'log'}, ...history(m).map(e => make('li', {}, make('time', {}, new Date(e.at).toLocaleDateString('en-GB', {day:'numeric', month:'short'})), e.text))));
-  const field = (label, type, value, save) => {
-    const input = make('input', {type, value, id: label.toLowerCase().replace(/ /g, '-') + '-' + job.id});
+/** Everything that happened with an application, from top to bottom, and below it what comes next. */
+function timeline(job){
+  const {m, stage, due, group, when} = progress(job), steps = history(m), list = make('ol', {className:'log'});
+  const step = (text, note, kind, ...extra) => list.append(make('li', {className: kind}, make('span', {className:'at'}), make('div', {}, make('b', {}, text), note ? make('span', {}, note) : '', ...extra.filter(Boolean))));
+  const day = at => { const n = daysSince(at); return short(at) + (n < 2 ? ' · ' + daysAgo(n).toLowerCase() : '') };
+  /** A date to fill in, or, if there is one already, a button that opens it. */
+  const dateField = (label, type, value, save) => {
+    const input = make('input', {type, value, max: type === 'date' ? isoDay(new Date()) : ''});
+    input.setAttribute('aria-label', label);
     input.addEventListener('change', () => { input.blur(); save(input.value) });
-    return make('label', {}, label, input);
+    if (!value) return input;
+    const change = button('Change Date', () => { change.replaceWith(input); input.focus() });
+    change.className = 'plain';
+    return change;
   };
-  const applied = field('Applied On', 'date', isoDay(m.at), value => {
+  // The day can only be put right while nothing else has happened. After that it is part of the history.
+  const justApplied = steps.length === 1 && stage === 'waiting';
+  steps.forEach((e, i) => step(e.text, day(e.at), i === steps.length - 1 ? 'now' : '', justApplied && dateField('Applied on', 'date', isoDay(m.at), value => {
     if (!value || value > isoDay(new Date())) return render();
     const at = new Date(value + 'T12:00').toISOString();
-    setMark(job, {...m, at, log: history(m).map((e, i) => i ? e : {...e, at})}, 'Date changed');
-  });
-  const interview = stage === 'interview' && field('Interview Date and Time', 'datetime-local', m.interview || '', value => setMark(job, {...m, interview: value}, value ? 'Interview date saved' : 'Interview date removed'));
-  box.append(make('div', {className:'fields'}, interview, applied));
-  const extra = make('div', {className:'acts'});
-  if (stage === 'waiting') extra.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
-  extra.append(button('Move Back to New', () => mark(job, null)));
-  box.append(extra, ...detailView(job));
-  return box;
+    setMark(job, {...m, at, log: [{...e, at}]}, 'Date changed');
+  })));
+  const clock = when?.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+  if (stage === 'waiting') step('Follow Up', group === 'due' ? 'It is time. Call or email them' : `If you hear nothing by ${short(due)}`, 'next-step');
+  if (stage === 'interview') step('Interview', !when ? 'When is it?' : `${short(when)} at ${clock}${when < new Date() ? '. How did it go?' : ''}`, 'next-step',
+    dateField('Interview date and time', 'datetime-local', m.interview || '', value => setMark(job, {...m, interview: value}, value ? 'Interview date saved' : 'Interview date removed')));
+  if (stage === 'offer') step('Your Answer', 'Accept or decline the offer', 'next-step');
+  return list;
+}
+function applicationDetails(job){
+  const {m, stage} = progress(job), days = daysSince(m.at), acts = make('div', {className:'acts'});
+  if (stage === 'waiting') acts.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
+  acts.append(button('Move Back to New', () => mark(job, null)));
+  const head = title('send', 'violet', 'Your Application');
+  if (!CLOSED[stage] && days > 0) head.append(make('small', {}, days === 1 ? '1 day' : days + ' days'));
+  return make('div', {className:'more'}, make('section', {className:'glance track'}, make('div', {}, head), timeline(job), acts), ...detailView(job));
 }
 function application(job, inBox){
   const {m, stage, due, group, when} = progress(job), count = m.followed?.length || 0;
@@ -797,7 +820,7 @@ function application(job, inBox){
   const li = make('li', {className: group === 'closed' ? 'closed' : ''}, head(job, job.gone && 'ad is offline'),
     make('ul', {className:'must'}, tag({icon: badge[0], text: badge[1], color: badge[2]})),
     make('ul', {className:'facts'}, ...job.tags.filter(t => ['type','field','hours','pay'].includes(t.icon)).map(t => tag(t))),
-    make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' || group === 'closed' ? 'hours' : 'check'), next));
+    !inBox && make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' || group === 'closed' ? 'hours' : 'check'), next));
   const acts = make('div', {className:'acts'}, adLink(job));
   const followUp = () => moveTo(job, 'waiting', 'Followed up', {followed: [...(m.followed || []), new Date().toISOString()]});
   const gotInterview = () => { moveTo(job, 'interview', 'Got an interview'); show(job) };
