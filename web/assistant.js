@@ -36,6 +36,7 @@ const style = `
 #talk .draft b{display:block;margin-bottom:6px}
 #talk .draft .copy{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 6px 6px 14px;border-bottom:1px solid var(--rule);font-size:14px;color:var(--soft)}
 #talk .draft .copy button{min-height:34px;font-size:14px;padding:0 12px}
+#talk .draft .missing{padding:10px 14px;margin:0;border-bottom:1px solid var(--rule);font-size:14px;background:light-dark(#fff8e3,#2d2713)}#talk .draft .missing b{display:inline;font-weight:600}
 #talk .wait{display:flex;gap:5px;padding:8px 0}
 #talk .wait i{width:8px;height:8px;border-radius:50%;background:var(--soft);animation:wait 1s infinite alternate}
 #talk .wait i:nth-child(2){animation-delay:.2s}#talk .wait i:nth-child(3){animation-delay:.4s}
@@ -91,12 +92,12 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
     }
     return out;
   }
-  function draftOf({subject, german, english}){
+  function draftOf({subject, german, english, missing = []}){
     const copy = button('Copy', async () => {
       try { await navigator.clipboard.writeText(german); copy.textContent = 'Copied' } catch { getSelection().selectAllChildren(text); copy.textContent = 'Press Ctrl+C' }
       setTimeout(() => { copy.textContent = 'Copy' }, 2000);
     }), text = make('span', {}, german);
-    return make('div', {className:'draft'}, make('div', {className:'copy'}, make('span', {}, 'To send'), copy), make('div', {}, subject && make('b', {}, subject), text), english && make('div', {}, make('b', {}, 'What it says'), english));
+    return make('div', {className:'draft'}, make('div', {className:'copy'}, make('span', {}, 'To send'), copy), missing.length > 0 && make('p', {className:'missing'}, make('b', {}, 'They ask for, but not in your profile: '), missing.join(', ')), make('div', {}, subject && make('b', {}, subject), text), english && make('div', {}, make('b', {}, 'What it says'), english));
   }
   function offer({do: what, job: id}){
     const job = findJob(id), [state, name, done] = DO[what] || [];
