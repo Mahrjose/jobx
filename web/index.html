@@ -199,6 +199,8 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #matchcards b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #matchcards small{display:block;font-size:14px;color:var(--soft);margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #matchcards .why{display:flex;gap:6px;font-size:14px;color:light-dark(#0a5a30,#8fe3b3)}
+#matchcards .says{display:block;margin:0 0 6px;font-size:14px}
+#matchcards .says b{display:inline;font-weight:600;color:var(--blue)}
 #matchcards .from{margin-top:auto;padding-top:8px;font-size:13px;color:var(--soft)}
 #matchcards svg{width:15px;height:15px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #matchcards .from svg{width:14px;height:14px;margin:0 5px 0 0;stroke-width:1.8}
@@ -552,8 +554,9 @@ function glance(d, job){
 function detailView(job){
   const d = detailsOf(job), {apply: a, company: c, ad} = d;
   const m = job.match, fits = m && ruled(block(title('star', 'green', `How It Fits You: ${m.score} of 100`), beside(block(null, group('For it', m.good)), block(null, group('Against it', [...new Set([...m.sunk, ...m.bad])]), group('The ad does not say', m.unknown, true)))));
+  const g = job.judge, says = g && (g.why || g.careful || g.hints?.length) && ruled(block(title('note', 'blue', `The Judge: ${VERDICT[g.verdict] || 'Worth applying'}`), g.why && make('p', {}, g.why), group('Watch out', [g.careful, ...(g.hints || [])].filter(Boolean), true)));
   const line = fits ? ruled : e => e;
-  return [glance(d, job), fits,
+  return [glance(d, job), says, fits,
     line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
       block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true)))),
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]])))),
@@ -730,16 +733,23 @@ function applications(rows){
 const FEW = 3;
 let matchNote = '', allMatches = false, matchOpen = null;
 const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
+/** Where the Judge puts a job. What it did not look at yet comes after what it recommends, what it would skip comes last. */
+const placeOf = j => !j.judge ? 500 - j.match.score : j.judge.verdict === 'skip' ? 1000 + j.judge.place : j.judge.place;
+const VERDICT = {first: 'Apply first', maybe: 'If you have time', skip: 'Rather skip', look: 'Also look at this'};
 function drawMatches(){
-  const best = tab === 'new' ? jobs.filter(j => j.match?.verdict === 'top' && stateOf(j) === 'new' && (!$('kind').value || j.track === $('kind').value)).sort((a, b) => b.match.score - a.match.score || SORT.new(a, b)) : [];
+  const best = tab === 'new' ? jobs.filter(j => j.match?.verdict === 'top' && stateOf(j) === 'new' && (!$('kind').value || j.track === $('kind').value)).sort((a, b) => placeOf(a) - placeOf(b) || b.match.score - a.match.score || SORT.new(a, b)) : [];
+  // Jobs that sank, but that the Judge would still look at. They come after the matches.
+  const count = best.length;
+  if (count) best.push(...jobs.filter(j => j.judge?.verdict === 'look' && j.match?.verdict !== 'top' && stateOf(j) === 'new' && (!$('kind').value || j.track === $('kind').value)).sort((a, b) => a.judge.place - b.judge.place));
   $('matches').hidden = !best.length;
   if (!best.length || typingIn($('matchopen'))) return;
   if (!best.some(j => j.id === matchOpen)) matchOpen = null;
   $('matchnote').textContent = matchNote;
   $('matchcards').replaceChildren(...(allMatches ? best : best.slice(0, FEW)).map(job => {
-    const b = make('button', {type:'button'}, make('b', {lang:'de'}, make('span', {className:'fit', title:'How well it fits, out of 100'}, String(job.match.score)), cleanTitle(job.title)),
+    const b = make('button', {type:'button'}, ...[make('b', {lang:'de'}, make('span', {className:'fit', title:'How well it fits, out of 100'}, String(job.match.score)), cleanTitle(job.title)),
       make('small', {}, [job.remote ? 'Remote' : job.place + distanceText(job), job.company].filter(Boolean).join(' · ')),
-      ...job.match.good.slice(0, 3).map(w => make('span', {className:'why'}, icon('check'), w)), from(job));
+      job.judge && make('span', {className:'says'}, VERDICT[job.judge.verdict] ? make('b', {}, VERDICT[job.judge.verdict] + (job.judge.why ? ': ' : '')) : '', job.judge.why || ''),
+      ...job.match.good.slice(0, 3).map(w => make('span', {className:'why'}, icon('check'), w)), from(job)].filter(Boolean));
     b.setAttribute('aria-expanded', job.id === matchOpen);
     b.addEventListener('click', () => {
       matchOpen = matchOpen === job.id ? null : job.id;

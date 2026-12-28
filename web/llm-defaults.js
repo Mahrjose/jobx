@@ -21,8 +21,8 @@ const FILE_SCHEMA = '{}';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
 // Everything the intelligence does. [key of its step, name, what it does, whether it already works]
 export const ROLES = [
-  ['In the Background', [['read','Reader','Understands each new ad: tasks, requirements, facts only the text gives away, and insights.', true], ['match','Judge','Compares the jobs worth it with your whole profile.', false],
-    ['top','Top Matches','Looks at the best jobs together: where to apply first, and why.', false], ['watch','Source Watcher','Notices when a site changed, and says what is probably wrong.', false], ['market','Market Insights','What all ads together say: wanted skills, pay, who keeps searching.', false]]],
+  ['In the Background', [['read','Reader','Understands each new ad: tasks, requirements, facts only the text gives away, and insights.', true], ['match','Judge','Looks at your best jobs side by side: where to apply first, why, and what to watch out for.', true],
+    ['watch','Source Watcher','Notices when a site changed, and says what is probably wrong.', false], ['market','Market Insights','What all ads together say: wanted skills, pay, who keeps searching.', false]]],
   ['When You Ask', [['assistant','Assistant','Answers questions about your jobs and drafts applications.', false], ['cv','CV Parser','Fills your profile from a CV.', true], ['file','File Reader','Turns text and PDF ads you added into jobs.', true]]]
 ];
 export const LLM_START = {
@@ -30,7 +30,7 @@ export const LLM_START = {
   blocks: [{id:'rules', name:'rules', text: RULES_TEXT}],
   steps: [
     stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', effort:'none', max: 5000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
-    stepOf({id:'match', name:'Match With Me', key:'match', fixed:true, about:'Compares the ad with your profile and gives a score with reasons.', after:'read', trigger:'both', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 4000}),
+    stepOf({id:'match', name:'Judge', key:'match', fixed:true, about:'Compares your best jobs with each other and with your profile.', after:'read', effort:'low', timeout: 90, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 9000}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
     stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
   ],
@@ -89,6 +89,10 @@ export function upgraded(step){
   if (step.key === 'read' && (!step.schema?.includes('"insights"') || OLD_READER.some(t => step.system.includes(t)))){
     const {system, user, schema, max} = LLM_START.steps.find(s => s.key === 'read');
     return {...step, system, user, schema, max, versions: [{at: '2026-12-28T03:00:00Z', system: step.system, user: step.user, note: 'before the new Reader'}, ...(step.versions || [])].slice(0, 20)};
+  }
+  if (step.key === 'match' && !step.schema?.includes('"also_look"')){ // until 28 December 2026 it was meant to score one job at a time, and never ran
+    const {name, about, system, user, schema, max, effort, timeout, backup, backupModel} = LLM_START.steps.find(s => s.key === 'match');
+    return {...step, name, about, system, user, schema, max, effort, timeout, backup: step.backup || backup, backupModel: step.backupModel || backupModel, versions: [{at: '2026-12-28T05:00:00Z', system: step.system, user: step.user, note: 'before the new Judge'}, ...(step.versions || [])].slice(0, 20)};
   }
   if (!['cv', 'file'].includes(step.key) || step.schema) return step;
   const {system, user, schema, effort, max, timeout} = LLM_START.steps.find(s => s.key === step.key);
