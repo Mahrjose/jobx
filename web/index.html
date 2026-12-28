@@ -574,7 +574,7 @@ function detailsOf(job){
       start: start ? [start <= new Date() ? 'Right away' : longDay(start)] : [],
       length: [job.contract],
       place: job.remote ? ['Remote'] : [job.place, [job.address?.split(',')[0], distanceText(job).trim().replace(/^\(|\)$/g, ''), job.home_office && 'partly from home'].filter(Boolean).join(', ')],
-      language: [spoken.join(', '), spoken.includes('German PR') && 'German probably required'],
+      language: [spoken.join(', '), spoken.some(t => /Likely/.test(t)) && 'The ad names no level'],
       papers: [papers.join(', ')],
       apply_by: job.ends ? [longDay(fromDay(job.ends)), left < 0 ? 'Over' : left === 0 ? 'Today is the last day' : left === 1 ? '1 day left' : left + ' days left'] : [],
       apply_via: [[email && 'Email', phone && (email ? 'phone' : 'Phone')].filter(Boolean).join(' or ')]

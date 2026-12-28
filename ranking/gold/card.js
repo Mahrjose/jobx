@@ -66,7 +66,7 @@ function type(job){
   if (k.includes('short')) return say('Semester Break Job', 'kind_short');
   if (k.includes('shifts')) return say('Single Shifts', 'kind_shifts');
   if (/aushilf/i.test(job.title)) return tag('type', 'Temporary Help', 'blue', 'The title says “Aushilfe”. The ad does not say if it is a mini-job or part-time.');
-  return tag('type', 'Job Type N/A', 'empty', 'The ad does not say what kind of job it is.');
+  return tag('type', 'Job Type Not Stated', 'empty', 'The ad does not say what kind of job it is.');
 }
 const HOW = {A1: 'green', 'A1–A2': 'green', A2: 'amber', B1: 'red', B2: 'red', C1: 'red', C2: 'red'};
 /** One tag per language. The level is always on the usual scale, what the ad really says is in the bubble. */
@@ -74,8 +74,8 @@ function languages(job){
   const need = germanOf(job), about = level => cefr(level) === level ? '' : `\nThat is about ${cefr(level)}.`, out = [];
   if (need.from === 'none') out.push(tag('language', 'No German Needed', 'green', says(job, 'german')));
   else if (need.from === 'ad') out.push(tag('language', `German ${cefr(job.german)}`, HOW[cefr(job.german)], (says(job, 'german') || '') + about(job.german)));
-  else if (need.from === 'people') out.push(tag('language', 'German PR', 'red', `German probably required. The ad names no level, but you deal with people: “${need.why}”`));
-  else if (need.from === 'language') out.push(tag('language', 'German PR', 'amber', 'German probably required. The ad is in German but names no level, so expect at least A2.'));
+  else if (need.from === 'people') out.push(tag('language', 'German Likely Needed', 'red', `The ad names no level, but you deal with people: “${need.why}”`));
+  else if (need.from === 'language') out.push(tag('language', 'Some German Likely', 'amber', 'The ad is in German but names no level, so expect at least A2.'));
   else out.push(tag('language', 'German Not Mentioned', 'blue', 'The ad is in English and does not mention German.'));
   if (job.english && job.english !== 'none') out.push(tag('language', `English ${cefr(job.english)}`, 'grey', (says(job, 'english') || '') + about(job.english)));
   return out;
@@ -85,7 +85,7 @@ function alerts(job){
   if (job.licence || job.own_car) out.push(tag('alert', job.own_car ? 'Own Car Required' : 'Driving Licence Required', 'alert', says(job, job.licence ? 'licence' : 'own_car')));
   if (need.length) out.push(tag('alert', need.includes('master') ? 'Master Required' : need.every(d => d === 'training') ? 'Ausbildung Required' : 'Degree Required', 'alert', says(job, 'degree')));
   else if (job.track === 'other') out.push(tag('alert', 'Other Field of Study', 'alert', `For students of ${(job.study_fields || []).join(', ')}`));
-  else if (trained) out.push(tag('alert', 'Specialized Job', 'alert', `“${trained[0]}” is a trained profession in Germany, even if the ad does not mention it.`));
+  else if (trained) out.push(tag('alert', 'Trained Profession', 'alert', `“${trained[0]}” is a trained profession in Germany, even if the ad does not mention it.`));
   return out;
 }
 

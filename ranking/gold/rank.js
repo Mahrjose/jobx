@@ -8,7 +8,7 @@ import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 9;
+export const RANKING = 10;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, FRESH = 10, PRIORITY = [0, 10, 20]; // the score of a top match, what is left of a sunk one, what an unknown answer counts, and how many of the 100 points are for new ads, and what a job from a board with a high or the highest priority gets on top
 const START = {
   service: {german: 'A1', km: '10', notraining: true, nolicence: true, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
