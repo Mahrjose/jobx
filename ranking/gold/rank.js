@@ -1,13 +1,14 @@
 // Silver -> gold: how well a job fits the profile. Plain arithmetic, no LLM. It takes one job and his settings and returns the ranking, and knows no source and no database.
 // Every question ("factor") gets a value from 0 to 1, or null if the ad doesn't say. The weights of the Matching tab decide how much each one counts.
 // Nothing is ever left out: what breaks a rule of "Never Suggest" or "Looking For" sinks to the bottom, with the reason.
+import {germanOf} from './german.js';
 import {filled} from './same.js';
 import {skillsIn} from '../silver/skills.js';
-import {LEVELS} from '../silver/levels.js';
+import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 7;
+export const RANKING = 8;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, FRESH = 10; // the score of a top match, what is left of a sunk one, what an unknown answer counts, and how many of the 100 points are for new ads
 const START = {
   service: {german: 'A1', km: '10', notraining: true, nolicence: true, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
@@ -38,6 +39,8 @@ function freeIn(part, {free, uni, busy}){
   const all = (part === 'weekends' ? [5, 6] : [0, 1, 2, 3, 4]).map(day).sort((a, b) => b - a);
   return mean(all.slice(0, part === 'weekends' ? 1 : 3));
 }
+/** Also read by the agent pipeline, which then never calls such a job a safe bet. */
+export const PEOPLE = 'You deal with customers or visitors, so you need real German';
 const FACTORS = {
   near(job, me, rules){
     if (job.workplace === 'remote') return [1, 'Fully remote'];
@@ -52,10 +55,13 @@ const FACTORS = {
     return job.flexible ? [.8, 'Flexible hours'] : [null, 'the working times'];
   },
   language(job, me){
-    if (job.german === 'none') return [1, 'No German needed'];
-    if (!job.german) return job.language === 'en' ? [.9, 'The ad is in English'] : [null, 'how much German it needs'];
+    const need = germanOf(job), mine = level(me.german || 'none');
+    if (need.from === 'none') return [1, 'No German needed'];
+    if (!need.from) return [.9, 'The ad is in English'];
+    if (need.from === 'people') return mine >= level('B1') ? [.7, 'You deal with people in German, and your level should do'] : [.1, PEOPLE];
+    if (need.from === 'language') return mine >= level('B1') ? [.75, 'The ad names no level, yours should do'] : mine >= level('A2') ? [.5, 'The ad is in German, A2 might be enough'] : [.3, 'The ad is in German, so they probably want at least A2'];
     const gap = level(job.german) - Math.max(level(me.german || 'none'), 0);
-    return gap <= 0 ? [between(1 - .1 * level(job.german), .7), job.german === 'basic' ? 'Basic German is enough' : `German ${job.german} is enough`] : [between(.4 - .1 * gap), `Asks for German: ${job.german}`];
+    return gap <= 0 ? [between(1 - .1 * level(job.german), .7), job.german === 'basic' ? 'Basic German is enough' : `German ${cefr(job.german)} is enough`] : [between(.4 - .1 * gap), `They want German ${cefr(job.german)}`];
   },
   easy(job){
     const asks = [[!!job.licence || job.own_car, .3, 'a licence'], [(job.degree || []).length, .6, 'a degree or training'], [job.experience === 'much', .5, 'a lot of experience'], [job.experience === 'some', .25, 'experience'], [level(job.german) > level('B1'), .3, 'good German'], [(job.papers || []).length, .15 * (job.papers || []).length, (job.papers || []).join(', ')]].filter(a => a[0]);
@@ -89,8 +95,8 @@ export function sinks(job, me, rules){
   add(job.track === 'other', job.track_why?.replace(/^it wants/, 'Wants').replace(/^./, c => c.toUpperCase()) || 'Another field');
   add(me.kinds.length && names.length && (job.kinds.includes('phd') || !names.some(([id]) => me.kinds.includes(id))), `You are not looking for: ${names.map(n => n[1]).join(', ')}`);
   add(job.workplace === 'remote' && !me.remote, 'You are not looking for remote jobs');
-  add(rules.german && level(job.german) > level(rules.german), `German above ${rules.german}: ${job.german}`);
-  add(+rules.km && job.workplace !== 'remote' && job.km > +rules.km, `Farther than ${rules.km} km`);
+  add(rules.german && level(job.german) > level(rules.german), `Needs German ${cefr(job.german)}`);
+  add(+rules.km && job.workplace !== 'remote' && job.km > +rules.km, `${job.km < +rules.km + 1 ? (+job.km).toFixed(1) : Math.round(job.km)} km away, your limit is ${rules.km}`);
   add(+rules.pay && job.pay_unit === 'hour' && job.pay_max < +rules.pay, `Pays less than ${rules.pay} €`);
   add(rules.notraining && job.degree?.length, 'Needs an Ausbildung or a degree');
   add(rules.nolicence && (job.licence || job.own_car), 'Needs a driving licence');
@@ -101,6 +107,10 @@ export function sinks(job, me, rules){
   add(job.problem, 'The ad could not be read');
   return [...new Set(out)];
 }
+
+/** Not every broken rule is equally bad: 12 km instead of 10 is little, 84 km is not. The same for German. 1: only just broken. */
+const TOO_MUCH = {A2: .9, B1: .75, good: .5, B2: .5, 'very good': .35, C1: .35, C2: .3};
+const badness = (job, rules) => (+rules.km && job.workplace !== 'remote' && job.km > +rules.km ? Math.max(.15, rules.km / job.km) : 1) * (rules.german && level(job.german) > level(rules.german) ? TOO_MUCH[job.german] ?? 1 : 1);
 
 /** One job of silver, ranked. fit: how well it matches (0–100). score: the same with new ads a little higher and sunk ones at the bottom, this is what the board sorts by. */
 export function rank(job, me){
@@ -118,6 +128,6 @@ export function rank(job, me){
     if (value >= .6 && positive) good.push([value * weight, text]); else if (value < .4) bad.push([(1 - value) * weight, text]);
   }
   const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, job.posted_on || job.first_seen?.slice(0, 10) || me.today)), sunk = sinks(job, me, rules);
-  const full = fit * (100 - FRESH) / 100 + FRESH * between(1 - age / 30), score = Math.round(sunk.length ? full * SUNK / Math.sqrt(sunk.length) : full), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : score >= TOP ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, near: job.near ?? null, sunk, good: order(good), bad: order(bad), unknown, parts};
+  const full = fit * (100 - FRESH) / 100 + FRESH * between(1 - age / 30), score = Math.round(sunk.length ? full * SUNK * badness(job, rules) / Math.sqrt(sunk.length) : full), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : score >= TOP && !bad.some(b => b[1] === PEOPLE) ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, near: job.near ?? null, sunk, good: order(good), bad: order(bad), unknown, parts};
 }

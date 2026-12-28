@@ -1,8 +1,10 @@
 // Gold -> board: what the board shows about a job, ready to draw. Nothing personal is in here, that is the ranking.
 // A tag is {icon, text, color}, plus "why" with the sentence of the ad it comes from.
 import {rx} from '../silver/text.js';
+import {cefr} from '../silver/levels.js';
 import {estimate} from './estimate.js';
 import {extraDetails} from './extra.js';
+import {germanOf} from './german.js';
 import {sections} from './sections.js';
 
 const r = String.raw, TEXT_LIMIT = 7000;
@@ -49,8 +51,12 @@ const tag = (icon, text, color = 'grey', why) => ({icon, text, color, ...(why &&
 const number = v => v % 1 ? v.toFixed(2).replace('.', ',') : String(v), span = (a, b) => a === b ? number(a) : `${number(a)}–${number(b)}`, names = {mornings: 'Mornings', afternoons: 'Afternoons', evenings: 'Evenings', nights: 'Nights', weekends: 'Weekends'};
 const says = (job, name, otherwise) => job.proof?.[name] ? `The ad says: “${job.proof[name]}”` : otherwise;
 
+/** What the words on the tags mean, for the bubble. */
+const FIELD_IS = {'IT': 'Software, data, tech support', 'Accounting': 'Bookkeeping, taxes, payroll, controlling', 'Research': 'Helping out at a university or institute', 'Automotive': 'Cleaning, repairing or preparing cars', 'Restaurant': 'Kitchen, serving, bar, canteen, café', 'Housekeeping': 'Hotel rooms or private homes: cleaning, laundry', 'Cleaning': 'Offices, stairwells, buildings', 'Delivery': 'Bringing parcels, post, papers or food', 'Warehouse': 'Picking, packing, unloading, shipping', 'Driving': 'Driving people or goods', 'Production': 'Factory work: packing, assembling, running machines', 'Hotel': 'Reception, night audit, looking after guests', 'Retail': 'Shop work: shelves, checkout, helping customers', 'Education': 'Teaching, tutoring, childcare, training', 'Health': 'Doctor’s practice, hospital, pharmacy, therapy', 'Care': 'Helping old, sick or disabled people in daily life', 'Security': 'Watching a building, shop or event', 'Caretaking': 'Small repairs and looking after a building', 'Gardening': 'Plants, green areas, winter service, farm work', 'Construction': 'Building sites and trades like electrics or painting', 'Beauty': 'Hair, nails, cosmetics, wellness', 'Marketing': 'Social media, content, design, campaigns', 'Customer Service': 'Answering customers by phone, chat or email', 'Sales': 'Winning customers and selling, often on commission', 'Events': 'Trade fairs, concerts, museums, setting up and helping', 'Office': 'Desk work: files, emails, scheduling, assisting', 'Fitness': 'Gym: front desk, training floor, courses', 'Service': 'Serving or helping people, the ad does not say where'};
+const TYPE_IS = {'Werkstudent': 'For enrolled students, usually up to 20 hours a week during the semester. More in the breaks.', 'Internship': 'For a fixed time, to learn the job. Can be mandatory for your studies or voluntary.', 'PhD Position': 'A research job to get a doctorate. Needs a finished Master.', 'Student Mini-Job': 'A mini-job aimed at students: a few hours a week, almost no deductions.', 'Mini-Job': 'A few hours a week up to a monthly limit, almost no deductions.', 'Full or Part-Time': 'You can choose how many hours.', 'Part-Time': 'A regular job with fewer hours. For students only up to 20 hours a week in the semester.', 'Full-Time': '35 to 40 hours a week. Hard to combine with a degree.', 'Semester Break Job': 'A short job, usually in the holidays.', 'Single Shifts': 'You book single days or shifts instead of fixed hours.'};
+
 function type(job){
-  const k = job.kinds || [], student = /studentenjob|student\W|student$|studierende|studentische/i.test(job.title), say = (text, name) => tag('type', text, 'blue', says(job, name)); // the most special name wins
+  const k = job.kinds || [], student = /studentenjob|student\W|student$|studierende|studentische/i.test(job.title), say = (text, name) => tag('type', text, 'blue', [TYPE_IS[text], says(job, name)].filter(Boolean).join('\n')); // the most special name wins
   if (k.includes('werkstudent')) return say('Werkstudent', 'kind_werkstudent');
   if (k.includes('internship')) return say('Internship', 'kind_internship');
   if (k.includes('phd')) return say('PhD Position', 'kind_phd');
@@ -62,12 +68,17 @@ function type(job){
   if (/aushilf/i.test(job.title)) return tag('type', 'Temporary Help', 'blue', 'The title says “Aushilfe”. The ad does not say if it is a mini-job or part-time.');
   return tag('type', 'Job Type N/A', 'empty', 'The ad does not say what kind of job it is.');
 }
-function language(job){
-  const level = job.german;
-  if (level === 'none') return tag('language', 'German Not Required', 'green', says(job, 'german'));
-  if (level === 'basic') return tag('language', 'Basic German Required', 'green', says(job, 'german'));
-  if (level) return tag('language', level === 'good' || level === 'very good' ? `${level === 'good' ? 'Good' : 'Very Good'} German Required` : `German ${level} Required`, {A1: 'green', A2: 'amber'}[level] || 'red', says(job, 'german'));
-  return job.language === 'en' ? tag('language', 'German Not Mentioned', 'blue', 'The ad is written in English and does not mention German.') : tag('language', 'German PR', 'amber', 'German possibly required: the ad is written in German but does not say which level you need.');
+const HOW = {A1: 'green', 'A1–A2': 'green', A2: 'amber', B1: 'red', B2: 'red', C1: 'red', C2: 'red'};
+/** One tag per language. The level is always on the usual scale, what the ad really says is in the bubble. */
+function languages(job){
+  const need = germanOf(job), about = level => cefr(level) === level ? '' : `\nThat is about ${cefr(level)}.`, out = [];
+  if (need.from === 'none') out.push(tag('language', 'No German Needed', 'green', says(job, 'german')));
+  else if (need.from === 'ad') out.push(tag('language', `German ${cefr(job.german)}`, HOW[cefr(job.german)], (says(job, 'german') || '') + about(job.german)));
+  else if (need.from === 'people') out.push(tag('language', 'German PR', 'red', `German probably required. The ad names no level, but you deal with people: “${need.why}”`));
+  else if (need.from === 'language') out.push(tag('language', 'German PR', 'amber', 'German probably required. The ad is in German but names no level, so expect at least A2.'));
+  else out.push(tag('language', 'German Not Mentioned', 'blue', 'The ad is in English and does not mention German.'));
+  if (job.english && job.english !== 'none') out.push(tag('language', `English ${cefr(job.english)}`, 'grey', (says(job, 'english') || '') + about(job.english)));
+  return out;
 }
 function alerts(job){
   const out = [], trained = job.title.match(TRAINED), need = job.degree || [];
@@ -83,7 +94,7 @@ export function toCard(job, others, year = new Date().getUTCFullYear()){
   job = {...job, title: job.title || job.company || 'No title'};
   const n = v => v == null ? null : +v, pay = job.pay_min == null ? null : {min: n(job.pay_min), max: n(job.pay_max), unit: job.pay_unit}, hours = job.hours_min == null ? null : {min: n(job.hours_min), max: n(job.hours_max)}, parts = job.day_parts || [];
   const night = parts.includes('nights'), weekend = parts.includes('weekends'), remote = job.workplace === 'remote', field = fieldOf(job), warn = alerts(job), text = [...job.text || ''].slice(0, TEXT_LIMIT).join('');
-  const tags = [type(job), field && tag('field', field, 'violet'), language(job), hours && tag('hours', `${span(hours.min, hours.max)} h/Week`, 'grey', says(job, 'hours')),
+  const tags = [type(job), field && tag('field', field, 'violet', FIELD_IS[field]), ...languages(job), hours && tag('hours', `${span(hours.min, hours.max)} h/Week`, 'grey', says(job, 'hours')),
     pay && pay.unit !== 'month' && pay.unit !== 'year' && tag('pay', `${span(pay.min, pay.max)} €/${pay.unit === 'day' ? 'Day' : 'Hour'}`, 'green', says(job, 'pay')), // monthly pay is shown with the estimate
     remote ? tag('home', 'Remote', 'grey', says(job, 'workplace')) : job.workplace === 'hybrid' && tag('home', 'Partly Home Office', 'grey', says(job, 'workplace')),
     night && tag('night', 'Night Shifts', 'amber', says(job, 'time_nights')), weekend && tag('weekend', 'Weekends', 'grey', says(job, 'time_weekends'))].filter(Boolean);
