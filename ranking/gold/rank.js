@@ -3,7 +3,8 @@
 // Nothing is ever left out: what breaks a rule of "Never Suggest" or "Looking For" sinks to the bottom, with the reason.
 import {filled} from './same.js';
 import {skillsIn} from '../silver/skills.js';
-import {LEVELS} from '../silver/facts.js';
+import {LEVELS} from '../silver/levels.js';
+import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
 export const RANKING = 5;
@@ -83,10 +84,8 @@ const perHour = job => { const pay = job.pay_max && (job.pay_min + job.pay_max) 
 
 // ---- What makes a job sink ----
 const KIND = {werkstudent: ['werkstudent', 'Werkstudent'], internship: ['internship', 'internship'], mini: ['mini', 'mini-job'], part: ['part', 'part-time'], full: ['full', 'full-time'], shifts: ['shifts', 'single shifts'], short: ['holiday', 'semester break job'], phd: ['phd', 'PhD position']};
-/** "promoter" finds "Promoterin" too, but "hr" does not find "Lehrer". */
-const avoided = (job, words = []) => words.find(w => w.trim() && new RegExp(`(?<![\\p{L}\\d])${w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(`${job.title}\n${job.company || ''}`));
 export function sinks(job, me, rules){
-  const word = avoided(job, rules.avoid), out = [], add = (when, why) => { if (when) out.push(why) }, names = (job.kinds || []).map(k => KIND[k]).filter(Boolean);
+  const word = wordIn(`${job.title}\n${job.company || ''}`, rules.avoid), out = [], add = (when, why) => { if (when) out.push(why) }, names = (job.kinds || []).map(k => KIND[k]).filter(Boolean);
   add(job.track === 'other', job.track_why?.replace(/^it wants/, 'Wants').replace(/^./, c => c.toUpperCase()) || 'Another field');
   add(me.kinds.length && names.length && (job.kinds.includes('phd') || !names.some(([id]) => me.kinds.includes(id))), `You are not looking for: ${names.map(n => n[1]).join(', ')}`);
   add(job.workplace === 'remote' && !me.remote, 'You are not looking for remote jobs');
