@@ -87,8 +87,10 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .variable{min-height:32px;padding:0 9px;border:0;background:var(--pale);border-radius:6px;font:13px ui-monospace,Menlo,Consolas,monospace}
 .condition{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .condition>*{width:100%;color:var(--ink);font-size:16px}
-.model{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px auto;gap:8px;align-items:center;margin-top:6px;color:var(--ink);font-size:15px;overflow-wrap:anywhere}
-.model input{padding:0 8px;width:100%}
+.model{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:6px;color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+.model small{display:block;color:var(--soft);font-size:14px}.model small.bad{color:light-dark(#a80f17,#ffb1ac)}
+.gap{width:52px}
+#moneyfacts dd{font-size:20px}#moneyfacts small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
 #dataq{flex:1 1 200px;max-width:340px;font-size:16px}
 #datawrap{overflow:auto;max-height:70vh;margin-top:10px;border:1px solid var(--rule);border-radius:6px}
 #datatable{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
@@ -391,30 +393,31 @@ h2{display:flex;align-items:center;gap:10px}
 
 <section id="llm" hidden>
   <div class="card">
+    <div class="top"><div><h2><label for="llmon">Intelligence</label></h2><p class="hint">Turn this off and no model is asked for anything. Scanning, ranking and the board go on.</p></div><input type="checkbox" class="switch" id="llmon" role="switch"></div>
+    <div id="roles"></div>
+    <p class="hint" id="stepmsg" role="status"></p>
+  </div>
+  <div class="card">
+    <h2>Money</h2>
+    <dl class="facts" id="moneyfacts"></dl>
+    <p class="hint" id="moneynote" role="status"></p>
+    <h3>Stop At</h3>
+    <div class="row"><label>Most per month<select id="budget"><option value="0.5">$0.50<option value="1">$1<option value="2">$2<option value="5">$5<option value="10">$10<option value="25">$25<option value="50">$50</select></label>
+      <label>Calls per day<input type="number" id="l-calls" min="1" max="10000"></label><label>Errors in a row<input type="number" id="l-errors" min="1" max="100"></label></div>
+    <p class="hint" style="margin-top:10px">The monthly limit counts for everything. The other two are for the roles in the background.</p>
+  </div>
+  <div class="card">
     <h2>Providers</h2>
-    <p class="hint">Where the models run. Add several to mix them or to have a backup.</p>
+    <p class="hint">Where the models run.</p>
     <div id="connections" class="entries"></div>
     <div class="row"><button type="button" id="addconnection">Add Provider</button></div>
     <p class="hint" id="llmmsg" role="status"></p>
-  </div>
-  <div class="card">
-    <h2>Steps</h2>
-    <p class="hint">Each step has one job, its own model and its own prompt. A step can use the result of the one before it.</p>
-    <div id="steps" class="entries"></div>
-    <div class="row"><button type="button" id="addstep">Add Step</button></div>
-    <p class="hint" id="stepmsg" role="status"></p>
   </div>
   <div class="card">
     <h2>Shared Texts</h2>
     <p class="hint">Write something once and use it in every prompt.</p>
     <div id="blocks" class="entries"></div>
     <div class="row"><button type="button" id="addblock">Add Text</button></div>
-  </div>
-  <div class="card">
-    <h2>Limits</h2>
-    <p class="hint">When one is reached, the LLM pauses. Scanning goes on.</p>
-    <div class="row"><label>Most per month<select id="budget"><option value="1">$1<option value="2">$2<option value="5">$5<option value="10">$10<option value="25">$25<option value="50">$50</select></label>
-      <label>Calls per scan<input type="number" id="l-calls" min="1" max="10000"></label><label>Errors in a row<input type="number" id="l-errors" min="1" max="100"></label></div>
   </div>
 </section>
 
@@ -456,7 +459,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script type="module">
 import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
-import {KINDS_LLM, LLM_START, stepOf, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, upgraded, jobValue, JOB_FIELDS} from '/llm-defaults.js';
+import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, upgraded, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -1461,9 +1464,7 @@ $('importfile').addEventListener('change', async () => {
   drawImports();
 });
 
-const TRIGGERS = [['new','For every new ad'],['profile','When my profile or matching settings change'],['both','For new ads and when my profile changes'],['daily','Once a day'],['manual','Only when I press a button']];
-const OPS = [['>=','is at least'],['<=','is at most'],['=','is'],['!=','is not'],['has','contains']];
-let openStep = null, openConnection = null, openBlock = null, stepTab = 'prompt';
+let openStep = null, openConnection = null, openBlock = null, stepTab = 'model';
 const llm = () => settings.llm;
 const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'step';
 function freeName(base, taken){ let name = base, n = 2; while (taken.includes(name)) name = `${base}_${n++}`; return name }
@@ -1488,7 +1489,6 @@ function problems(step){
   if (unknown.length) out.push(`Unknown: ${unknown.map(n => `{{${n}}}`).join(', ')}. A result of another step only works if this one runs after it.`);
   if (step.format === 'json' && step.schema.trim()) try { JSON.parse(step.schema) } catch { out.push('The JSON schema has a mistake.') }
   if (step.backup && !step.backupModel) out.push('The backup needs a model.');
-  if (step.only.field && !step.only.value) out.push('The condition needs a value.');
   if (step.after && before(step).some(s => s.id === step.id)) out.push('The steps wait for each other in a circle.');
   if (before(step).some(s => !s.on) && step.on) out.push('A step before this one is off.');
   return out;
@@ -1496,91 +1496,132 @@ function problems(step){
 const tokens = text => Math.ceil(text.length / 3.3);
 function price(step, tokensIn, tokensOut){
   const m = llm().connections.find(c => c.id === step.connection)?.models.find(m => m.id === step.model);
-  return m && m.in != null && m.out != null ? (tokensIn * m.in + tokensOut * m.out) / 1e6 * (step.batch ? .5 : 1) : null;
+  return m && m.in != null && m.out != null ? (tokensIn * m.in + tokensOut * m.out) / 1e6 : null;
 }
 
 function option(name, label, control, hint, wide){ control.name = name; return make('label', {className: wide ? 'full' : ''}, label, control, hint && make('small', {}, hint)) }
-function drawLlm(){ drawConnections(); drawSteps(); drawBlocks(); for (const k of ['calls','errors']) $('l-' + k).value = llm().limits[k] }
+function drawLlm(){ $('llmon').checked = llm().on !== false; drawMoney(); drawConnections(); drawSteps(); drawBlocks(); for (const k of ['calls','errors']) $('l-' + k).value = llm().limits[k] }
 function keepFocus(box, draw){ const a = document.activeElement, name = box.contains(a) && a.name; draw(); if (name) box.querySelector(`[name="${name}"]`)?.focus() }
 
+$('llmon').addEventListener('change', () => { llm().on = $('llmon').checked; save(); drawSteps() });
+// ---- Money: what is on the account, and what was spent ----
+const dollars = n => n == null ? 'Unknown' : `$${n.toFixed(n > 0 && n < .01 ? 4 : 2)}`;
+const roleName = key => ROLES.flatMap(r => r[1]).find(r => r[0] === key)?.[1] || key;
+function drawMoney(){
+  const k = keyState, fact = (name, value, more) => make('div', {}, make('dt', {}, name), make('dd', {}, value, more ? make('small', {}, more) : ''));
+  if (!window.jobx || !k || !k.ok){ $('moneyfacts').replaceChildren(); $('moneynote').textContent = !window.jobx ? 'Works online only.' : !k ? 'Asking OpenRouter…' : k.error; return }
+  const spent = Map.groupBy(k.spent || [], x => x.step), each = [...spent].map(([key, rows]) => [roleName(key), rows.reduce((n, r) => n + +(r.cost_usd || 0), 0), rows.reduce((n, r) => n + r.calls, 0)]).sort((a, b) => b[1] - a[1]);
+  $('moneyfacts').replaceChildren(fact('Balance at OpenRouter', dollars(k.balance)), k.limit != null && fact('Left of the key’s limit', dollars(k.left), `of ${dollars(k.limit)}${k.reset ? ', ' + k.reset : ''}`), fact('Spent this month', dollars(k.month ?? each.reduce((n, e) => n + e[1], 0))), k.today != null && fact('Spent today', dollars(k.today)));
+  const cap = +settings.match.budget || Infinity, open = [[k.balance, 'your balance'], [k.left, 'the limit of the key'], [cap - (k.month ?? 0), 'your monthly limit below']].filter(([v]) => v != null && Number.isFinite(v)).sort((a, b) => a[0] - b[0])[0];
+  $('moneynote').replaceChildren(...[k.balance == null && 'OpenRouter does not show the balance to this kind of key. ', open && `Still to spend: ${dollars(Math.max(0, open[0]))}, held back by ${open[1]}. `, each.length && `This month: ${each.map(([name, cost, calls]) => `${name} ${dollars(cost)} (${plural(calls, 'call')})`).join(', ')}.`].filter(Boolean));
+}
+$('budget').addEventListener('change', () => drawMoney());
+
+// ---- Providers ----
+let offered = null; // every model of OpenRouter with its price
+async function loadModels(){
+  if (!window.jobx || offered) return;
+  try { offered = new Map((await window.jobx.api('models')).map(m => [m.id, m])) } catch { return }
+  $('modelnames').replaceChildren(...[...offered.values()].map(m => new Option(`${m.name}, $${m.in} in, $${m.out} out`, m.id)));
+  let changed = false;
+  for (const c of llm().connections) if (c.kind === 'openrouter') for (const m of c.models){ const now = offered.get(m.id); if (now && (m.in !== now.in || m.out !== now.out)){ Object.assign(m, {in: now.in, out: now.out}); changed = true } }
+  if (changed) save();
+  drawConnections();
+}
+/** Takes a provider, or one of its models, away from the roles that use it. Their backup steps in if there is one. */
+function detach(id, model){
+  const hit = [];
+  for (const s of llm().steps){
+    const uses = (c, m) => c === id && (!model || m === model);
+    if (uses(s.backup, s.backupModel)) Object.assign(s, {backup: '', backupModel: ''});
+    if (uses(s.connection, s.model)){ hit.push(roleName(s.key)); Object.assign(s, s.backup ? {connection: s.backup, model: s.backupModel, backup: '', backupModel: ''} : {...(!model && {connection: ''}), model: ''}) }
+  }
+  return hit;
+}
+function withUndo(text, act){
+  const before = structuredClone(llm());
+  const hit = act();
+  save();
+  drawLlm();
+  $('llmmsg').replaceChildren(text + (hit?.length ? `. Look at ${hit.join(', ')}: they used it.` : '.'), quiet('Undo', () => { settings.llm = before; save(); drawLlm(); $('llmmsg').textContent = '' }));
+}
 function drawConnections(){
   const box = $('connections'), list = llm().connections;
   box.replaceChildren(...list.map((c, i) => {
-    const isOpen = openConnection === c.id, kind = KINDS_LLM[c.kind], used = llm().steps.filter(s => s.connection === c.id || s.backup === c.id);
-    const title = make('b', {}, c.name), sub = make('small');
-    const describe = () => { title.textContent = c.name || kind.name; sub.textContent = [kind.name, plural(c.models.length, 'model'), used.length ? 'used by ' + used.map(s => s.name).join(', ') : 'not used'].join(' · ') };
+    const isOpen = openConnection === c.id, kind = KINDS_LLM[c.kind], on = c.on !== false, used = llm().steps.filter(s => s.connection === c.id || s.backup === c.id);
+    const title = make('b', {}, c.name), sub = make('small'), toggle = make('input', {type:'checkbox', className:'switch', checked: on});
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-label', 'Use ' + c.name);
+    toggle.addEventListener('change', () => { c.on = toggle.checked; save(); drawConnections(); drawSteps(); box.querySelectorAll('.switch')[i].focus() });
+    const describe = () => { title.textContent = c.name || kind.name; sub.textContent = [plural(c.models.length, 'model'), used.length ? 'used by ' + used.map(s => roleName(s.key)).join(', ') : 'not used'].join(' · ') };
     describe();
-    const row = make('div', {className:'entry'}, make('div', {className:'line tall'}, logo(kind.name), make('div', {}, title, make('span', {className:'state' + (c.kind === 'openrouter' && keyState?.ok ? ' good' : '')}, c.kind !== 'openrouter' || !window.jobx ? 'Not connected' : !keyState ? 'Checking…' : keyState.ok ? 'Connected' + (keyState.left == null ? '' : `, ${money(keyState.left)} left`) : keyState.error), sub), quiet(isOpen ? 'Done' : 'Edit', () => { openConnection = isOpen ? null : c.id; drawConnections() })));
+    const state = !on ? 'Off' : !kind.ready ? 'Not supported yet' : !window.jobx ? 'Not connected' : !keyState ? 'Checking…' : keyState.ok ? 'Connected' : keyState.error;
+    const row = make('div', {className:'entry step' + (on ? '' : ' off')}, make('div', {className:'line tall'}, toggle, make('div', {}, title, make('span', {className:'state' + (state === 'Connected' ? ' good' : '')}, state), sub), quiet(isOpen ? 'Done' : 'Edit', () => { openConnection = isOpen ? null : c.id; drawConnections() }),
+      quiet('Remove', () => withUndo(`“${c.name}” removed`, () => { const hit = detach(c.id); list.splice(i, 1); openConnection = null; return hit }))));
     if (!isOpen) return row;
     const text = (key, placeholder) => { const e = make('input', {type:'text', value: c[key], placeholder: placeholder || '', autocomplete:'off'}); e.addEventListener('input', () => { c[key] = e.value.trim(); describe(); save() }); return e };
-    const pick = make('select', {}, ...Object.entries(KINDS_LLM).map(([k, v]) => new Option(v.name, k)));
+    const pick = make('select', {}, ...Object.entries(KINDS_LLM).map(([k, v]) => Object.assign(new Option(v.name + (v.ready ? '' : ' (later)'), k), {disabled: !v.ready && k !== c.kind})));
     pick.value = c.kind;
-    pick.addEventListener('change', () => { const k = KINDS_LLM[pick.value]; if (c.name === kind.name || ['Anthropic', 'OpenRouter'].includes(c.name)) c.name = k.name; Object.assign(c, {kind: pick.value, url: k.url, secret: k.secret, models: []}); save(); keepFocus(box, drawConnections); drawSteps() });
-    const secret = make('input', {type:'text', value: c.secret, autocomplete:'off'}), warn = make('small');
-    secret.addEventListener('input', () => {
-      const v = secret.value.trim(), ok = /^[A-Z][A-Z0-9_]{2,39}$/.test(v);
-      warn.textContent = ok || !v ? '' : 'Only the name goes here, in capitals like MY_API_KEY. Never the key itself. This was not saved.';
-      if (ok){ c.secret = v; save() }
-    });
-    const models = make('div', {className:'full models'}, 'Models and prices in $ per million tokens', ...c.models.map((m, n) => {
-      const num = (key, label) => { const e = make('input', {type:'number', min:0, step:'any', value: m[key] ?? '', placeholder: label, name:`${key}-${n}`}); e.setAttribute('aria-label', `${label} price of ${m.id}`); e.addEventListener('input', () => { m[key] = e.value === '' ? null : +e.value; save() }); return e };
-      return make('div', {className:'model'}, make('span', {}, m.id), num('in', 'In'), num('out', 'Out'), quiet('Remove', () => { c.models.splice(n, 1); save(); drawConnections(); drawSteps() }));
+    pick.addEventListener('change', () => { const k = KINDS_LLM[pick.value]; Object.assign(c, {kind: pick.value, name: k.name, url: k.url, secret: k.secret, models: []}); save(); keepFocus(box, drawConnections); drawSteps() });
+    const models = make('div', {className:'full models'}, 'Models, with their price per million tokens', ...c.models.map((m, n) => {
+      const gone = c.kind === 'openrouter' && offered && !offered.has(m.id);
+      return make('div', {className:'model'}, make('span', {}, m.id, make('small', {className: gone ? 'bad' : ''}, gone ? 'OpenRouter no longer offers this model' : m.in == null ? 'Price unknown' : `$${m.in} in · $${m.out} out`)), quiet('Remove', () => withUndo(`“${m.id}” removed`, () => { const hit = detach(c.id, m.id); c.models.splice(n, 1); return hit })));
     }));
-    const fresh = make('input', {type:'text', placeholder: c.kind === 'openrouter' ? 'company/model' : 'Model name', name:'newmodel', autocomplete:'off'}), addModel = make('button', {}, 'Add Model');
+    const fresh = make('input', {type:'text', placeholder:'Search all models, like company/model', name:'newmodel', autocomplete:'off'}), addModel = make('button', {}, 'Add Model'), wrong = make('p', {className:'hint', role:'status'});
+    fresh.setAttribute('list', 'modelnames');
     fresh.setAttribute('aria-label', 'New model');
     const form = make('form', {className:'add'}, fresh, addModel);
-    form.addEventListener('submit', event => { event.preventDefault(); const id = fresh.value.trim(); if (!id || c.models.some(m => m.id === id)) return; c.models.push({id, in: null, out: null}); save(); keepFocus(box, drawConnections); box.querySelector('[name=newmodel]').focus(); drawSteps() });
-    row.append(make('div', {className:'form'}, option('kind', 'Service', pick, kind.hint), option('cname', 'Name', text('name')), option('curl', 'Address', text('url', 'https://…')),
-      make('label', {}, 'Name of the secret', secret, warn, make('small', {}, 'The key itself is stored encrypted on the server and is never shown again.')), models), form,
-      quiet('Remove Provider', () => { if (used.length){ $('llmmsg').textContent = `${used.map(s => s.name).join(', ')} still ${used.length === 1 ? 'uses' : 'use'} this provider. Change that first.`; return } list.splice(i, 1); openConnection = null; save(); drawConnections() }));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const id = fresh.value.trim(), known = offered?.get(id);
+      if (!id || c.models.some(m => m.id === id)) return;
+      if (offered && !known){ wrong.textContent = `OpenRouter has no model “${id}”. Choose one from the list.`; return }
+      c.models.push({id, in: known?.in ?? null, out: known?.out ?? null});
+      save(); keepFocus(box, drawConnections); box.querySelector('[name=newmodel]').focus(); drawSteps();
+    });
+    row.append(make('div', {className:'form'}, option('kind', 'Service', pick, kind.hint), option('cname', 'Name', text('name')), models), form, wrong, make('p', {className:'hint'}, `Its key is “${c.secret}” in the GitHub secrets. The key itself is never shown here.`));
     return row;
   }));
 }
 $('addconnection').addEventListener('click', () => {
-  const c = {id: newId(), kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret: KINDS_LLM.openrouter.secret, models: []};
+  const c = {id: newId(), kind:'openrouter', name: freeName('OpenRouter', llm().connections.map(x => x.name)).replace('_', ' '), url: KINDS_LLM.openrouter.url, secret: KINDS_LLM.openrouter.secret, models: []};
   llm().connections.push(c); openConnection = c.id; $('llmmsg').textContent = ''; save(); drawConnections(); $('connections').querySelector('[name=kind]').focus();
 });
 
+// ---- The roles of the intelligence ----
 function drawSteps(){
-  const steps = llm().steps, box = $('steps');
-  // Steps are listed under the one they wait for.
-  const order = [], add = (s, depth) => { if (order.some(o => o.s === s)) return; order.push({s, depth}); for (const n of steps.filter(x => x.after === s.id)) add(n, depth + 1) };
-  for (const s of steps.filter(s => !s.after || !steps.some(x => x.id === s.after))) add(s, 0);
-  for (const s of steps) add(s, 0);
-  box.replaceChildren(...order.map(({s, depth}) => {
-    const isOpen = openStep === s.id, toggle = make('input', {type:'checkbox', className:'switch', checked: s.on});
-    toggle.setAttribute('role', 'switch');
-    toggle.setAttribute('aria-label', 'Use step ' + s.name);
-    toggle.addEventListener('change', () => { s.on = toggle.checked; save(); drawSteps() });
-    const state = make('span', {className:'state'}), title = make('b'), sub = make('small');
+  const box = $('roles'), off = llm().on === false;
+  box.replaceChildren(...ROLES.flatMap(([group, roles]) => [make('h3', {}, group), make('div', {className:'entries'}, ...roles.map(([key, name, about, works]) => {
+    const s = llm().steps.find(x => x.key === key), title = make('b', {}, name), state = make('span', {className:'state'}), sub = make('small');
+    if (!s){ state.textContent = 'Not built yet'; sub.textContent = about; return make('div', {className:'entry step off'}, make('div', {className:'line tall'}, make('span', {className:'gap'}), make('div', {}, title, state, sub))) }
+    const isOpen = openStep === s.id, toggle = works ? make('input', {type:'checkbox', className:'switch', checked: s.on, disabled: off}) : make('span', {className:'gap'});
+    if (works){ toggle.setAttribute('role', 'switch'); toggle.setAttribute('aria-label', 'Use ' + name); toggle.addEventListener('change', () => { s.on = toggle.checked; save(); drawSteps(); box.querySelector(`[data-step="${s.id}"] .switch`).focus() }) }
     const describe = () => {
-      const wrong = problems(s), waits = steps.find(x => x.id === s.after);
-      title.textContent = s.name;
-      state.className = 'state' + (wrong.length ? ' warn' : '');
-      state.textContent = wrong.length ? plural(wrong.length, 'thing') + ' to fix' : '';
-      state.hidden = !wrong.length;
-      sub.textContent = [s.about, [s.model || 'no model', waits ? `after “${waits.name}”` : '', TRIGGERS.find(t => t[0] === s.trigger)[1].replace(/^./, c => c.toLowerCase()), s.only.field && s.only.value ? `only if ${s.only.field} ${OPS.find(o => o[0] === s.only.op)[1]} ${s.only.value}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+      const wrong = problems(s), provider = llm().connections.find(c => c.id === s.connection);
+      if (provider?.on === false && !(s.backup && llm().connections.find(c => c.id === s.backup)?.on !== false)) wrong.push(`${provider.name} is switched off.`);
+      state.className = 'state' + (works && wrong.length ? ' warn' : '');
+      state.textContent = !works ? 'Not built yet' : wrong.length ? plural(wrong.length, 'thing') + ' to fix' : '';
+      state.hidden = works && !wrong.length;
+      sub.textContent = [about, s.model || 'No model chosen'].join('\n');
       const list = box.querySelector(`[data-step="${s.id}"] .problems`);
       if (list) list.replaceChildren(...wrong.map(w => make('li', {}, w)));
     };
-    const row = make('div', {className:'entry step' + (s.on ? '' : ' off')}, make('div', {className:'line tall'}, toggle, make('div', {}, title, state, sub), quiet(isOpen ? 'Done' : 'Edit', () => { openStep = isOpen ? null : s.id; stepTab = 'prompt'; drawSteps(); box.querySelector(`[data-step="${s.id}"] .line .quiet`).focus() })));
+    const row = make('div', {className:'entry step' + (s.on && !off && works ? '' : ' off')}, make('div', {className:'line tall'}, toggle, make('div', {}, title, state, sub), quiet(isOpen ? 'Done' : 'Edit', () => { openStep = isOpen ? null : s.id; stepTab = 'model'; drawSteps(); box.querySelector(`[data-step="${s.id}"] .line .quiet`).focus() })));
     row.dataset.step = s.id;
-    row.style.marginLeft = `min(${depth * 34}px, ${depth * 6}vw)`;
     if (isOpen) row.append(stepForm(s, describe));
     queueMicrotask(describe);
     return row;
-  }));
+  }))]));
 }
 function stepForm(s, describe){
-  const steps = llm().steps, box = $('steps'), set = (key, value, redraw) => { s[key] = value; save(); if (redraw) keepFocus(box, drawSteps); else describe() };
-  const text = (key, placeholder = '') => { const e = make('input', {type:'text', value: s[key], placeholder, autocomplete:'off'}); e.addEventListener('input', () => set(key, e.value)); return e };
+  const box = $('roles'), set = (key, value, redraw) => { s[key] = value; save(); if (redraw) keepFocus(box, drawSteps); else describe() };
   const area = (key, cls = 'code') => { const e = make('textarea', {value: s[key], className: cls, spellcheck: false}); e.addEventListener('input', () => { set(key, e.value); lastArea = e }); e.addEventListener('focus', () => { lastArea = e }); return e };
   const number = (key, min, max, empty) => { const e = make('input', {type:'number', min, max, step:'any', value: s[key], placeholder: empty ? 'Default' : ''}); e.addEventListener('input', () => { if (e.checkValidity() && (e.value !== '' || empty)) set(key, e.value === '' ? '' : +e.value) }); return e };
   const pick = (key, options, redraw) => { const e = make('select', {}, ...options.map(([v, t]) => new Option(t, v))); if (s[key] && !options.some(o => o[0] === s[key])) e.add(new Option(s[key] + ' (missing)', s[key])); e.value = s[key]; e.addEventListener('change', () => set(key, e.value, redraw)); return e };
   const tick = (key, label) => { const e = make('input', {type:'checkbox', checked: s[key], name: key}); e.addEventListener('change', () => set(key, e.checked)); return make('label', {className:'tick'}, e, label) };
   const providers = llm().connections.map(c => [c.id, c.name]), modelsOf = id => [['', 'Choose'], ...(llm().connections.find(c => c.id === id)?.models || []).map(m => [m.id, m.id])];
   let lastArea = null;
-  const tabs = make('div', {className:'levels'}, ...[['prompt','Prompt'],['model','Model'],['when','When'],['output','Output'],['test','Preview']].map(([k, name]) => {
+  const tabs = make('div', {className:'levels'}, ...[['model','Model'],['prompt','Prompt'],['output','Output'],['test','Preview']].map(([k, name]) => {
     const r = make('input', {type:'radio', name:'steptab', checked: k === stepTab});
     r.addEventListener('change', () => { stepTab = k; drawSteps(); box.querySelector('[name=steptab]:checked').focus() });
     return make('label', {}, r, name);
@@ -1601,22 +1642,14 @@ function stepForm(s, describe){
     versions.addEventListener('change', () => { if (versions.value === '') return; const v = s.versions[versions.value]; keepVersion('before going back'); Object.assign(s, {system: v.system, user: v.user}); save(); drawSteps() });
     const keepButton = make('button', {type:'button'}, 'Save Version');
     keepButton.addEventListener('click', () => { keepVersion(); save(); drawSteps() });
-    body.append(option('name', 'Name', text('name')), ...(s.fixed ? [] : [option('about', 'What it does', text('about'))]), option('system', 'System prompt', area('system'), 'Who the model is and which rules it follows.', true), option('user', 'Message', area('user'), 'What it gets for each job.', true),
+    body.append(option('system', 'System prompt', area('system'), 'Who the model is and which rules it follows.', true), option('user', 'Message', area('user'), 'What it gets for each job.', true),
       make('div', {className:'full'}, 'Click to insert', insert), make('fieldset', {className:'full'}, 'Versions', make('div', {className:'filebox'}, keepButton, versions)));
   }
   if (stepTab === 'model') body.append(option('connection', 'Provider', pick('connection', providers, true)), option('model', 'Model', pick('model', modelsOf(s.connection))),
     option('backup', 'If it fails, use', pick('backup', [['', 'Nothing'], ...providers], true)), ...(s.backup ? [option('backupModel', 'Backup model', pick('backupModel', modelsOf(s.backup)))] : []),
     option('max', 'Longest answer in tokens', number('max', 1, 200000)), option('effort', 'Thinking effort', pick('effort', [['','Default'],['none','Off'],['low','Low'],['medium','Medium'],['high','High']])), option('temperature', 'Temperature', number('temperature', 0, 2, true), 'Lower is steadier. Not every model accepts it.'),
     option('retries', 'Tries after an error', number('retries', 0, 10)), option('timeout', 'Give up after seconds', number('timeout', 5, 900)), option('parallel', 'At the same time', number('parallel', 1, 50)),
-    make('div', {className:'full inline'}, tick('reuse', 'Reuse the last result if nothing changed'), tick('batch', 'Use batch mode if offered (cheaper, slower)')));
-  if (stepTab === 'when'){
-    const followers = new Set([s.id]); for (let grown = true; grown;){ grown = false; for (const x of steps) if (followers.has(x.after) && !followers.has(x.id)){ followers.add(x.id); grown = true } }
-    const only = (key, e) => { e.addEventListener(e.tagName === 'SELECT' ? 'change' : 'input', () => { s.only = {...s.only, [key]: e.value.trim()}; save(); describe() }); return e };
-    const op = make('select', {}, ...OPS.map(([v, t]) => new Option(t, v))); op.value = s.only.op;
-    body.append(option('trigger', 'Runs', pick('trigger', TRIGGERS)), option('after', 'Runs after', pick('after', [['', 'Nothing, it starts by itself'], ...steps.filter(x => !followers.has(x.id)).map(x => [x.id, x.name])], true)),
-      option('key', 'Short name', (() => { const e = make('input', {type:'text', value: s.key, disabled: !!s.fixed}); e.addEventListener('change', () => { s.key = freeName(slug(e.value), steps.filter(x => x !== s).map(x => x.key)); save(); drawSteps() }); return e })(), `Later steps use {{${s.key}.output}}.`),
-      make('fieldset', {className:'full'}, 'Only if', make('div', {className:'condition'}, only('field', make('input', {type:'text', value: s.only.field, placeholder:'read.german_level', name:'onlyfield', ariaLabel:'Value to check'})), only('op', Object.assign(op, {name:'onlyop', ariaLabel:'Comparison'})), only('value', make('input', {type:'text', value: s.only.value, placeholder:'none', name:'onlyvalue', ariaLabel:'Compare with'}))), make('small', {}, 'Leave it empty to always run. Saves money by skipping hopeless jobs.')));
-  }
+    make('div', {className:'full inline'}, tick('reuse', 'Reuse the last result if nothing changed')));
   if (stepTab === 'output') body.append(option('format', 'Answer as', pick('format', [['json','Data (JSON)'],['text','Text']], true)), ...(s.format === 'json' ? [option('schema', 'JSON schema', area('schema'), 'The exact form of the answer. Anything else counts as an error and is tried again.', true)] : []));
   if (stepTab === 'test'){
     const jobs = [...(feedJobs || [])].sort((a, b) => (b.match?.score || 0) - (a.match?.score || 0)).slice(0, 40), choose = make('select', {}, ...jobs.map(j => new Option(`${j.title} · ${j.company}`.slice(0, 90), j.id)));
@@ -1631,14 +1664,8 @@ function stepForm(s, describe){
     show();
     if (!feedJobs) loadData().then(() => { if (openStep === s.id && stepTab === 'test') drawSteps() });
   }
-  const copy = quiet('Duplicate', () => { const c = structuredClone(s); Object.assign(c, {id: newId(), name: s.name + ' Copy', key: freeName(s.key, steps.map(x => x.key)), fixed: false, on: false, versions: []}); steps.push(c); openStep = c.id; save(); drawSteps() });
-  const remove = !s.fixed && quiet('Remove Step', () => { const before = structuredClone(steps); llm().steps = steps.filter(x => x !== s).map(x => x.after === s.id ? {...x, after: s.after} : x); openStep = null; save(); drawLlm(); $('stepmsg').replaceChildren(`“${s.name}” removed.`, quiet('Undo', () => { llm().steps = before; save(); drawLlm(); $('stepmsg').textContent = '' })) });
-  return make('div', {}, make('ul', {className:'problems'}), tabs, body, make('div', {className:'filebox'}, copy, remove));
+  return make('div', {}, make('ul', {className:'problems'}), tabs, body);
 }
-$('addstep').addEventListener('click', () => {
-  const steps = llm().steps, s = stepOf({id: newId(), name:'New Step', about:'', key: freeName('step', steps.map(x => x.key)), on: false, trigger:'manual', connection: llm().connections[0]?.id || '', model: llm().connections[0]?.models[0]?.id || '', format:'text', system:'{{text.rules}}'.replace('{{text.rules}}', ''), user:''});
-  steps.push(s); openStep = s.id; stepTab = 'prompt'; $('stepmsg').textContent = ''; save(); drawSteps(); $('steps').querySelector('[name=name]').select();
-});
 
 function drawBlocks(){
   $('blocks').replaceChildren(...llm().blocks.map((b, i) => {
@@ -1652,7 +1679,7 @@ function drawBlocks(){
     });
     text.addEventListener('input', () => { b.text = text.value; save() });
     const used = llm().steps.filter(s => (s.system + s.user).includes(`text.${b.name}`));
-    row.append(make('div', {className:'form'}, option('bname', 'Name', name), option('btext', 'Text', text, used.length ? 'Used by ' + used.map(s => s.name).join(', ') : 'Not used yet', true)), quiet('Remove', () => { llm().blocks.splice(i, 1); openBlock = null; save(); drawBlocks(); drawSteps() }));
+    row.append(make('div', {className:'form'}, option('bname', 'Name', name), option('btext', 'Text', text, used.length ? 'Used by ' + used.map(s => roleName(s.key)).join(', ') : 'Not used yet', true)), quiet('Remove', () => { llm().blocks.splice(i, 1); openBlock = null; save(); drawBlocks(); drawSteps() }));
     return row;
   }));
 }
@@ -1745,7 +1772,7 @@ const BADGES = {
   'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
   'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
-  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Add Data': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Steps': [268, 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v8.500h7'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Limits': [355, 'M4 18a8 8 0 1 1 16 0M12 18l4-6'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
+  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Add Data': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Intelligence': [268, 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700zM19 3v4M17 5h4'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Money': [145, 'M4 7h15v12H4zM4 7l11-3v3M15 13h1'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
 };
 for (const h of document.querySelectorAll('h2')){
   const [hue, path] = BADGES[h.textContent];
@@ -1858,6 +1885,7 @@ $('runnow').addEventListener('click', async () => {
 let keyState = null;
 async function checkKey(){
   try { keyState = await window.jobx.api('llm') } catch (error){ keyState = {ok: false, error: error.message} }
+  drawMoney();
   drawConnections();
 }
 function show(tab){
@@ -1877,7 +1905,7 @@ function show(tab){
   const active = $('tabs').querySelector('[aria-current]');
   $('tabs').scrollLeft = active.offsetLeft - $('tabs').offsetLeft - 40;
   if (tab === 'data') loadData();
-  if (tab === 'llm' && window.jobx) checkKey();
+  if (tab === 'llm' && window.jobx){ checkKey(); loadModels() }
   if (tab === 'scanning') openRuns();
   if (tab === 'sources') loadIntake();
 }
@@ -1919,5 +1947,6 @@ function refreshFacts(){ file('meta').then(m => {
 refreshFacts();
 }
 </script>
+<datalist id="modelnames"></datalist>
 </body>
 </html>

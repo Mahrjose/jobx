@@ -1,9 +1,10 @@
 // What the LLM tab starts with: providers, prompts and steps. Also used by tests/llm/compare.mjs.
+// ready: the server can already talk to it.
 export const KINDS_LLM = {
   anthropic: {name:'Anthropic (Claude)', url:'https://api.anthropic.com', secret:'ANTHROPIC_API_KEY'},
   openai: {name:'OpenAI', url:'https://api.openai.com/v1', secret:'OPENAI_API_KEY'},
   google: {name:'Google Gemini', url:'https://generativelanguage.googleapis.com', secret:'GEMINI_API_KEY'},
-  openrouter: {name:'OpenRouter', url:'https://openrouter.ai/api/v1', secret:'OPENROUTER_API_KEY', hint:'One key for models of many companies. Model names look like company/model.'},
+  openrouter: {name:'OpenRouter', ready: true, url:'https://openrouter.ai/api/v1', secret:'OPENROUTER_API_KEY', hint:'One key for models of many companies. Model names look like company/model.'},
   custom: {name:'Own server (OpenAI compatible)', url:'', secret:'CUSTOM_LLM_API_KEY', hint:'For LiteLLM, vLLM, Ollama and similar. It has to be reachable from the internet, not only from your computer.'}
 };
 const RULES_TEXT = 'Part of the private version.';
@@ -18,6 +19,12 @@ const CV_SCHEMA = '{}';
 const FILE_SYSTEM = 'Part of the private version.';
 const FILE_SCHEMA = '{}';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
+// Everything the intelligence does. [key of its step, name, what it does, whether it already works]
+export const ROLES = [
+  ['In the Background', [['read','Reader','Understands each new ad: tasks, requirements, facts only the text gives away, and insights.', false], ['match','Judge','Compares the jobs worth it with your whole profile.', false],
+    ['top','Top Matches','Looks at the best jobs together: where to apply first, and why.', false], ['watch','Source Watcher','Notices when a site changed, and says what is probably wrong.', false], ['market','Market Insights','What all ads together say: wanted skills, pay, who keeps searching.', false]]],
+  ['When You Ask', [['assistant','Assistant','Answers questions about your jobs and drafts applications.', false], ['cv','CV Parser','Fills your profile from a CV.', true], ['file','File Reader','Turns text and PDF ads you added into jobs.', true]]]
+];
 export const LLM_START = {
   connections: [{id:'main', kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret:'OPENROUTER_API_KEY', models: [{id:'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5}, {id:'mistralai/mistral-5-flash', in: 0.084, out: 0.24}, {id:'deepseek/deepseek-v4.1-flash-1214', in: 0.02, out: 0.1}]}],
   blocks: [{id:'rules', name:'rules', text: RULES_TEXT}],
