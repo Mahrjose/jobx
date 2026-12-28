@@ -470,7 +470,7 @@ function linked(text){
 const EMPTY = {
   summary: '',
   glance: {pay: [], take_home: [], hours: [], when: [], type: [], start: [], length: [], place: [], german: [], papers: [], apply_by: [], apply_via: []}, // [the fact, more about it]
-  must: [], nice: [], papers: [], tasks: [], know: [],
+  must: [], nice: [], skills: [], papers: [], tasks: [], know: [],
   apply: {via: '', send: '', not_needed: '', next: '', person: '', phone: '', email: '', number: ''},
   gets: [], // [what, more about it]
   other: [], // whatever fits nowhere else
@@ -554,7 +554,7 @@ function detailView(job){
   const m = job.match, fits = m && ruled(block(title('star', 'green', `How It Fits You: ${m.score} of 100`), beside(block(null, group('For it', m.good)), block(null, group('Against it', [...new Set([...m.sunk, ...m.bad])]), group('The ad does not say', m.unknown, true)))));
   const line = fits ? ruled : e => e;
   return [glance(d, job), fits,
-    line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Papers', d.papers)),
+    line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
       block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true)))),
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]])))),
     ruled(d.gets.length && block(title('gift', 'green', 'What You Get'), make('ul', {className:'points gets'}, ...d.gets.map(([what, extra]) => make('li', {}, icon('check'), ...linked(what), extra ? make('small', {}, extra) : ''))))),
