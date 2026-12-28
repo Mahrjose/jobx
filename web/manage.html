@@ -1563,6 +1563,20 @@ function withUndo(text, act){
   drawLlm();
   $('llmmsg').replaceChildren(text + (hit?.length ? `. Look at ${hit.join(', ')}: they used it.` : '.'), quiet('Undo', () => { settings.llm = before; save(); drawLlm(); $('llmmsg').textContent = '' }));
 }
+/** The key of OpenRouter: it goes to the server once, and never comes back. */
+function keyForm(){
+  const saved = keyState?.key, field = make('input', {type:'password', name:'apikey', autocomplete:'off', placeholder:'sk-or-…', disabled: !window.jobx}), go = make('button', {disabled: !window.jobx}, 'Save Key'), said = make('p', {className:'hint', role:'status'});
+  field.setAttribute('aria-label', 'API key');
+  field.dataset.lpignore = 'true';
+  const send = async key => {
+    go.disabled = true; said.textContent = key ? 'Checking the key…' : 'Changing…';
+    try { await window.jobx.api('key', {key}); field.value = ''; await checkKey(); $('llmmsg').textContent = key ? 'Key saved. Everything uses it from now on.' : 'The key from GitHub is used again.' } catch (error){ said.textContent = error.message; go.disabled = false }
+  };
+  const form = make('form', {className:'add'}, field, go, saved ? quiet('Use the one from GitHub', () => send(null)) : '');
+  form.addEventListener('submit', event => { event.preventDefault(); if (field.value.trim()) send(field.value.trim()) });
+  return [make('p', {className:'hint'}, 'API key: ' + (!window.jobx ? 'works online only.' : saved ? `the one that ends in ${saved.ends}, saved on ${new Date(saved.saved_at).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}.` : 'the one from the GitHub secrets.')), form, said,
+    make('p', {className:'hint'}, 'Paste a new key here to replace it. It is checked first, then stored encrypted, and never shown again. All your OpenRouter providers use the same key.')];
+}
 function drawConnections(){
   const box = $('connections'), list = llm().connections;
   box.replaceChildren(...list.map((c, i) => {
@@ -1597,7 +1611,7 @@ function drawConnections(){
       c.models.push({id, in: known?.in ?? null, out: known?.out ?? null});
       save(); keepFocus(box, drawConnections); box.querySelector('[name=newmodel]').focus(); drawSteps();
     });
-    row.append(make('div', {className:'form'}, option('kind', 'Service', pick, kind.hint), option('cname', 'Name', text('name')), models), form, wrong, make('p', {className:'hint'}, `Its key is “${c.secret}” in the GitHub secrets. The key itself is never shown here.`));
+    row.append(make('div', {className:'form'}, option('kind', 'Service', pick, kind.hint), option('cname', 'Name', text('name')), models), form, wrong, ...(c.kind === 'openrouter' ? keyForm() : []));
     return row;
   }));
 }
