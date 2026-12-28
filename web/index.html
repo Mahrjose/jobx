@@ -211,6 +211,13 @@ html:has(#jobbox[open]){overflow:hidden;scrollbar-gutter:stable}
 #jobbox .bar h2{font-size:20px}
 #jobbox .bar button{flex:none;width:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:light-dark(#e9ecf1,#2a2f39)}
 #jobbox .bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#jobbox .bar h2{flex:1}
+#jobbox .bar .has{background:light-dark(#ffe9ac,#54471d);color:light-dark(#7a5400,#ffcf66)}
+#jobbox .bar{gap:8px}
+#jobbox .note{position:absolute;top:calc(100% + 8px);right:12px;width:min(340px,100% - 24px);box-shadow:0 10px 34px #0004}
+#jobbox .note[hidden]{display:none}
+#jobbox .note button{width:auto;display:inline;border-radius:0;background:none;padding:0 4px}
+#jobbox .note button[hidden]{display:none}
 #jobbox .jobs{border:0}
 #jobbox .jobs>li{padding:14px 22px 26px;border:0;cursor:auto;background:none}
 #jobbox .more{animation:none}
@@ -445,12 +452,12 @@ function noteBox(job){
     saved = text;
     loadMine();
     show();
-    // The same job can be on screen twice: in the list, and as a top match or on the map.
+    // The same job can be on screen twice: in the list or on the map, and in the window.
     for (const li of document.querySelectorAll(`[data-id="${CSS.escape(job.id)}"]`)){
-      const title = li.querySelector('h2'), mark = noteIcon(job), other = li.querySelector('.note textarea');
+      const title = li.querySelector('h2'), mark = noteIcon(job), opener = li.querySelector('.opennote');
+      if (opener){ labelNote(opener, job); continue }
       title?.querySelector('.noted')?.remove();
       if (mark) title?.append(mark);
-      if (other && other !== area) other.value = area.value;
     }
   };
   area.addEventListener('input', () => { status.textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(save, 500) });
@@ -463,6 +470,14 @@ function noteBox(job){
   });
   show();
   return make('div', {className:'note'}, make('label', {htmlFor: area.id}, icon('note'), 'My Notes'), area, make('div', {}, status, remove));
+}
+/** The button that opens the note. It is yellow once there is one, and hovering shows it. */
+function labelNote(opener, job){
+  const {text} = noteOf(job);
+  opener.classList.toggle('has', !!text);
+  opener.setAttribute('aria-label', text ? 'My Notes, you have one' : 'My Notes');
+  if (noteOpen) delete opener.dataset.why; // it would cover the open note
+  else opener.dataset.why = text ? (text.length > 400 ? text.slice(0, 400) + '…' : text) : 'Add a note';
 }
 
 // Turns mail addresses, web addresses and phone numbers into links. The text itself stays plain text.
@@ -584,7 +599,7 @@ function detailView(job){
       block(title('site', 'empty', 'About the Ad'), pairs([['Found on', ad.source], ['Posted', ad.posted], ['First seen', ad.first_seen], ['Last changed', ad.changed], ['Also on', ad.also_on]]))))
   ].filter(Boolean);
 }
-const more = job => make('div', {className:'more'}, noteBox(job), ...detailView(job));
+const more = job => make('div', {className:'more'}, ...detailView(job));
 function button(text, onClick, main){
   const b = make('button', {type:'button', className: main ? 'main' : ''}, text);
   b.addEventListener('click', onClick);
@@ -629,7 +644,7 @@ function head(job, extra){
     make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest, job.source ? '\u2002' : '', from(job)));
 }
 // ---- The job in a window of its own, on top of the blurred board ----
-let boxJob = null;
+let boxJob = null, noteOpen = false;
 const box = $('jobbox');
 /** Finishes a card. In the list it opens the window, in the window it shows everything. */
 function finish(li, acts, job, content, inBox){
@@ -651,10 +666,36 @@ function drawBox(){
   close.setAttribute('aria-label', 'Close');
   inside.dataset.id = job.id;
   inside.classList.toggle('still', same); // only a new job slides in
-  inside.replaceChildren(make('div', {className:'bar'}, card.querySelector('h2'), close), make('ul', {className:'jobs'}, card));
+  const name = card.querySelector('h2'), opener = button('', () => openNote(!noteOpen)), note = noteBox(job);
+  name.querySelector('.noted')?.remove(); // the button next to it says the same
+  opener.className = 'opennote';
+  opener.append(icon('note'));
+  labelNote(opener, job);
+  inside.replaceChildren(make('div', {className:'bar'}, name, opener, close, note), make('ul', {className:'jobs'}, card));
+  openNote(noteOpen, true);
   box.scrollTop = same ? at : 0;
 }
+/** The note lies over the top right corner of the window and stays there while you scroll. */
+function openNote(open, quiet){
+  const note = box.querySelector('.note'), area = note.querySelector('textarea');
+  if (!open) area.blur(); // saves it
+  noteOpen = open;
+  note.hidden = !open;
+  box.querySelector('.opennote').setAttribute('aria-expanded', open);
+  labelNote(box.querySelector('.opennote'), jobs.find(j => j.id === boxJob));
+  if (quiet) return;
+  showTip(null);
+  if (open){ area.focus(); area.setSelectionRange(area.value.length, area.value.length) }
+}
+box.addEventListener('click', event => { if (noteOpen && !event.target.closest('.note,.opennote,#toast')) openNote(false) });
+box.addEventListener('keydown', event => { // the first Escape closes the note, the second one the window
+  if (event.key !== 'Escape' || !noteOpen) return;
+  event.preventDefault();
+  openNote(false);
+  box.querySelector('.opennote').focus();
+});
 function show(job){
+  if (boxJob !== job.id) noteOpen = false;
   boxJob = job.id;
   drawBox();
   if (box.open) return;
@@ -667,6 +708,7 @@ box.addEventListener('click', event => { if (event.target === box) box.close() }
 box.addEventListener('close', () => {
   const id = boxJob;
   boxJob = null;
+  noteOpen = false;
   delete $('jobinside').dataset.id;
   $('jobinside').replaceChildren();
   document.body.append($('tip'), $('toast'));
@@ -735,7 +777,7 @@ function applicationDetails(job){
   const extra = make('div', {className:'acts'});
   if (stage === 'waiting') extra.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
   extra.append(button('Move Back to New', () => mark(job, null)));
-  box.append(extra, noteBox(job), ...detailView(job));
+  box.append(extra, ...detailView(job));
   return box;
 }
 function application(job, inBox){
