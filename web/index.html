@@ -51,6 +51,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 .link{min-height:44px;border:0;background:none;padding:0;text-decoration:underline;color:var(--blue)}
 </style>
 <main class="wrap">
+<div id="kinds" role="group" aria-label="Which jobs" hidden><button type="button" data-kind="">All</button><button type="button" data-kind="service">Service</button><button type="button" data-kind="tech">Tech</button></div>
 <section id="matches" aria-labelledby="matchtitle" hidden>
   <div class="matchhead"><h2 id="matchtitle">Top Matches</h2><p id="matchnote"></p></div>
   <div id="matchcards"></div>
@@ -58,16 +59,17 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
   <button type="button" id="matchall" class="link"></button>
 </section>
 <form id="filters">
+  <input type="hidden" id="kind" value="">
   <label class="wide">Search title, company, text or your notes<input type="search" id="q" autocomplete="off"></label>
-  <label>Where<select id="where"><option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
+  <label>Where<select id="where"><option value="">Anywhere<option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
   <label>Job type<select id="type"><option value="">Any type<option>Mini-Job<option>Werkstudent<option>Student Job<option>Part-Time<option>Full-Time<option>Internship<option>Temporary Help</select></label>
   <label>Field<select id="field"><option value="">Any field</select></label>
-  <label>German asked for<select id="german"><option value="A1">Up to A1<option value="A2">Up to A2<option value="B1">Up to B1<option value="B2">Up to B2<option value="">Any level</select></label>
+  <label>German asked for<select id="german"><option value="">Any level<option value="A1">Up to A1<option value="A2">Up to A2<option value="B1">Up to B1<option value="B2">Up to B2</select></label>
   <label>Pay per hour<select id="pay"><option value="">Any pay<option value="14">14 € or more<option value="15">15 € or more<option value="16">16 € or more<option value="18">18 € or more</select></label>
-  <label>Sort by<select id="sort"><option value="new">Newest<option value="near">Nearest<option value="pay">Best paid</select></label>
+  <label>Sort by<select id="sort"><option value="best">Best match<option value="new">Newest<option value="near">Nearest<option value="pay">Best paid</select></label>
   <div class="wide ticks">
-    <label><input type="checkbox" id="noqual" checked>Hide specialized jobs</label>
-    <label><input type="checkbox" id="nolic" checked>Hide jobs that need a driving licence</label>
+    <label><input type="checkbox" id="noqual">Hide specialized jobs</label>
+    <label><input type="checkbox" id="nolic">Hide jobs that need a driving licence</label>
     <label><input type="checkbox" id="nonight">Hide night shifts</label>
     <label><input type="checkbox" id="noweekend">Hide weekend work</label>
   </div>
@@ -179,6 +181,15 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .fields label{flex:1 1 200px;max-width:280px;font-size:14px;color:var(--soft)}
 .fields input{width:100%;min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 12px;font-size:16px;color:var(--ink)}
 .more .acts{margin:0}
+#kinds{display:inline-flex;margin-top:16px}
+#kinds button{min-height:40px;padding:0 20px;border-radius:0;color:var(--ink);border-right-width:0}
+#kinds button:first-child{border-radius:4px 0 0 4px}
+#kinds button:last-child{border-radius:0 4px 4px 0;border-right-width:1px}
+#kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.low{grid-column:1/-1;margin:6px 0 0;font-size:14px;color:var(--soft)}
+.low b{font-weight:500;color:var(--ink)}
+.pay~.low{grid-row:3}.low~.acts,.jobs .pay:has(~.low){grid-row:4}.pay~.low~.more{grid-row:5}
+#matchcards .fit{float:right;margin-left:10px;font-size:14px;color:var(--soft);font-weight:500}
 #matches{padding:16px 0 4px;border-bottom:1px solid var(--rule)}
 .matchhead{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;margin-bottom:8px}
 .matchhead p{margin:0;font-size:14px;color:var(--soft)}
@@ -213,7 +224,7 @@ footer p{margin:0 0 20px;max-width:70ch}
 .me a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);text-decoration:none}
 .me a:hover{color:var(--blue);text-decoration:underline}
 .me svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:520px){.jobs>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.pay{grid-column:1;grid-row:auto;text-align:start;margin-top:6px}.pay~.acts,.pay~.more{grid-row:auto}.must{order:-1;justify-self:start;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
+@media(max-width:520px){.jobs>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.pay{grid-column:1;grid-row:auto;text-align:start;margin-top:6px}.pay~.acts,.pay~.more,.pay~.low,.low~.acts,.jobs .pay:has(~.low),.pay~.low~.more{grid-row:auto}.must{order:-1;justify-self:start;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
 button,.acts a,.jobs>li{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s}
 button:hover,.acts a:hover{border-color:var(--blue)}
 .acts .main:hover{background:light-dark(#0f49bb,#8fb5ff);border-color:transparent;box-shadow:0 3px 12px light-dark(#1c5bd966,#6d9eff55);transform:translateY(-1px)}
@@ -261,11 +272,11 @@ await window.jobx?.ready; // with a database: first log in and fetch everything
 const $ = id => document.getElementById(id);
 const PAGE = 40;
 const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Gone']];
-const FIELDS = ['q','where','type','field','german','pay','sort','noqual','nolic','nonight','noweekend'];
-const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, C1:5, C2:6};
+const FIELDS = ['q','where','type','field','german','pay','sort','kind','noqual','nolic','nonight','noweekend'];
+const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, 'very good':4.5, C1:5, C2:6};
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
 let jobs = [], marks = {}, notes = {}, tab = 'new', shown = PAGE, open = new Set(), undo = null, timer;
-let feedReady = false, updated = null;
+let feedReady = false, updated = null, version = null;
 
 function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
 function put(e, v){
@@ -322,6 +333,7 @@ function fillFields(){
   e.value = chosen;
 }
 function passes(job, f){
+  if (f.kind && job.track !== f.kind) return false; // jobs for another field of study are only under All
   if (f.q){
     const all = `${job.title} ${job.company} ${job.place} ${job.field} ${wholeText(job)} ${noteOf(job).text}`.toLowerCase();
     if (!f.q.toLowerCase().split(/\s+/).every(w => all.includes(w))) return false;
@@ -334,6 +346,7 @@ function passes(job, f){
   return !(f.noqual && job.specialized) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
 }
 const SORT = {
+  best: (a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1) || SORT.new(a, b),
   new: (a, b) => (b.posted || '').localeCompare(a.posted || '') || a.title.localeCompare(b.title),
   near: (a, b) => (a.dist ?? 1e4) - (b.dist ?? 1e4) || SORT.new(a, b),
   pay: (a, b) => (hourly(b) ?? 0) - (hourly(a) ?? 0) || SORT.new(a, b)
@@ -523,7 +536,7 @@ const linkRow = list => {
   [...known].forEach(([name, href], i) => e.append(i ? ' · ' : '', make('a', {href, target:'_blank', rel:'noopener'}, name)));
   return known.size ? e : null;
 };
-const block = (head, ...kids) => { const full = kids.flat().filter(Boolean); return full.length && make('section', {}, head, ...full) };
+const block = (head, ...kids) => { const full = kids.flat().filter(Boolean); return full.length && make('section', {}, head || '', ...full) };
 const beside = (...sides) => { const full = sides.filter(Boolean); return full.length && make('div', {className: full.length > 1 ? 'two' : ''}, ...full) }; // one alone gets the whole width
 const ruled = e => { e && e.classList.add('rule'); return e };
 function glance(d, job){
@@ -538,9 +551,11 @@ function glance(d, job){
 }
 function detailView(job){
   const d = detailsOf(job), {apply: a, company: c, ad} = d;
-  return [glance(d, job),
-    beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Papers', d.papers)),
-      block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true))),
+  const m = job.match, fits = m && ruled(block(title('star', 'green', `How It Fits You: ${m.score} of 100`), beside(block(null, group('For it', m.good)), block(null, group('Against it', [...new Set([...m.sunk, ...m.bad])]), group('The ad does not say', m.unknown, true)))));
+  const line = fits ? ruled : e => e;
+  return [glance(d, job), fits,
+    line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Papers', d.papers)),
+      block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true)))),
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]])))),
     ruled(d.gets.length && block(title('gift', 'green', 'What You Get'), make('ul', {className:'points gets'}, ...d.gets.map(([what, extra]) => make('li', {}, icon('check'), ...linked(what), extra ? make('small', {}, extra) : ''))))),
     ruled(d.other.length && block(title('note', 'amber', 'Anything Else'), points(d.other, true))),
@@ -588,7 +603,7 @@ function directions(job){
 // The site a job came from.
 const from = job => job.source ? make('span', {className:'from', title: 'Found on ' + job.source}, icon('site'), job.source) : '';
 function head(job, extra){
-  const where = job.remote ? 'Remote' : job.place + distanceText(job);
+  const where = job.remote ? 'Remote' : job.place ? job.place + distanceText(job) : distanceText(job).replace(/^ \((.*)\)$/, '$1 away');
   const rest = [where, extra].filter(Boolean).join(' · '), pin = directions(job);
   return make('div', {className:'head'}, make('h2', {}, make('span', {lang:'de'}, cleanTitle(job.title)), noteIcon(job)),
     make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest, job.source ? '\u2002' : '', from(job)));
@@ -613,6 +628,7 @@ function foldable(li, acts, job, content, open){
 function row(job, opened = open){
   const state = stateOf(job);
   const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), warning(job), facts(job), payEstimate(job));
+  if (state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Further down because: '), job.match.sunk.join(' · ')));
   const acts = make('div', {className:'acts'}, adLink(job, true));
   for (const [key, off, on] of [['saved','Save','Saved'],['applied','I Applied','Applied'],['hidden','Hide','Hidden']]){
     const b = button(state === key ? on : off, () => mark(job, state === key ? null : key));
@@ -715,15 +731,15 @@ const FEW = 3;
 let matchNote = '', allMatches = false, matchOpen = null;
 const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
 function drawMatches(){
-  const best = tab === 'new' ? jobs.filter(j => j.match && stateOf(j) === 'new').sort((a, b) => b.match.score - a.match.score || SORT.new(a, b)) : [];
+  const best = tab === 'new' ? jobs.filter(j => j.match?.verdict === 'top' && stateOf(j) === 'new' && (!$('kind').value || j.track === $('kind').value)).sort((a, b) => b.match.score - a.match.score || SORT.new(a, b)) : [];
   $('matches').hidden = !best.length;
   if (!best.length || typingIn($('matchopen'))) return;
   if (!best.some(j => j.id === matchOpen)) matchOpen = null;
   $('matchnote').textContent = matchNote;
   $('matchcards').replaceChildren(...(allMatches ? best : best.slice(0, FEW)).map(job => {
-    const b = make('button', {type:'button'}, make('b', {lang:'de'}, cleanTitle(job.title)),
+    const b = make('button', {type:'button'}, make('b', {lang:'de'}, make('span', {className:'fit', title:'How well it fits, out of 100'}, String(job.match.score)), cleanTitle(job.title)),
       make('small', {}, [job.remote ? 'Remote' : job.place + distanceText(job), job.company].filter(Boolean).join(' · ')),
-      ...job.match.why.slice(0, 3).map(w => make('span', {className:'why'}, icon('check'), w)), from(job));
+      ...job.match.good.slice(0, 3).map(w => make('span', {className:'why'}, icon('check'), w)), from(job));
     b.setAttribute('aria-expanded', job.id === matchOpen);
     b.addEventListener('click', () => {
       matchOpen = matchOpen === job.id ? null : job.id;
@@ -851,7 +867,9 @@ function render(enter){
   if (onMap) drawMap(located, tab + JSON.stringify({...f, sort:''}));
   const ready = feedReady;
   $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
-  $('reset').hidden = tab !== 'new' || FIELDS.every(id => read($(id)) === DEFAULTS[id]);
+  $('kinds').hidden = tab !== 'new';
+  for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.kind === $('kind').value);
+  $('reset').hidden = tab !== 'new' || FIELDS.every(id => id === 'kind' || read($(id)) === DEFAULTS[id]);
   $('next').hidden = onMap || TRACKED.includes(tab) || rows.length <= shown;
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
@@ -906,7 +924,8 @@ $('filters').addEventListener('input', () => {
   render(true);
   try { localStorage.setItem('jobx-filters-4', JSON.stringify(Object.fromEntries(FIELDS.filter(i => i !== 'q').map(i => [i, read($(i))])))) } catch {}
 });
-$('reset').addEventListener('click', () => { for (const id of FIELDS) put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
+for (const b of $('kinds').children) b.addEventListener('click', () => { $('kind').value = b.dataset.kind; $('filters').dispatchEvent(new Event('input')) });
+$('reset').addEventListener('click', () => { for (const id of FIELDS) if (id !== 'kind') put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
 const homeBox = $('homebox'), say = text => { $('homemsg').textContent = text };
 function setHome(place, text){
   try { if (place) localStorage.setItem(HOME, JSON.stringify(place)); else localStorage.removeItem(HOME) }
@@ -968,9 +987,12 @@ function keep(kind, id, value){
 }
 let feed = [];
 function loadMine(){
-  const all = mine(), online = new Set(feed.map(j => j.id));
+  const all = mine();
   marks = all.marks;
   notes = all.notes;
+  // The same job can be in several ads, and which one is shown can change. The one you marked or wrote about stays.
+  for (const job of feed){ const own = !marks[job.id] && !notes[job.id] && job.twins?.find(id => marks[id] || notes[id]); if (own){ job.twins = [...job.twins.filter(id => id !== own), job.id]; job.id = own } }
+  const online = new Set(feed.map(j => j.id));
   // Jobs you saved or applied to stay listed after their ad has left the feed.
   const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.gone || updated || new Date().toISOString()}));
   jobs = feedReady ? [...feed, ...kept] : [];
@@ -989,10 +1011,11 @@ async function loadJobs(){
   loading = true;
   try {
     const meta = await file('meta');
-    if (meta.updated !== updated){
+    if (meta.updated !== updated || meta.version !== version){
       const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)));
       feed = parts.flatMap(p => p.jobs);
       updated = meta.updated;
+      version = meta.version;
       matchNote = meta.match_note || '';
       const first = !feedReady;
       feedReady = true;
