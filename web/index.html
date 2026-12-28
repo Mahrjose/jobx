@@ -74,7 +74,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
     <label><input type="checkbox" id="noweekend">Hide weekend work</label>
   </div>
 </form>
-<p id="count"><span id="counttext" aria-live="polite"></span><button type="button" id="reset" class="link" hidden>Reset filters</button><button type="button" id="homebtn" class="link">Set home</button><span id="views" role="group" aria-label="Show jobs as"><button type="button" id="view-list">List</button><button type="button" id="view-map">Map</button></span></p>
+<p id="count"><span id="counttext" aria-live="polite"></span><button type="button" id="reset" class="link" hidden>Reset filters</button><span id="views" role="group" aria-label="Show jobs as"><button type="button" id="view-list">List</button><button type="button" id="view-map">Map</button></span></p>
 
 <style>
 .jobs{list-style:none;margin:0;padding:0;background:var(--panel);border-top:1px solid var(--rule)}
@@ -251,24 +251,13 @@ button:active,.acts a:active{transform:scale(.96)}
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
 </footer>
 </main>
-<dialog id="homebox" aria-labelledby="hometitle">
-  <form id="homeform">
-    <h2 id="hometitle">Where is home?</h2>
-    <p>Distances are then measured from there. <span class="offline-only">It is saved only in this browser and never published.</span><span class="online-only">Only you can see it.</span></p>
-    <label for="homeaddress">Address</label>
-    <input type="text" id="homeaddress" autocomplete="street-address" placeholder="Street 1, 56068 Koblenz">
-    <p id="homemsg" role="status"></p>
-    <div class="acts"><button type="submit" class="main">Save</button><button type="button" id="homehere">Use Current Location</button><button type="button" id="homeclear">Remove</button><button type="button" id="homeclose">Cancel</button></div>
-    <p class="small">The address is looked up once with OpenStreetMap. “Use Current Location” relies on your browser’s own location service.</p>
-  </form>
-</dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
 <script type="module">
-import {HOME, findAddress, getHome} from '/home.js';
+import {getHome} from '/home.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -471,7 +460,7 @@ function linked(text){
 // Anything that reads ads later only has to fill job.details in this form. It wins over what is worked out here.
 const EMPTY = {
   summary: '',
-  glance: {pay: [], take_home: [], hours: [], when: [], type: [], start: [], length: [], place: [], german: [], papers: [], apply_by: [], apply_via: []}, // [the fact, more about it]
+  glance: {pay: [], take_home: [], hours: [], when: [], type: [], start: [], length: [], place: [], language: [], papers: [], apply_by: [], apply_via: []}, // [the fact, more about it]
   must: [], nice: [], skills: [], papers: [], tasks: [], know: [],
   apply: {via: '', send: '', not_needed: '', next: '', person: '', phone: '', email: '', number: ''},
   gets: [], // [what, more about it]
@@ -480,9 +469,8 @@ const EMPTY = {
   ad: {source: '', posted: '', first_seen: '', changed: '', also_on: ''}
 };
 const GLANCE = [['pay','pay','Pay'], ['take_home','wallet','Take-Home'], ['hours','hours','Hours'], ['when','weekend','When'], ['type','type','Type'], ['start','play','Start'], ['length','span','Length'], ['place','pin','Place'],
-  ['german','language','German'], ['papers','paper','Papers'], ['apply_by','bell','Apply By'], ['apply_via','send','Apply Via']];
-const MATTERS = ['pay', 'hours', 'german', 'when', 'start', 'type', 'place', 'length', 'apply_by', 'apply_via', 'take_home', 'papers']; // what you would ask about first
-const GERMAN = {none: 'Not needed', basic: 'Basic', good: 'Good'};
+  ['language','language','Language'], ['papers','paper','Papers'], ['apply_by','bell','Apply By'], ['apply_via','send','Apply Via']];
+const MATTERS = ['pay', 'hours', 'language', 'when', 'start', 'type', 'place', 'length', 'apply_by', 'apply_via', 'take_home', 'papers']; // what you would ask about first
 const SOCIAL = {'linkedin.com': 'LinkedIn', 'xing.com': 'Xing', 'instagram.com': 'Instagram', 'facebook.com': 'Facebook', 'fb.com': 'Facebook', 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube', 'x.com': 'X', 'twitter.com': 'X', 'threads.net': 'Threads', 'kununu.com': 'kununu', 'github.com': 'GitHub'};
 /** [name, address] of a company page, or null if the address is no web page. */
 function companyLink(address){
@@ -503,6 +491,7 @@ function detailsOf(job){
   const social = [...new Set(parts.flatMap(p => p.items).flatMap(i => i[1].match(SOCIAL_LINKS) || []))].filter(a => !/\/(?:share|sharer|sharing|jobs|intent)\b/i.test(a));
   // An address in the text about the company is its website. In an ad that could not be sorted it can be anything.
   const site = parts.some(p => ['tasks', 'wants'].includes(p.kind)) && items('about').join(' ').match(/(?<![\w.@-])(?:https?:\/\/|www\.)[^\s<>"')]*[^\s<>"').,;:!?]/gi)?.find(a => !social.includes(a));
+  const spoken = job.tags.filter(t => t.icon === 'language').map(t => t.text);
   const now = {
     summary: job.summary,
     glance: {
@@ -514,7 +503,7 @@ function detailsOf(job){
       start: start ? [start <= new Date() ? 'Right away' : longDay(start)] : [],
       length: [job.contract],
       place: job.remote ? ['Remote'] : [job.place, [job.address?.split(',')[0], distanceText(job).trim().replace(/^\(|\)$/g, ''), job.home_office && 'partly from home'].filter(Boolean).join(', ')],
-      german: job.german ? [GERMAN[job.german] || job.german, job.german === 'good' && 'No exact level given'] : ['', tagged('language') === 'German PR' ? 'The ad is in German' : tagged('language') && 'The ad is in English'],
+      language: [spoken.join(', '), spoken.includes('German PR') && 'German probably required'],
       papers: [papers.join(', ')],
       apply_by: job.ends ? [longDay(fromDay(job.ends)), left < 0 ? 'Over' : left === 0 ? 'Today is the last day' : left === 1 ? '1 day left' : left + ' days left'] : [],
       apply_via: [[email && 'Email', phone && (email ? 'phone' : 'Phone')].filter(Boolean).join(' or ')]
@@ -544,7 +533,7 @@ const ruled = e => { e && e.classList.add('rule'); return e };
 function glance(d, job){
   // What is known comes first. The most important unknown facts fill up the last row, the others are only named.
   const known = GLANCE.filter(([key]) => d.glance[key][0]), open = MATTERS.filter(key => !d.glance[key][0]), fill = open.splice(0, known.length ? (4 - known.length % 4) % 4 : 4);
-  const missing = [...GLANCE.filter(([key]) => key !== 'take_home' && open.includes(key)).map(g => g[2].toLowerCase().replace('german', 'German')), !d.must.length && 'requirements', !d.tasks.length && 'tasks', !d.gets.length && 'what you get'].filter(Boolean);
+  const missing = [...GLANCE.filter(([key]) => key !== 'take_home' && open.includes(key)).map(g => g[2].toLowerCase()), !d.must.length && 'requirements', !d.tasks.length && 'tasks', !d.gets.length && 'what you get'].filter(Boolean);
   return make('section', {className:'glance'}, make('div', {}, title('star', 'amber', 'At a Glance'), d.summary ? make('p', {}, d.summary) : ''),
     make('dl', {}, ...[...known, ...fill.map(key => GLANCE.find(g => g[0] === key))].map(([key, sign, name]) => {
       const [fact, extra] = d.glance[key];
@@ -553,8 +542,8 @@ function glance(d, job){
 }
 function detailView(job){
   const d = detailsOf(job), {apply: a, company: c, ad} = d;
-  const m = job.match, fits = m && ruled(block(title('star', 'green', `How It Fits You: ${m.score} of 100`), beside(block(null, group('For it', m.good)), block(null, group('Against it', [...new Set([...m.sunk, ...m.bad])]), group('The ad does not say', m.unknown, true)))));
-  const g = job.judge, says = g && (g.why || g.careful || g.hints?.length) && ruled(block(title('note', 'blue', `The Judge: ${VERDICT[g.verdict] || 'Worth applying'}`), g.why && make('p', {}, g.why), group('Watch out', [g.careful, ...(g.hints || [])].filter(Boolean), true)));
+  const m = job.match, fits = m && ruled(block(title('star', 'green', `How It Fits You: ${m.score} of 100`), beside(block(null, group('Pros', m.good)), block(null, group('Cons', [...new Set([...m.sunk, ...m.bad])]), group('Not in the ad', m.unknown, true)))));
+  const g = job.judge, says = g && (g.why || g.careful || g.hints?.length) && ruled(block(title('note', 'blue', `Should You Apply? ${VERDICT[g.verdict]}`), g.why && make('p', {}, g.why), group('Watch out', [g.careful, ...(g.hints || [])].filter(Boolean), true)));
   const line = fits ? ruled : e => e;
   return [glance(d, job), says, fits,
     line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
@@ -586,7 +575,6 @@ function measure(){
     job.fromHome = !!home && job.lat != null && !job.remote;
     job.dist = job.fromHome ? kmBetween(home, job) : job.km;
   }
-  $('homebtn').textContent = home ? 'Change home' : 'Set home';
 }
 // Without a street, the ad only gives the middle of the town.
 function distanceText(job){
@@ -733,12 +721,12 @@ function applications(rows){
 const FEW = 3;
 let matchNote = '', allMatches = false, matchOpen = null;
 const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
-/** Where the Judge puts a job. What it did not look at yet comes after what it recommends, what it would skip comes last. */
+/** Where the Advisor puts a job. What it did not look at yet comes after what it recommends, what it would skip comes last. */
 const placeOf = j => !j.judge ? 500 - j.match.score : j.judge.verdict === 'skip' ? 1000 + j.judge.place : j.judge.place;
-const VERDICT = {first: 'Apply first', maybe: 'If you have time', skip: 'Rather skip', look: 'Also look at this'};
+const VERDICT = {first: 'Apply first', good: 'Worth applying', maybe: 'Maybe', skip: 'Skip it', look: 'Worth a look'};
 function drawMatches(){
   const best = tab === 'new' ? jobs.filter(j => j.match?.verdict === 'top' && stateOf(j) === 'new' && (!$('kind').value || j.track === $('kind').value)).sort((a, b) => placeOf(a) - placeOf(b) || b.match.score - a.match.score || SORT.new(a, b)) : [];
-  // Jobs that sank, but that the Judge would still look at. They come after the matches.
+  // Jobs that sank, but that the Advisor would still look at. They come after the matches.
   const count = best.length;
   if (count) best.push(...jobs.filter(j => j.judge?.verdict === 'look' && j.match?.verdict !== 'top' && stateOf(j) === 'new' && (!$('kind').value || j.track === $('kind').value)).sort((a, b) => a.judge.place - b.judge.place));
   $('matches').hidden = !best.length;
@@ -936,37 +924,6 @@ $('filters').addEventListener('input', () => {
 });
 for (const b of $('kinds').children) b.addEventListener('click', () => { $('kind').value = b.dataset.kind; $('filters').dispatchEvent(new Event('input')) });
 $('reset').addEventListener('click', () => { for (const id of FIELDS) if (id !== 'kind') put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
-const homeBox = $('homebox'), say = text => { $('homemsg').textContent = text };
-function setHome(place, text){
-  try { if (place) localStorage.setItem(HOME, JSON.stringify(place)); else localStorage.removeItem(HOME) }
-  catch { return say('Your browser did not let me save that.') }
-  homeBox.close();
-  measure();
-  render(true);
-  toast(text);
-}
-$('homebtn').addEventListener('click', () => { say(''); $('homeaddress').value = ''; $('homeclear').hidden = !getHome(); homeBox.showModal() });
-$('homeclose').addEventListener('click', () => homeBox.close());
-$('homeclear').addEventListener('click', () => setHome(null, 'Home removed'));
-$('homeform').addEventListener('submit', async event => {
-  event.preventDefault();
-  const q = $('homeaddress').value.trim();
-  if (!q) return say('Type your address first.');
-  say('Looking it up…');
-  try {
-    const hit = await findAddress(q);
-    if (!hit) return say('That address was not found. Try only street, number, postcode and city.');
-    setHome(hit, 'Distances are now from home');
-  } catch { say('The lookup did not work. Try again, or use your current location.') }
-});
-$('homehere').addEventListener('click', () => {
-  if (!navigator.geolocation) return say('This browser cannot share its location.');
-  say('Waiting for your location…');
-  navigator.geolocation.getCurrentPosition(
-    p => setHome({lat: p.coords.latitude, lon: p.coords.longitude}, 'Distances are now from home'),
-    () => say('The browser did not share your location. Allow it, or type the address.'),
-    {enableHighAccuracy:true, timeout:15000});
-});
 // One shared bubble shows why a tag is there: on hover, on keyboard focus, and on tap.
 const tip = $('tip');
 let tipFor = null;
