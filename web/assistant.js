@@ -9,15 +9,15 @@ const KEPT = 'jobx-chat'; // only in this tab, and gone when it is closed
 
 const style = `
 #ask{position:fixed;z-index:6;right:20px;bottom:20px;width:56px;height:56px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--blue);color:var(--onblue);box-shadow:0 6px 20px #0005}
-#ask svg,#chat .bar svg,#jobbox .askjob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ask svg,#chat .top svg,#jobbox .askjob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ask svg{width:26px;height:26px}
 #chat{position:fixed;z-index:7;inset:0 0 0 auto;width:min(420px,100vw);display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-left:1px solid var(--rule);box-shadow:-12px 0 40px #0003;animation:slide .2s ease-out;cursor:auto}
 #chat[hidden],#ask[hidden]{display:none}
 @keyframes slide{from{transform:translateX(40px);opacity:0}}
-#chat .bar{display:flex;gap:8px;align-items:center;padding:10px 12px 10px 18px;border-bottom:1px solid var(--rule)}
-#chat .bar h2{flex:1;margin:0;font-size:18px}
-#chat .bar .round{flex:none;width:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:light-dark(#e9ecf1,#2a2f39)}
-#chat .bar .fresh{min-height:36px;border:0;background:none;padding:0 8px;font-size:14.5px;color:var(--blue)}
+#chat .top{display:flex;gap:8px;align-items:center;padding:10px 12px 10px 18px;border-bottom:1px solid var(--rule)}
+#chat .top h2{flex:1;margin:0;font-size:18px}
+#chat .top .round{flex:none;width:40px;min-height:40px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:light-dark(#e9ecf1,#2a2f39)}
+#chat .top .fresh{min-height:36px;border:0;background:none;padding:0 8px;font-size:14.5px;color:var(--blue)}
 #talk{flex:1;overflow:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
 #talk>*{overflow-wrap:anywhere}
 #talk p{margin:0 0 8px;max-width:none}#talk p:last-child,#talk ul:last-child{margin-bottom:0}
@@ -26,9 +26,8 @@ const style = `
 #talk .job{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--blue);font:inherit;font-weight:500;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal}
 #talk .wrong{color:light-dark(#a80f17,#ffb1ac)}
 #talk .hello{color:var(--soft)}
-#talk .starts{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin:0;font-size:inherit!important}
-#talk .starts::after{display:none}
-#talk .starts button{border-radius:18px;min-height:38px;padding:6px 14px;text-align:start;font-size:15px}
+#talk .first{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#talk .first button{border-radius:18px;min-height:38px;padding:6px 14px;text-align:start;font-size:15px}
 #talk .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #talk .acts button{min-height:38px;font-size:15px;padding:0 14px}
 #talk .draft{margin-top:10px;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
@@ -65,7 +64,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
 
   const list = make('div', {id:'talk'}), area = make('textarea', {rows:1, maxLength:4000, placeholder:'Ask anything about your jobs'}), send = make('button', {className:'send', disabled:true}, icon('send')), topic = make('p', {className:'about'});
   const form = make('form', {}, topic, make('div', {className:'write'}, area, send)), fresh = button('New Chat', () => { talk = []; about = null; keep(); draw(); area.focus() }, 'fresh');
-  const panel = make('aside', {id:'chat', hidden:true}, make('div', {className:'bar'}, make('h2', {}, 'Assistant'), fresh, round('close', 'Close Assistant', () => open(false), 'round')), list, form);
+  const panel = make('aside', {id:'chat', hidden:true}, make('div', {className:'top'}, make('h2', {}, 'Assistant'), fresh, round('close', 'Close Assistant', () => open(false), 'round')), list, form);
   const opener = round('language', 'Open Assistant', () => open(true));
   opener.id = 'ask';
   panel.setAttribute('aria-label', 'Assistant');
@@ -113,7 +112,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
     topic.hidden = !job;
     if (job) topic.replaceChildren(make('span', {}, 'About: ' + titleOf(job)), button('All Jobs', () => { about = null; keep(); draw(); area.focus() }));
     list.replaceChildren(...talk.length ? talk.map(t => t.role === 'you' ? make('div', {className:'you'}, t.text) : make('div', {className: t.wrong ? 'wrong' : ''}, ...textOf(t.text), t.draft && draftOf(t.draft), offers(t).length > 0 && make('div', {className:'acts'}, ...offers(t))))
-      : [make('p', {className:'hello'}, job ? 'It has read this ad, your profile and your applications.' : 'It knows your jobs, your profile and your applications. It never sends or changes anything by itself.'), make('div', {className:'starts'}, ...START[job ? 'job' : 'board'].map(q => button(q, () => ask(q))))]);
+      : [make('p', {className:'hello'}, job ? 'It has read this ad, your profile and your applications.' : 'It knows your jobs, your profile and your applications. It never sends or changes anything by itself.'), make('div', {className:'first'}, ...START[job ? 'job' : 'board'].map(q => button(q, () => ask(q))))]);
     if (waiting) list.append(make('div', {className:'wait'}, make('i'), make('i'), make('i')));
     down();
   }
