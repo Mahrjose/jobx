@@ -81,9 +81,10 @@ const MATCH = {
 };
 /** The settings with everything in place. Until December 2026 there was only one set, for all jobs: it becomes the one for service jobs. */
 export function matchOf(saved = {}){
-  const {budget = '1', service, tech, weights = {}, ...old} = saved || {}, {km, notraining, ...both} = old;
+  const {budget = '1', warn, hard, service, tech, weights = {}, ...old} = saved || {}, {km, notraining, ...both} = old;
   const set = (kind, from, own = {}) => ({...structuredClone(MATCH[kind]), ...from, weights: Object.fromEntries(WEIGHTS[kind].map(([key]) => [key, own[key] ?? MATCH[kind].weights[key]]))});
-  return service || tech ? {budget, service: set('service', service, service?.weights), tech: set('tech', tech, tech?.weights)} : {budget, service: set('service', old, weights), tech: set('tech', both)};
+  const limits = {budget, ...(warn != null && {warn}), ...(hard != null && {hard})}; // dollars a week
+  return service || tech ? {...limits, service: set('service', service, service?.weights), tech: set('tech', tech, tech?.weights)} : {...limits, service: set('service', old, weights), tech: set('tech', both)};
 }
 
 /** The profile and the matching settings as text, without empty fields. */
