@@ -271,7 +271,7 @@ button:active,.acts a:active{transform:scale(.96)}
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
 </footer>
 </main>
-<dialog id="jobbox" aria-label="Job" tabindex="-1" autofocus><div id="jobinside"></div></dialog>
+<dialog id="jobbox" aria-label="Job" tabindex="-1"><div id="jobinside"></div></dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
@@ -659,6 +659,7 @@ function show(job){
   if (box.open) return;
   box.append($('tip'), $('toast')); // whatever is not in the window lies under the blur
   box.showModal();
+  box.focus(); // not the close button, which would start with a ring around it
   window.history.pushState({job: job.id}, ''); // so the back button of a phone closes the window, not the page
 }
 box.addEventListener('click', event => { if (event.target === box) box.close() });
