@@ -1,13 +1,13 @@
 // Helpers for finding things in German and English ads.
 const LETTER = '\\p{L}\\p{N}_';
-/** A pattern where \w and \b also know letters like ä and ß. Needs String.raw. */
+/** A pattern where \w, \W and \b also know letters like ä and ß. Needs String.raw. */
 export function rx(source, flags = 'i'){
   let out = '', inside = false;
   for (let i = 0; i < source.length; i++){
     const c = source[i];
     if (c === '\\'){
       const next = source[++i];
-      out += next === 'w' ? (inside ? LETTER : `[${LETTER}]`) : next === 'b' ? `(?:(?<=[${LETTER}])(?![${LETTER}])|(?<![${LETTER}])(?=[${LETTER}]))` : c + next;
+      out += next === 'w' ? (inside ? LETTER : `[${LETTER}]`) : next === 'W' ? `[^${LETTER}]` : next === 'b' ? `(?:(?<=[${LETTER}])(?![${LETTER}])|(?<![${LETTER}])(?=[${LETTER}]))` : c + next;
       continue;
     }
     if (c === '[') inside = true;
@@ -16,6 +16,9 @@ export function rx(source, flags = 'i'){
   }
   return new RegExp(out, [...new Set(flags + 'u')].join(''));
 }
+// Lengths count letters, so an emoji is one and is never cut in half.
+export const length = text => /[\ud800-\udfff]/.test(text) ? [...text].length : text.length;
+export const part = (text, from, to) => /[\ud800-\udfff]/.test(text) ? [...text].slice(from, to).join('') : text.slice(from, to);
 /** The sentence around a match: the proof for a fact. */
 const END = /\n|(?<!\b(?:ca|mind|min|max|bzw|inkl|evtl|ggf|Std|Nr|z\.\s?B|v\.\s?a|u\.\s?a|d\.\s?h|\d))[.!?](?:\s|$)/i;
 export function quote(text, match, limit = 180){
