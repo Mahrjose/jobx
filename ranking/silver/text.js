@@ -32,12 +32,16 @@ export const SOFT = rx(String.raw`von Vorteil|wünschenswert|idealerweise|gerne?
 
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 const iso = (y, m, d) => { const date = new Date(Date.UTC(y, m - 1, d)); return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date.toISOString().slice(0, 10) : null };
-/** 2026-12-01T…, 01.12.2026 or 1. Dezember 2026, as 2026-12-01. year: for dates that don't say it. */
+/** Any usual way to write a day (2026-12-01T…, 01.12.2026, 1.12.26, 1. Dezember 2026, Tue, 01 Dec 2026 10:00 GMT, December 1, 2026, 1796083200), as 2026-12-01. year: for dates that don't say it. */
 export function dateOf(text, year){
   let m = String(text ?? '').match(/(\d{4})-(\d{2})-(\d{2})/);
   if (m) return iso(+m[1], +m[2], +m[3]);
   m = String(text ?? '').match(/(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})/);
   if (m) return iso(+m[3], +m[2], +m[1]);
+  m = String(text ?? '').match(/^\s*(\d{1,2})\.(\d{1,2})\.(\d{2})\b/);
+  if (m) return iso(2000 + +m[3], +m[2], +m[1]);
   m = String(text ?? '').match(rx(String.raw`(\d{1,2})\.\s?(${MONTHS.join('|')})\s?(\d{4})?`));
-  return m && (m[3] || year) ? iso(+(m[3] || year), MONTHS.indexOf(m[2].toLowerCase()) + 1, +m[1]) : null;
+  if (m) return m[3] || year ? iso(+(m[3] || year), MONTHS.indexOf(m[2].toLowerCase()) + 1, +m[1]) : null;
+  const v = String(text ?? '').trim(), time = /^\d{10}$/.test(v) ? v * 1000 : /^\d{13}$/.test(v) ? +v : /^[a-z]{3}[a-z]*,? .*\d{4}|^\d{1,2} [a-z]{3}[a-z]* \d{4}/i.test(v) && v.length < 40 ? Date.parse(v.includes(':') ? v : v + ' UTC') : NaN;
+  return time > 0 ? new Date(time).toISOString().slice(0, 10) : null;
 }
