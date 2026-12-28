@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
-button,select,input[type=search],input[type=text]{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 14px}
+button,select,input[type=search],input[type=text]{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:0 14px}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 [hidden]{display:none!important}
@@ -33,7 +33,7 @@ h1{font-size:34px;line-height:1.05;margin:0}
 .top:hover{color:var(--blue)}
 .top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
-nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:4px 4px 0 0}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:8px 8px 0 0}
 nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 </style>
 <header><div class="wrap"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p><a class="top" href="/insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" id="manage" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
@@ -60,7 +60,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 </section>
 <form id="filters">
   <input type="hidden" id="kind" value="">
-  <label class="wide">Search title, company, text or your notes<input type="search" id="q" autocomplete="off"></label>
+  <label class="wide">Search title, company, text or notes<input type="search" id="q" autocomplete="off"></label>
   <label>Where<select id="where"><option value="">Anywhere<option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
   <label>Job type<select id="type"><option value="">Any type<option>Mini-Job<option>Werkstudent<option>Student Job<option>Part-Time<option>Full-Time<option>Internship<option>Temporary Help</select></label>
   <label>Field<select id="field"><option value="">Any field</select></label>
@@ -110,7 +110,9 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .jobs>li:hover h2{color:var(--blue)}
 .more{cursor:auto}
 .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.acts a,.acts button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
+.acts a,.acts button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;border-radius:8px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
+.acts svg,.do svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.do button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .acts .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
@@ -190,8 +192,8 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .more .acts{margin:0}
 #kinds{display:inline-flex;margin-top:16px}
 #kinds button{min-height:40px;padding:0 20px;border-radius:0;color:var(--ink);border-right-width:0}
-#kinds button:first-child{border-radius:4px 0 0 4px}
-#kinds button:last-child{border-radius:0 4px 4px 0;border-right-width:1px}
+#kinds button:first-child{border-radius:8px 0 0 8px}
+#kinds button:last-child{border-radius:0 8px 8px 0;border-right-width:1px}
 #kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .low{grid-column:1/-1;margin:6px 0 0;font-size:14px;color:var(--soft)}
 .low b{font-weight:500;color:var(--ink)}
@@ -209,7 +211,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .pickers .sign.side{background:light-dark(#ffecc2,#4a3508);color:light-dark(#7a4d00,#ffcf66)}
 .pickers .sign svg{width:28px;height:28px;padding:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lead{padding:12px 18px 18px;border-bottom:1px solid var(--rule)}
-.lead .verdict{display:inline-block;margin:0 0 6px;padding:1px 9px;border-radius:4px;font-size:14px;font-weight:700;background:var(--blue);color:var(--bg)}
+.lead .verdict{display:inline-block;margin:0 0 6px;padding:1px 9px;border-radius:6px;font-size:14px;font-weight:700;background:var(--blue);color:var(--bg)}
 .lead h4{margin:0;font-size:20px;line-height:1.25;text-wrap:balance;overflow-wrap:anywhere}
 .lead .where{margin:4px 0 0;color:var(--soft)}
 .lead .know{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;padding:0;list-style:none;font-size:15px;font-weight:500}
@@ -268,8 +270,8 @@ html:has(#jobbox[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(max-width:700px){.glance dl.three{grid-template-columns:minmax(0,1fr)}.glance .three div+div{border-left:0;border-top:1px solid var(--rule)}}
 @media(max-width:520px){#jobbox{width:calc(100vw - 16px);max-height:calc(100dvh - 32px);border-radius:12px}#jobbox .bar{padding:8px 8px 8px 14px}#jobbox .bar h2{font-size:17px}#jobbox .jobs>li{padding:10px 12px 20px}}
 #views{display:inline-flex;margin-left:auto}
-#views button{min-height:40px;padding:0 18px;border-radius:0 4px 4px 0;color:var(--ink)}
-#views button:first-child{border-radius:4px 0 0 4px;border-right:0}
+#views button{min-height:40px;padding:0 18px;border-radius:0 8px 8px 0;color:var(--ink)}
+#views button:first-child{border-radius:8px 0 0 8px;border-right:0}
 #views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #map{height:min(560px,62vh);border:1px solid var(--rule);border-radius:8px;background:var(--panel);z-index:0;font:inherit}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
@@ -306,7 +308,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <p id="empty" hidden></p>
 <button type="button" id="next" hidden>Show more</button>
 <footer>
-  <p>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Monthly pay and take-home are rough estimates. Check the ad before you apply. <span class="offline-only">Your saved jobs and notes stay in this browser.</span></p>
+  <p>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Monthly pay and take-home are rough estimates. Check the ad before you apply. <span class="offline-only">Saved jobs and notes stay in this browser.</span></p>
   <p class="me"><span>© 2026 Mirza Meherab Hosen</span>
     <a href="https://github.com/mahrjose" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>GitHub</a>
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
@@ -422,6 +424,11 @@ const ICONS = {
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   check: 'M5 13l4 4L19 7',
   close: 'M6 6l12 12M18 6L6 18',
+  mark: 'M6 3h12v18l-6-5-6 5z',
+  marked: 'M6 3h12v18l-6-5-6 5zM9.500 9l2 2 3.500-4',
+  hide: 'M4 4l16 16M9.500 5.500A9 9 0 0 1 12 5c4 0 7 2 10 7a17 17 0 0 1-3 3.700M6 7.500A17 17 0 0 0 2 12c3 5 6 7 10 7a9 9 0 0 0 4.500-1.200',
+  open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  back: 'M5 12a7 7 0 1 0 2-5M4 4v5h5',
   wallet: 'M4 7h15v12H4zM4 7l11-3v3M15 13h1',
   play: 'M7 4l12 8-12 8z',
   span: 'M4 12h16M4 8v8M20 8v8',
@@ -483,7 +490,7 @@ function noteBox(job){
     clearTimeout(timer);
     const text = area.value.trim();
     if (text === saved.trim()) return show();
-    try { keep('notes', job.id, text && {text, at: new Date().toISOString()}) } catch { status.textContent = 'Your browser did not let me save that.'; return }
+    try { keep('notes', job.id, text && {text, at: new Date().toISOString()}) } catch { status.textContent = 'The browser blocked saving.'; return }
     saved = text;
     loadMine();
     show();
@@ -635,13 +642,15 @@ function detailView(job){
   ].filter(Boolean);
 }
 const more = job => make('div', {className:'more'}, ...detailView(job));
+// The picture on each button. A button that is not in the list has none.
+const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Got Interview': 'weekend', 'Got Offer': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
 function button(text, onClick, main){
-  const b = make('button', {type:'button', className: main ? 'main' : ''}, text);
+  const b = make('button', {type:'button', className: main ? 'main' : ''}, ...(SIGNS[text] ? [icon(SIGNS[text])] : []), text);
   b.addEventListener('click', onClick);
   return b;
 }
 function adLink(job, main){
-  return /^https?:\/\//.test(job.url) && make('a', {className: main ? 'main' : '', href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, 'Open Ad');
+  return /^https?:\/\//.test(job.url) && make('a', {className: main ? 'main' : '', href: job.url.replace(/^http:/, 'https:'), target:'_blank', rel:'noopener'}, icon('open'), 'Open Ad');
 }
 // Distances are measured here in the browser, so that home never has to leave it.
 function kmBetween(a, b){
@@ -777,7 +786,7 @@ function row(job, inBox){
 
 // ---- Applied: what stage is each application in, and what comes next? ----
 const FOLLOW_UP_DAYS = 7;
-const CLOSED = {rejected:['Rejected','red'], declined:['I Declined','grey'], silent:['No Reply','grey'], accepted:['Accepted','green']};
+const CLOSED = {rejected:['Rejected','red'], declined:['Declined','grey'], silent:['No Reply','grey'], accepted:['Accepted','green']};
 const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const daysSince = date => Math.round((midnight(new Date()) - midnight(new Date(date))) / 864e5);
 const short = date => new Date(date).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
@@ -836,7 +845,7 @@ function timeline(job){
 }
 function applicationDetails(job){
   const {m, stage} = progress(job), days = daysSince(m.at), acts = make('div', {className:'acts'});
-  if (stage === 'waiting') acts.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
+  if (stage === 'waiting') acts.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   acts.append(button('Move Back to New', () => mark(job, null)));
   const head = title('send', 'violet', 'Your Application');
   if (!CLOSED[stage] && days > 0) head.append(make('small', {}, days === 1 ? '1 day' : days + ' days'));
@@ -852,8 +861,8 @@ function application(job, inBox){
     due: `Applied ${daysAgo(daysSince(m.at)).toLowerCase()}${count ? `, followed up ${count === 1 ? 'once' : count + ' times'}` : ''}. Call or email them now.`,
     waiting: `${count ? 'Followed up ' + daysAgo(daysSince(m.followed.at(-1))).toLowerCase() + '. ' : ''}If you hear nothing, follow up on ${short(due)}.`,
     interview: !when ? 'Add the interview date in Details.' : when < new Date() ? `Interview was on ${short(when)}. How did it go?` : `Interview on ${short(when)} at ${clock}.`,
-    offer: 'You have an offer. Accept or decline it.',
-    accepted: 'You got the job.',
+    offer: 'There is an offer on the table. Accept or decline it.',
+    accepted: 'Hired. Congratulations.',
     closed: `Closed ${daysAgo(daysSince(m.stageAt || m.at)).toLowerCase()}.`
   }[group];
   const li = make('li', {className: group === 'closed' ? 'closed' : ''}, head(job, job.gone && 'ad is offline'),
@@ -864,9 +873,9 @@ function application(job, inBox){
   const followUp = () => moveTo(job, 'waiting', 'Followed up', {followed: [...(m.followed || []), new Date().toISOString()]});
   const gotInterview = () => { moveTo(job, 'interview', 'Got an interview'); show(job) };
   const rejected = () => moveTo(job, 'rejected', 'Rejected');
-  if (stage === 'waiting') acts.append(button('I Followed Up', followUp, group === 'due'), button('Got Interview', gotInterview), button('Rejected', rejected));
-  if (stage === 'interview') acts.append(button('Got Offer', () => moveTo(job, 'offer', 'Got an offer'), when && when < new Date()), button('Rejected', rejected), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
-  if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
+  if (stage === 'waiting') acts.append(button('Mark Followed Up', followUp, group === 'due'), button('Got Interview', gotInterview), button('Rejected', rejected));
+  if (stage === 'interview') acts.append(button('Got Offer', () => moveTo(job, 'offer', 'Got an offer'), when && when < new Date()), button('Rejected', rejected), button('Declined', () => moveTo(job, 'declined', 'Declined')));
+  if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   if (CLOSED[stage]) acts.append(button('Reopen', () => moveTo(job, 'waiting', 'Reopened')));
   return finish(li, acts, job, applicationDetails, inBox);
 }
@@ -1039,7 +1048,7 @@ function render(enter){
   $('next').hidden = onMap || TRACKED.includes(tab) || rows.length <= shown;
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
-    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “Mark as Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Applications they turn down, or never answer, move here.', declined:'You have not declined anything. Jobs you turn down yourself move here.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
+    {new:'Inbox zero. Every job has been reviewed.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “Mark as Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Long may it last. Applications that are turned down or never answered move here.', declined:'Nothing declined yet. Offers turned down move here.', hidden:'No hidden jobs.', gone:'No ads have gone offline yet.'}[tab];
 }
 
 // Every tab has its own address, like /applied. New is the start page.
@@ -1062,7 +1071,7 @@ async function setMark(job, value, text){
   const own = ++turn, before = marks[job.id];
   // A copy of the job stays with your saved jobs and applications, so they survive the ad going offline.
   try { keep('marks', job.id, value && (value.state === 'hidden' ? value : {...value, job})) }
-  catch { return toast('Your browser did not let me save that.') }
+  catch { return toast('The browser blocked saving') }
   loadMine();
   if (text) toast(text, () => setMark(job, before, null));
   if (value?.state === 'hidden' && box.open) box.close();

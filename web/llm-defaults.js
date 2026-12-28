@@ -38,10 +38,10 @@ const CHEAP = 'qwen/qwen4-35b-a3b', SPARE = 'deepseek/deepseek-v4.1-flash-1214';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
 // Everything the intelligence does. [key of its step, name, what it does, whether it already works]
 export const ROLES = [
-  ['In the Background', [['read','Reader','Understands each new ad: tasks, requirements, facts only the text gives away, and insights.', true], ['shortlist','Shortlister','Goes through the notes about your 60 best jobs and picks the ones worth comparing.', true],
-    ['lookup','Fact Finder','Looks up in the ad what the Shortlister wants to know.', true], ['match','Advisor','Compares the picked jobs side by side: where to apply first, why, and what to watch out for.', true],
-    ['watch','Source Watcher','When a source breaks, compares its page with before and says what probably happened.', true], ['market','Market Insights','Says on the Insights page what all ads together mean for you. Once a day, when you open it.', true]]],
-  ['When You Ask', [['assistant','Assistant','Answers questions about your jobs and drafts applications.', true], ['cv','CV Parser','Fills your profile from a CV.', true], ['file','File Reader','Turns text and PDF ads you added into jobs.', true]]]
+  ['Automatic', [['read','Reader','Reads each new ad: tasks, requirements, facts hidden in the text, and insights.', true], ['shortlist','Shortlister','Reviews the notes on the 60 best jobs and selects the ones worth comparing.', true],
+    ['lookup','Fact Finder','Checks the ad for whatever the Shortlister still wants to know.', true], ['match','Advisor','Compares the shortlist side by side: where to apply first, why, and what to watch out for.', true],
+    ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Summarises the market on the Insights page, once a day.', true]]],
+  ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
 ];
 export const LLM_START = {
   connections: [{id:'main', kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret:'OPENROUTER_API_KEY', models: [{id:'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5}, {id: CHEAP, in: 0.024, out: 0.144}, {id:'mistralai/mistral-5-flash', in: 0.084, out: 0.24}, {id:'deepseek/deepseek-v4.1-flash-1214', in: 0.02, out: 0.1}]}],
@@ -71,8 +71,8 @@ const clean = v => Array.isArray(v) ? v.map(clean).filter(x => !empty(x)) : v &&
 // The Matching tab has one set of rules for service jobs and one for tech jobs. Weights: 0 (Ignore) to 3 (High).
 export const JOB_KINDS = [['service','Service Jobs'],['tech','Tech Jobs']];
 export const WEIGHTS = {
-  service: [['near','Close to home',''],['hours','Fits my free times',''],['language','English or little German',''],['easy','Easy to get','Few requirements, open to beginners'],['pay','Good pay','']],
-  tech: [['skills','Matches my skills',''],['level','Matches my experience','Not too junior and not too senior'],['language','English or little German',''],['hours','Fits my free times',''],['pay','Good pay',''],['near','Close to home','']]
+  service: [['near','Close to home',''],['hours','Fits the availability',''],['language','English or little German',''],['easy','Low entry barrier','Few requirements, open to beginners'],['pay','Good pay','']],
+  tech: [['skills','Skill match',''],['level','Experience level','Not too junior and not too senior'],['language','English or little German',''],['hours','Fits the availability',''],['pay','Good pay',''],['near','Close to home','']]
 };
 const RULES = {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, avoid: [], wishes: ''};
 const MATCH = {

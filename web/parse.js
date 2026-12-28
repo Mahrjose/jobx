@@ -53,6 +53,6 @@ export function fillProfile(profile, found, newId){
   count('skills', fresh.length);
   const links = (found.links || []).map(text).filter(l => /^(https?:\/\/|[\w-]+\.[\w.-]+\/)/i.test(l) && !flat(profile.links).includes(flat(l.replace(/^https?:\/\/(www\.)?/i, ''))));
   if (links.length){ profile.links = [profile.links.trim(), ...links].filter(Boolean).join('\n'); said.push(links.length === 1 ? '1 link' : `${links.length} links`) }
-  for (const [key, name] of [['about', 'About You'], ['extra', 'Anything Else']]) if (!profile[key].trim() && text(found[key])){ profile[key] = text(found[key]); said.push(name) }
+  for (const [key, name] of [['about', 'Summary'], ['extra', 'Additional Information']]) if (!profile[key].trim() && text(found[key])){ profile[key] = text(found[key]); said.push(name) }
   return said;
 }

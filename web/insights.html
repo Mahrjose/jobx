@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
-button,select,input[type=search],input[type=text]{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 14px}
+button,select,input[type=search],input[type=text]{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:0 14px}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 [hidden]{display:none!important}
@@ -33,7 +33,7 @@ h1 a{color:inherit;text-decoration:none}
 .top:hover,.top[aria-current]{color:var(--blue)}
 .top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 main::before{content:"";display:block;height:2px;background:var(--ink)}
-#switch{display:flex;width:fit-content;border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin:16px 0}
+#switch{display:flex;width:fit-content;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:16px 0}
 #switch a{display:flex;align-items:center;min-height:42px;padding:0 20px;background:var(--panel);color:inherit;text-decoration:none}
 #switch a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 #switch a:focus-visible{outline-offset:-3px}
@@ -70,7 +70,7 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 <body>
 <header><div class="wrap"><h1><a href="/">jobx</a></h1><p id="status" role="status">Loading…</p><a class="top" href="/insights" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
 <main class="wrap">
-<nav id="switch" aria-label="Which insights"><a href="/insights/you">You</a><a href="/insights">The Market</a></nav>
+<nav id="switch" aria-label="Which insights"><a href="/insights/you">Applications</a><a href="/insights">Market</a></nav>
 <div id="page"></div>
 </main>
 <script src="/config.js"></script>
@@ -102,14 +102,14 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], FULL = ['Monday'
 
 function market(m, applied){
   const g = m.german, dayMost = Math.max(...m.days), best = m.days.indexOf(dayMost), quiet = m.days.indexOf(Math.min(...m.days)), payMost = Math.max(...m.pays.map(p => p[1]));
-  return stats([['Ads read', m.ads, `${m.online} still online`], ['No German asked', share(g.none, m.ads), `${g.none} of ${m.ads}`], ['Middle pay', euro(m.median), 'an hour'], ['Work from home, partly', share(m.hybrid, m.ads), `${m.hybrid} hybrid, ${m.remote} fully remote`]]) +
+  return stats([['Ads read', m.ads, `${m.online} still online`], ['No German asked', share(g.none, m.ads), `${g.none} of ${m.ads}`], ['Median pay', euro(m.median), 'an hour'], ['Partly remote', share(m.hybrid, m.ads), `${m.hybrid} hybrid, ${m.remote} fully remote`]]) +
   `<div class="grid"><div id="says" class="wide" hidden></div>` +
-  card('blue', 'list', 'From All Ads to You', `Every ad your ${m.sources} sources had since ${short(m.since)}`, bars([['Ads read', m.ads], ['On your board', m.board], ['Break none of your rules', m.fine, true], ['You applied', applied, true]]), true) +
-  card('red', 'lang', 'German They Ask For', 'All ads, from no German to fluent', bars([['No German needed', g.none, true], ['A bit (A1–A2)', g.little, true], ['Ad doesn’t say', g.some], ['Conversational (B1)', g.b1], ['Good (B2)', g.b2], ['Fluent (C1)', g.c1]]) + legend('You can apply', 'Harder with A1') + '<p class="legend">“Ad doesn’t say” means it’s written in German but names no level, so expect to need some.</p>') +
-  card('green', 'check', 'Skills They Want', `The ${m.with_skills} ads that name computer skills`, m.skills.length ? bars(m.skills.map(([name, ...rest]) => [name[0].toUpperCase() + name.slice(1), ...rest])) + legend('In your profile', 'Not in your profile') : '<p class="sub">None yet.</p>') +
-  card('green', 'pay', 'Pay per Hour', `${m.pay.length} of ${m.ads} ads name an hourly pay. The middle one is blue`, columns(m.pays.map(([from, n], i) => [i === 12 ? '24+' : from % 2 ? '' : from + ' €', n, from === Math.floor(m.median), `${from}${i === 12 ? ' € or more' : `–${from + 1} €`}: ${plural(n, 'ad')}`, n === payMost]), 'How many ads pay how much per hour')) +
-  card('violet', 'cal', 'When New Ads Go Up', `The weekday the ads were posted. Most on a ${FULL[best]}`, columns(m.days.map((n, i) => [DAYS[i], n, i === best, `${FULL[i]}: ${plural(n, 'ad')}`, i === best || i === quiet]), 'New ads by weekday')) +
-  card('violet', 'field', 'Who Is Hiring', 'Ads online right now, from everywhere your sources look', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on your board', 'Mostly left out by your filters'), true) + '</div>';
+  card('blue', 'list', 'From Ad to Application', `Every ad from ${m.sources} sources since ${short(m.since)}`, bars([['Ads read', m.ads], ['On the board', m.board], ['No deal-breakers', m.fine, true], ['Applied', applied, true]]), true) +
+  card('red', 'lang', 'German Requirements', 'All ads, from no German to fluent', bars([['No German needed', g.none, true], ['Basic (A1–A2)', g.little, true], ['Not stated', g.some], ['Conversational (B1)', g.b1], ['Good (B2)', g.b2], ['Fluent (C1)', g.c1]]) + legend('Open with A1', 'Harder with A1') + '<p class="legend">“Not stated” ads are written in German without naming a level. Some German is usually expected.</p>') +
+  card('green', 'check', 'Skills in Demand', `The ${m.with_skills} ads that name computer skills`, m.skills.length ? bars(m.skills.map(([name, ...rest]) => [name[0].toUpperCase() + name.slice(1), ...rest])) + legend('In your profile', 'Not in your profile') : '<p class="sub">None yet.</p>') +
+  card('green', 'pay', 'Pay per Hour', `${m.pay.length} of ${m.ads} ads name an hourly pay. The median is blue`, columns(m.pays.map(([from, n], i) => [i === 12 ? '24+' : from % 2 ? '' : from + ' €', n, from === Math.floor(m.median), `${from}${i === 12 ? ' € or more' : `–${from + 1} €`}: ${plural(n, 'ad')}`, n === payMost]), 'How many ads pay how much per hour')) +
+  card('violet', 'cal', 'Posting Days', `New ads by weekday. The busiest day is ${FULL[best]}`, columns(m.days.map((n, i) => [DAYS[i], n, i === best, `${FULL[i]}: ${plural(n, 'ad')}`, i === best || i === quiet]), 'New ads by weekday')) +
+  card('violet', 'field', 'Who Is Hiring', 'Ads online right now, from all sources and regions', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on the board', 'Mostly filtered out'), true) + '</div>';
 }
 
 /** Where the applications went. Every ribbon is as thick as the number of applications in it. */
@@ -134,18 +134,18 @@ function calendar(days){
     if (day.getDate() === 1 || (!w && !d)) months += w || day.getDate() < 20 ? `<text x="${40 + w * 30}" y="14">${day.toLocaleDateString('en-GB', {month: 'short'})}</text>` : '';
     cells += `<rect x="${40 + w * 30}" y="${24 + d * 22}" width="26" height="18" rx="3" fill="${n ? BLUE : 'var(--none)'}" opacity="${n ? [.35, .55, .78, 1][Math.min(n, 4) - 1] : 1}"><title>${short(day)}: ${n ? plural(n, 'step') : 'nothing'}</title></rect>`;
   }
-  return `<div class="scroll">${chart(830, 182, 'What you did on each day of the last half year', `${[[0, 'M'], [2, 'W'], [4, 'F']].map(([i, t]) => `<text x="30" y="${38 + i * 22}" text-anchor="end">${t}</text>`).join('')}${months}${cells}`)}</div>`;
+  return `<div class="scroll">${chart(830, 182, 'Activity on each day of the last six months', `${[[0, 'M'], [2, 'W'], [4, 'F']].map(([i, t]) => `<text x="30" y="${38 + i * 22}" text-anchor="end">${t}</text>`).join('')}${months}${cells}`)}</div>`;
 }
 function you(y){
   const later = [];
   let cards = '';
-  if (y.n >= 5) cards += card('violet', 'send', 'Where Your Applications Went', 'All since you started', flow(y), true); else later.push('Where your applications went: from 5 applications');
+  if (y.n >= 5) cards += card('violet', 'send', 'Application Outcomes', 'All applications so far', flow(y), true); else later.push('Application outcomes: from 5 applications');
   if (y.n >= 5 && y.weeks.length >= 2) cards += card('blue', 'chart', 'Applications per Week', 'This week in blue', columns(y.weeks.map(([day, n], i, all) => [(all.length - 1 - i) % 2 ? '' : short(day), n, i === all.length - 1, `Week of ${short(day)}: ${plural(n, 'application')}`, i === all.length - 1 || n === Math.max(...all.map(w => w[1]))]), 'Applications per week'));
   else later.push('Applications per week: from 5 applications in 2 weeks');
-  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'What Gets You Answers', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('What gets you answers: from 10 applications');
-  if (y.n) cards += card('violet', 'cal', 'Your Search, Day by Day', 'Darker means more: applied, followed up, interviews', calendar(y.days), true);
+  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'What Gets Answers', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('What gets you answers: from 10 applications');
+  if (y.n) cards += card('violet', 'cal', 'Daily Activity', 'Darker means more: applications, follow-ups, interviews', calendar(y.days), true);
   return stats([['Applied', y.n, y.n ? `${y.thisWeek} this week` : 'none yet'], ['Got an answer', y.n ? share(y.answered, y.n) : '–', `${y.answered} of ${y.n}`], ['Interviews', y.interviews, y.n ? `${share(y.interviews, y.n)} of all` : 'none yet'], ['Usual wait', y.wait == null ? '–' : y.wait ? plural(y.wait, 'day') : 'Same day', 'until the first answer']]) +
-    `<div class="grid">${cards}${later.length ? `<div class="empty wide"><b>${cards ? 'More charts come with more applications' : 'Your charts start with your first application'}</b><ul>${later.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`;
+    `<div class="grid">${cards}${later.length ? `<div class="empty wide"><b>${cards ? 'More charts unlock with more applications' : 'The charts start with the first application'}</b><ul>${later.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`;
 }
 
 const saved = key => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } };
@@ -156,7 +156,7 @@ let counted = null, said = null;
 function says(){
   const place = document.getElementById('says');
   if (!place || !said?.points?.length) return;
-  place.outerHTML = card('amber', 'star', 'What This Means', 'Written by the model from the numbers below, once a day', `<ul class="say">${said.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`, true);
+  place.outerHTML = card('amber', 'star', 'Key Takeaways', 'Written by Market Insights from the numbers below, once a day', `<ul class="say">${said.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`, true);
 }
 async function draw(){
   const mine = location.pathname.replace(/\/$/, '').endsWith('/you');

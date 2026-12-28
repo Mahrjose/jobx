@@ -12,10 +12,14 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-button,select,input:not([type=checkbox],[type=radio]),textarea{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:0 14px}
+button,select,input:not([type=checkbox],[type=radio]),textarea{min-height:44px;border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:0 14px}
 textarea{display:block;width:100%;padding:10px 14px;resize:vertical;field-sizing:content;min-height:96px;max-height:420px}
-button{cursor:pointer;transition:border-color .15s,background-color .15s}
+button{cursor:pointer;transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,transform .15s}
 button:hover:not(:disabled){border-color:var(--blue)}
+button:active:not(:disabled){transform:scale(.97)}
+select,input,textarea{transition:border-color .15s,box-shadow .15s}
+:is(select,input:not([type=checkbox],[type=radio]),textarea):hover:not(:disabled){border-color:light-dark(#9aa6b8,#566076)}
+:is(select,input:not([type=checkbox],[type=radio]),textarea):focus{border-color:var(--blue);box-shadow:0 0 0 3px light-dark(#1c5bd926,#6d9eff33);outline:0}
 button:disabled{cursor:not-allowed;color:var(--soft);background:none}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--blue)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -26,15 +30,19 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
 h1{font-size:34px;line-height:1.05;margin:0}
 header a{margin-left:auto;color:inherit;font-weight:500;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
 header a:hover{color:var(--blue)}
-#saved{position:fixed;z-index:8;right:20px;top:20px;max-width:min(340px,calc(100vw - 32px));margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:14px 18px;font-weight:500}
+#saved{position:fixed;z-index:8;right:20px;top:20px;display:flex;align-items:center;gap:4px 10px;min-height:52px;max-width:min(380px,calc(100vw - 32px));margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:12px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:6px 18px 6px 14px;font-weight:500;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
 #saved:empty{display:none}
-#saved:not(.bad)::before{content:"✓" / "";margin-right:10px;font-weight:700;color:light-dark(#0f8a48,#6fdc9d)}
+#saved::before{content:"✓" / "";display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:700;background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a6a38,#8fe3b3)}
+#saved.bad::before{content:"!" / "";background:light-dark(#fde3e3,#4b2325);color:light-dark(#a80f17,#ffb1ac)}
+#saved button{margin-right:-10px}
+@keyframes arrive{from{opacity:0;transform:translateX(60px)}}
 .keysaid{margin:12px 0 0;font-size:15px;font-weight:500}.keysaid.good{color:light-dark(#0f7a40,#6fdc9d)}.keysaid.bad,.hint.bad{color:light-dark(#b3261e,#ff9d94)}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--blue)}
-nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:4px 4px 0 0}
+nav a{transition:color .15s,background-color .15s;flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:8px 8px 0 0}
+nav a:hover:not([aria-current]){color:var(--blue);background:light-dark(#fff8,#fff1)}
 nav a[aria-current]{background:var(--blue);color:var(--onblue);font-weight:700}
 main section{padding:8px 0 40px}
-.card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px;margin-top:14px}
 h2{font-size:18px;line-height:1.3;margin:0}
 .hint{margin:6px 0 0;color:var(--soft);font-size:15px;max-width:68ch}
 .top{display:flex;gap:16px;justify-content:space-between;align-items:center}
@@ -45,20 +53,31 @@ h2{font-size:18px;line-height:1.3;margin:0}
 .col{display:grid;gap:14px;margin-top:14px}
 .tick{display:flex!important;align-items:center;gap:10px;min-height:40px;color:var(--ink)!important;font-size:16px!important}
 .ticks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 20px;margin-top:10px}
-.cv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto;gap:6px 14px;align-items:end;padding:14px 0;border-top:1px solid var(--rule)}
-.cv:first-child{border:0}
-#cvs:not(:empty){margin-top:6px}
-.cv label{font-size:13px;color:var(--soft)}
-.cv label>*{display:block;width:100%;color:var(--ink);font-size:16px}
-.cv small{grid-column:1/-1;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
-.cv .buttons{display:flex;gap:4px;align-items:center}
+.cv{display:grid;grid-template-columns:auto minmax(0,1fr) 200px auto;gap:6px 14px;align-items:center;padding:12px 14px;margin-top:10px;border:1px solid var(--rule);border-radius:12px;transition:border-color .15s,box-shadow .15s}
+.cv:hover{border-color:light-dark(#9aa6b8,#566076);box-shadow:0 2px 10px light-dark(#1b2a4a12,#0004)}
+.cv input{min-height:34px;width:100%;margin-left:-9px;padding:0 8px;border-color:transparent;background:none;font-weight:700}
+.cv small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.cv select{width:100%;min-height:40px;font-size:15px}
+.cv .buttons{display:flex;gap:2px;align-items:center}
+.paper{position:relative;display:grid;place-items:end center;flex:none;width:38px;height:46px;padding-bottom:7px;border-radius:6px 13px 6px 6px;background:light-dark(#fde9e7,#43211f);color:light-dark(#b3261e,#ffb4ab);font-size:11px;font-weight:700;letter-spacing:.03em}
+.paper::before{content:"";position:absolute;left:9px;right:14px;top:10px;height:8px;border:solid currentColor;border-width:2px 0;opacity:.35}
+.paper.img{background:light-dark(#e2f4ea,#17382a);color:light-dark(#0f7a40,#8fe3b3)}
+.drop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;padding:14px;border:1.5px dashed var(--rule);border-radius:12px;transition:border-color .15s,background-color .15s}
+.drop.over{border-color:var(--blue);background:var(--pale)}
+.drop p{margin:0;font-size:15px;color:var(--soft)}
+.web{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+.web:first-child{border:0}
+.web b{display:block;font-weight:500}.web small{display:block;font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.web .logo svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.web .buttons{display:flex;gap:2px}
+.web a.quiet{text-decoration:none}
+#links:not(:empty){margin-top:8px}
 textarea.short{min-height:48px}
 .entry{border-top:1px solid var(--rule);padding:10px 0}
 .entry:first-child{border:0}
 .entries:not(:empty){margin-top:8px}
 .entry .state{margin-left:8px;font-weight:500}
 .entry .state svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.entry>.quiet{padding:0}
 .line.tall{align-items:flex-start;gap:4px 14px}
 .line.tall .logo{width:44px;height:44px;font-size:18px}
 .line .subs p{margin:6px 0 2px;font-size:15px;max-width:68ch;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -68,6 +87,7 @@ textarea.short{min-height:48px}
 .form .full{grid-column:1/-1}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pair select{width:100%;color:var(--ink);font-size:16px}
+.filebox .paper{transform:scale(.72);margin:-6px -4px}
 .filebox{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:15px;color:var(--ink);min-height:44px;overflow-wrap:anywhere}
 #promise{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--bg)}
 #promised{font-size:26px;line-height:1.1;color:var(--blue)}
@@ -115,15 +135,22 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .mapping .row{align-items:center;margin-top:8px}
 .mapping .row p{margin:0}
 #pager p{margin:0;align-self:center}
-.inline{display:flex;flex-wrap:wrap;gap:0 24px}
-.hint+.inline{margin-top:8px}
+.inline{display:flex;flex-wrap:wrap;gap:8px}
+.card>.inline{margin-top:14px}
+.inline .tick{position:relative;gap:8px;min-height:42px;padding:0 15px 0 13px;border:1px solid var(--rule);border-radius:21px;cursor:pointer;font-size:15px!important;transition:background-color .15s,border-color .15s,transform .15s}
+.inline .tick:hover{border-color:var(--blue)}.inline .tick:active{transform:scale(.97)}
+.inline .tick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.inline .tick::before{content:"+" / "";width:14px;text-align:center;color:var(--soft);font-weight:500}
+.inline .tick:has(:checked){background:var(--pale);border-color:var(--blue);color:light-dark(#12439f,#c9dbff)!important;font-weight:500}
+.inline .tick:has(:checked)::before{content:"✓" / "";color:var(--blue);font-weight:700}
+.inline .tick:has(:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
 #homeform{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 34px}
 #homeform .row{flex-wrap:nowrap}
 #homeform .wide{flex:1 1 0;min-width:0}
 #homeform .zip{flex:0 0 104px}
 #kinds{display:contents}
 .switch{appearance:none;width:52px!important;height:30px!important;border-radius:15px;background:light-dark(#aab1bd,#4a515e);position:relative;flex:none;cursor:pointer;transition:background-color .15s}
-.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .22s cubic-bezier(.3,1.4,.6,1)}
 .switch:checked{background:var(--blue)}
 .switch:checked::after{transform:translateX(22px)}
 .facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 0}
@@ -163,15 +190,39 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .take li{padding:6px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}.take ul{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow-y:auto}.take li small{display:block;color:var(--soft);font-size:14px}
 @media(max-width:560px){.take{grid-template-columns:minmax(0,1fr)}}
 .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
-.quiet{border:0;background:none;padding:0 8px;color:var(--soft);text-decoration:underline}
+.main{box-shadow:0 1px 2px light-dark(#1c5bd955,#0006)}
+.main:hover:not(:disabled){background:light-dark(#0f49bb,#8fb5ff);border-color:transparent;box-shadow:0 4px 14px light-dark(#1c5bd955,#6d9eff44);transform:translateY(-1px)}
+.main:disabled{box-shadow:none;border-color:var(--rule)}
+.quiet{display:inline-flex;align-items:center;gap:6px;min-height:38px;border:0;background:none;padding:0 10px;color:var(--soft);font-size:15px;font-weight:500;white-space:nowrap}
+.quiet svg,.main svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.quiet:hover:not(:disabled){background:var(--pale);color:var(--blue)}
+.quiet.danger:hover:not(:disabled){background:light-dark(#fde8e8,#40191b);color:light-dark(#a80f17,#ffb1ac)}
+.quiet.only{width:38px;padding:0;justify-content:center}
+.quiet.link{color:var(--blue);padding:0 8px}
+.addbtn{display:inline-flex;align-items:center;gap:8px;background:var(--pale);border-color:transparent;color:light-dark(#12439f,#b3ccff);font-weight:500}
+.addbtn::before{content:"+" / "";font-size:20px;line-height:1;margin-top:-2px}
+.addbtn:hover:not(:disabled){background:light-dark(#cfdfff,#25406f)}
+/* What is being edited stands in a blue frame. The bar with "Done" stays in view and closes it. */
+.editing.editing.editing{border:1.5px solid var(--blue);border-radius:12px;padding:14px 16px 0;margin:12px 0;box-shadow:0 0 0 4px light-dark(#1c5bd914,#6d9eff1f);animation:open .22s ease-out;scroll-margin:16px}
+.editing.editing+*{border-top:0}
+.foot{position:sticky;bottom:0;z-index:2;grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:14px -16px 0;padding:10px 16px;border-top:1px solid var(--rule);border-radius:0 0 11px 11px;background:light-dark(#f6f8fc,#20242d)}
+.foot .auto{margin-left:auto;font-size:14px;color:var(--soft)}
+.foot .main{display:inline-flex;align-items:center;gap:8px;min-height:40px}
+.closed{animation:closed 1.1s ease-out}
+@keyframes open{from{opacity:.4;transform:translateY(-6px)}}
+@keyframes closed{0%{background:light-dark(#d9f3e1,#163a29)}}
+@media(max-width:520px){.line{flex-wrap:wrap}.line>div{flex:1 1 0}.line .quiet.link{order:9;flex:1 0 100%;justify-content:flex-start;margin-left:-10px;overflow:hidden}.foot .auto{display:none}.foot .main{margin-left:auto}}
 h3{font-size:15px;margin:18px 0 0}
 .source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
-#connected .source:first-child{border:0}#others{margin-top:10px}.source.plain .end{margin:-5px 0 0}.source.plain{grid-template-columns:auto 1fr auto}.found ul{list-style:none;margin:0;padding:0}.found li{padding:8px 0;border-top:1px solid var(--rule)}.found li small{display:block;color:var(--soft);font-size:14px}.found details{margin:10px 0}.found details .edit{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-left:0}.source .edit>button{justify-self:start}
+#connected .source:first-child{border:0}#others{margin-top:10px}.source.plain{grid-template-columns:auto 1fr auto}.found ul{list-style:none;margin:0;padding:0}.found li{padding:8px 0;border-top:1px solid var(--rule)}.found li small{display:block;color:var(--soft);font-size:14px}.found details{margin:10px 0}.found details .edit{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-left:0}.source .edit>button{justify-self:start}
+#deleted summary{cursor:pointer;color:var(--soft);font-size:15px;padding:14px 0 4px}#deleted .line{padding:6px 0;border-top:1px solid var(--rule)}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
-.source .end{display:flex;align-items:center;gap:6px;margin:-9px -8px 0 0}
-.source .edit{grid-column:1/-1;padding-top:4px;grid-template-columns:1fr 2fr}.source .edit .hint:empty{display:none}.source .edit .wide,.source .edit .hint{grid-column:1/-1}
+.source .end{display:flex;align-items:center;gap:4px;margin:-3px -6px 0 0}.source .end>button:not(.quiet){min-height:38px;font-size:15px;font-weight:500}
+.source .edit{grid-column:1/-1;padding:4px 0 0;grid-template-columns:1fr 2fr}.source .edit .hint:empty{display:none}.source .edit .wide,.source .edit .hint{grid-column:1/-1}
 .state{font-size:14px;padding:3px 10px;border-radius:6px;background:light-dark(#e9ecf1,#2a2f39);white-space:nowrap}
 .state.on{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
+.state.hand{background:light-dark(#ffefcf,#3d3114);color:light-dark(#6d4700,#ffd990)}
+.now{flex:none;font-size:14px;font-weight:500;padding:3px 10px;border-radius:6px;white-space:nowrap;background:var(--pale);color:light-dark(#12439f,#b3ccff)}
 .state.want{background:var(--pale);color:light-dark(#12439f,#b3ccff)}
 .search{border-top:1px solid var(--rule);padding:8px 0}
 .search:first-child{border:0}
@@ -180,10 +231,9 @@ h3{font-size:15px;margin:18px 0 0}
 .line b{overflow-wrap:anywhere}
 .line small{display:block;font-size:14px;color:var(--soft)}
 .search.off .line>div{opacity:.55}
-.edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:8px 0 10px 66px;align-items:end}
+.edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:10px 0 0;align-items:end}
 .edit label{font-size:13px;color:var(--soft)}
 .edit label>*{display:block;width:100%;color:var(--ink);font-size:16px}
-.edit .quiet{justify-self:start}
 #searches{margin:4px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{display:inline-flex;align-items:center;gap:2px;background:var(--pale);border-radius:6px;padding-left:12px;font-weight:500;overflow-wrap:anywhere}
@@ -206,22 +256,23 @@ h3{font-size:15px;margin:18px 0 0}
 .range select{min-height:38px;padding:0 4px;border:0;background:none;font-weight:500}
 .range select option{background:var(--panel)}
 .range button{min-height:38px;width:36px;padding:0;border:0;background:none;font-size:19px;line-height:1}
-.plus{font-weight:500;min-height:38px;padding:0 10px;white-space:nowrap}
+.plus{justify-content:center;min-height:38px;padding:0 10px;white-space:nowrap}
 h2{display:flex;align-items:center;gap:10px}
 .badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:light-dark(hsl(var(--h) 85% 91%),hsl(var(--h) 40% 24%));color:light-dark(hsl(var(--h) 75% 36%),hsl(var(--h) 85% 76%))}
 .badge svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-weight:700;background:light-dark(#e9ecf1,#2a2f39);color:var(--soft)}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-weight:700;background:light-dark(hsl(var(--h) 55% 93%),hsl(var(--h) 22% 24%));color:light-dark(hsl(var(--h) 45% 38%),hsl(var(--h) 55% 78%))}
+.off .logo,.plain .logo{background:light-dark(#e9ecf1,#2a2f39);color:var(--soft)}
 .weight{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--rule)}
 .weight:first-child{border:0}
 .weight small{display:block;font-size:14px;color:var(--soft)}
-.levels{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
-.levels label{position:relative;padding:8px 13px;cursor:pointer;font-size:15px;border-left:1px solid var(--rule)}
+.levels{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.levels label{transition:background-color .15s,color .15s;position:relative;padding:8px 13px;cursor:pointer;font-size:15px;border-left:1px solid var(--rule)}
 .levels label:first-child{border:0}
 .levels input{position:absolute;opacity:0;inset:0}
 .levels label:has(:checked){background:light-dark(#5b6472,#9aa3b1);color:light-dark(#fff,#0c1220);font-weight:500}
 .levels label:not(:first-child):has(:checked){background:var(--blue);color:var(--onblue)}
 .levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
-@media(max-width:620px){.cv{grid-template-columns:1fr}}
+@media(max-width:700px){.cv{grid-template-columns:auto minmax(0,1fr)}.cv select,.cv .buttons{grid-column:1/-1}.cv .buttons{flex-wrap:wrap;margin-left:-10px}.web{grid-template-columns:auto minmax(0,1fr)}.web .buttons{grid-column:2;margin:0 0 2px -10px}}
 @media(max-width:520px){.step .levels{overflow-x:auto}.step .levels label{flex:1 0 auto;padding:8px 9px;font-size:14px}.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .edit{grid-template-columns:1fr}.source .end{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
@@ -240,12 +291,12 @@ h2{display:flex;align-items:center;gap:10px}
       <label>Until<select id="to"></select></label>
     </div>
     <p id="times" aria-live="polite"></p>
-    <h3>For Each Source</h3>
-    <p class="hint">Give a source its own rhythm, for example a small board with fresh jobs more often than the rest.</p>
+    <h3>Per Source</h3>
+    <p class="hint">Fast-moving boards can be scanned more often than sleepy ones.</p>
     <div id="plans"></div>
   </div>
   <div class="card">
-    <div class="top"><div><h2><label for="active">Collect jobs</label></h2><p class="hint">Turn this off to pause all scanning. Your board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
+    <div class="top"><div><h2><label for="active">Collection</label></h2><p class="hint">Pauses or resumes all scanning. The board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
     <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div class="online-only"><dt>Next scan</dt><dd id="next">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
     <div id="alarms" role="alert"></div>
     <div class="row"><label class="online-only">Scan<select id="runwhat"></select></label><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
@@ -255,21 +306,22 @@ h2{display:flex;align-items:center;gap:10px}
 
 <section id="sources" hidden>
   <div class="card">
-    <h2>Scanning Now</h2>
+    <h2>Connected</h2>
     <div id="connected"></div>
     <div id="searchbox" class="wide" hidden>
       <h3>Searches</h3>
-      <p class="hint">This site is too big to read as a whole, so it gets questions. Each search is one of them.</p>
+      <p class="hint">This board is too large to read in full, so only the results of these searches are collected.</p>
       <div id="searches"></div>
-      <button type="button" id="addsearch">Add Search</button>
-      <p class="hint" style="margin-top:10px">The same job can turn up in several searches. The board shows it once.</p>
+      <button type="button" id="addsearch" class="addbtn">Add Search</button>
+      <p class="hint" style="margin-top:10px">A job found by several searches appears once.</p>
     </div>
   </div>
   <div class="card">
-    <h2>Not Connected Yet</h2>
-    <p class="hint">“Connect” looks whether the jobs of a site can be read. Then it moves up and can be scanned. Some sites don’t allow it.</p>
+    <h2>Available</h2>
+    <p class="hint">Connect checks whether the jobs of a site can be read. Some sites politely decline.</p>
     <div id="others"></div>
-    <form class="add" id="addsource" novalidate><input id="sourcename" aria-label="Name of the new source" placeholder="Name" autocomplete="off"><input id="sourceurl" type="url" aria-label="Address of the new source" placeholder="https://…" autocomplete="off"><select id="sourcetype" aria-label="Type of the new source"><option value="">Not sure<option value="file">File<option value="page">Web page<option value="search">Search<option value="hand">By hand</select><button>Add Source</button></form>
+    <details id="deleted" hidden><summary>Deleted sources</summary><div id="deletedlist"></div></details>
+    <form class="add" id="addsource" novalidate><input id="sourcename" aria-label="Name of the new source" placeholder="Name" autocomplete="off"><input id="sourceurl" type="url" aria-label="Address of the new source" placeholder="https://…" autocomplete="off"><select id="sourcetype" aria-label="Type of the new source"><option value="">Not sure<option value="file">File<option value="page">Web page<option value="search">Search<option value="hand">By hand</select><button class="addbtn">Add Source</button></form>
     <p class="hint" id="sourcemsg" role="status"></p>
   </div>
 </section>
@@ -277,21 +329,27 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="profile">
   <div class="card">
     <h2>CVs</h2>
-    <p class="hint">Add one for each kind of job. <span class="offline-only">They stay in this browser and are not uploaded.</span><span class="online-only">Only you can open them.</span></p>
+    <p class="hint">One per kind of job: tech for the desk, service for the tray. <span class="offline-only">Stored in this browser only.</span><span class="online-only">Stored privately.</span></p>
     <div id="cvs"></div>
-    <div class="row"><button type="button" id="addcv">Add CV</button><input type="file" id="cvfile" accept="application/pdf,.pdf" hidden></div>
+    <div class="drop"><button type="button" id="addcv" class="addbtn">Add CV</button><p>or drop a PDF here, up to 1 MB</p><input type="file" id="cvfile" accept="application/pdf,.pdf" hidden></div>
     <p class="hint" id="cvmsg" role="status"></p>
-    <p class="hint" id="cvhint" hidden>“Parse CV” lets the LLM read that CV and add what is new to About You, Experience, Education, Projects, Skills, Languages and Certificates. It only runs when you press it. What you typed yourself stays. The text of the CV goes to the model chosen in the LLM tab.</p>
+    <p class="hint" id="cvhint" hidden>Parse CV reads the file with the CV Parser and adds what is new to the profile below. Existing entries are never overwritten.</p>
   </div>
   <div class="card">
-    <h2>About You</h2>
-    <p class="hint">Two or three sentences on who you are and what you are good at.</p>
-    <div class="col"><textarea id="about" aria-label="About you" placeholder="Master’s student in…, before that…, good at…"></textarea>
-      <label>Links<textarea id="links" class="short" placeholder="GitHub, LinkedIn, portfolio, one per line"></textarea></label></div>
+    <h2>Summary</h2>
+    <p class="hint">Background, strengths and direction in two or three sentences.</p>
+    <div class="col"><textarea id="about" aria-label="Summary" placeholder="Master’s student in…, before that…, strong in…"></textarea></div>
+  </div>
+  <div class="card">
+    <h2>Links</h2>
+    <p class="hint">GitHub, LinkedIn, portfolio. Ready to copy when an application form asks for them.</p>
+    <div id="links"></div>
+    <form class="add" id="addlink" novalidate><input id="link" aria-label="New link" placeholder="github.com/name" autocomplete="off" inputmode="url"><button class="addbtn">Add Link</button></form>
+    <p class="hint" id="linkmsg" role="status"></p>
   </div>
   <div class="card">
     <h2>Work Experience</h2>
-    <p class="hint">Everything counts, from engineering to waiting tables.</p>
+    <p class="hint">From engineering to waiting tables. Everything counts.</p>
     <div data-list="experience"></div>
   </div>
   <div class="card">
@@ -300,17 +358,17 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Projects</h2>
-    <p class="hint">From your studies, work or free time.</p>
+    <p class="hint">From studies, work or free time.</p>
     <div data-list="projects"></div>
   </div>
   <div class="card">
     <h2>Skills</h2>
     <div class="chips" id="skills"></div>
-    <form class="add" id="addskill"><input id="skill" aria-label="New skill" placeholder="Python, customer service, forklift…" autocomplete="off"><button>Add</button></form>
+    <form class="add" id="addskill"><input id="skill" aria-label="New skill" placeholder="Python, customer service, forklift…" autocomplete="off"><button class="addbtn">Add</button></form>
   </div>
   <div class="card">
     <h2>Languages</h2>
-    <p class="hint">A language with a certificate is marked as verified.</p>
+    <p class="hint">A certificate turns a claim into a verified level.</p>
     <div data-list="languages"></div>
   </div>
   <div class="card">
@@ -320,7 +378,7 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Home</h2>
-    <p class="hint">Distances start here. Saving looks the address up once with OpenStreetMap. The LLM never sees it.</p>
+    <p class="hint">The starting point for all distances. The address is looked up once with OpenStreetMap and never shared with a model.</p>
     <form id="homeform" novalidate>
       <div>
         <div class="row"><label class="wide">Street and number<input id="homestreet" autocomplete="address-line1" placeholder="Street 1"></label></div>
@@ -335,30 +393,31 @@ h2{display:flex;align-items:center;gap:10px}
     <p class="hint" id="homemsg" role="status"></p>
   </div>
   <div class="card">
-    <h2>Looking For</h2>
+    <h2>Job Types</h2>
+    <p class="hint">The kinds of work the ranking favours.</p>
     <div class="inline"><label class="tick"><input type="checkbox" id="remote">Remote</label><span id="kinds" class="inline"></span></div>
   </div>
   <div class="card">
-    <h2>When You Can Work</h2>
-    <p class="hint">Mark when you are available, when you are at uni and when you are busy. Whatever you leave empty counts as possible, just not preferred.</p>
+    <h2>Availability</h2>
+    <p class="hint">The weekly timetable. Empty hours count as possible, but not preferred.</p>
     <div id="promise" role="status" hidden><b id="promised"></b> <span id="promisetext"></span><span id="promisetags"></span></div>
-    <div class="row"><label>Most hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
+    <div class="row"><label>Maximum hours a week<input type="number" id="hours" min="1" max="48" inputmode="numeric"></label></div>
     <div id="timekey" aria-hidden="true"><span><i class="free"></i>Available</span><span><i class="uni"></i>Uni</span><span><i class="busy"></i>Busy</span><span><i></i>Possible, not preferred</span></div>
     <div id="week"></div>
   </div>
   <div class="card">
-    <h2>Getting Around</h2>
-    <p class="hint">Tick everything you have and could use for work.</p>
+    <h2>Mobility</h2>
+    <p class="hint">Everything available for the commute or the job itself.</p>
     <div class="inline"><label class="tick"><input type="checkbox" id="licence">Driving licence</label><span id="rides" class="inline"></span></div>
   </div>
   <div class="card">
-    <h2>Fine With Me</h2>
-    <p class="hint">Mostly for odd jobs. Tick what you would do.</p>
+    <h2>Working Conditions</h2>
+    <p class="hint">What is acceptable in a side job. Cold storage is not for everyone.</p>
     <div id="finewith" class="inline"></div>
   </div>
   <div class="card">
-    <h2><label for="extra">Anything Else</label></h2>
-    <p class="hint">Awards, volunteering, or anything the sections above miss.</p>
+    <h2><label for="extra">Additional Information</label></h2>
+    <p class="hint">Awards, volunteering, and whatever else the sections above miss.</p>
     <div class="col"><textarea id="extra"></textarea></div>
   </div>
 </section>
@@ -366,8 +425,8 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="matching" hidden>
   <div class="levels" id="jobkind" role="radiogroup" aria-label="These settings are for"></div>
   <div class="card">
-    <h2>Never Suggest</h2>
-    <p class="hint">Jobs that break one of these rules cannot be a top match. They stay in the normal list.</p>
+    <h2>Deal-Breakers</h2>
+    <p class="hint">A job that breaks one of these rules is never a top match. It stays in the regular list.</p>
     <div class="row">
       <label>German above<select id="german"><option>A1<option>A2<option>B1<option>B2<option value="">No limit</select></label>
       <label>Farther than<select id="km"><option value="5">5 km<option value="10">10 km<option value="15">15 km<option value="25">25 km<option value="50">50 km<option value="100">100 km<option value="">No limit</select></label>
@@ -379,50 +438,50 @@ h2{display:flex;align-items:center;gap:10px}
       <label class="tick"><input type="checkbox" id="nonight">Has night shifts</label>
       <label class="tick"><input type="checkbox" id="noweekend">Has weekend work</label>
     </div>
-    <p class="hint">Words and companies to avoid, in the title or the company name:</p>
+    <p class="hint">Excluded words and companies, checked against title and company name:</p>
     <div class="chips" id="avoid"></div>
-    <form class="add" id="addavoid"><input id="avoidword" aria-label="Word or company to avoid" placeholder="Call center, promoter, a company…" autocomplete="off"><button>Add</button></form>
+    <form class="add" id="addavoid"><input id="avoidword" aria-label="Word or company to avoid" placeholder="Call center, promoter, a company…" autocomplete="off"><button class="addbtn">Add</button></form>
   </div>
   <div class="card">
-    <h2>What Matters to You</h2>
+    <h2>Priorities</h2>
     <div id="weights" style="margin-top:8px"></div>
   </div>
   <div class="card">
-    <h2><label for="wishes">In Your Own Words</label></h2>
-    <p class="hint">Anything the choices above do not cover. The LLM reads this for every match.</p>
+    <h2><label for="wishes">Additional Preferences</label></h2>
+    <p class="hint">For everything a dropdown cannot express. The Advisor reads it with every comparison.</p>
     <div class="col"><textarea id="wishes"></textarea></div>
   </div>
 </section>
 
 <section id="llm" hidden>
   <div class="card">
-    <div class="top"><div><h2><label for="llmon">Intelligence</label></h2><p class="hint">Turn this off and no model is asked for anything. Scanning, ranking and the board go on.</p></div><input type="checkbox" class="switch" id="llmon" role="switch"></div>
+    <div class="top"><div><h2><label for="llmon">Intelligence</label></h2><p class="hint">Switches every model on or off. Scanning and ranking continue either way.</p></div><input type="checkbox" class="switch" id="llmon" role="switch"></div>
     <div id="roles"></div>
     <p class="hint" id="stepmsg" role="status"></p>
   </div>
   <div class="card">
-    <h2>Money</h2>
+    <h2>Budget</h2>
     <dl class="facts" id="moneyfacts"></dl>
     <p class="hint" id="moneynote" role="status"></p>
-    <h3>Limits a Week</h3>
-    <div class="row"><label>Send me a mail at<select id="warn"></select></label><label>Automatic AI stops at<select id="budget"></select></label><label>All AI stops at<select id="hard"></select></label></div>
-    <p class="hint" style="margin-top:10px">Between the last two, what you start yourself still works: the Assistant, reading files and Run Now. All three start again on Monday.</p>
-    <h3>Stop At</h3>
+    <h3>Weekly Limits</h3>
+    <div class="row"><label>Email alert at<select id="warn"></select></label><label>Automatic roles stop at<select id="budget"></select></label><label>Everything stops at<select id="hard"></select></label></div>
+    <p class="hint" style="margin-top:10px">Between the last two limits, manual actions keep working: the Assistant, file reading and Run Now. All limits reset on Monday.</p>
+    <h3>Safety Limits</h3>
     <div class="row"><label>Calls per day<input type="number" id="l-calls" min="1" max="10000"></label><label>Errors in a row<input type="number" id="l-errors" min="1" max="100"></label></div>
-    <p class="hint" style="margin-top:10px">These two are for the roles in the background.</p>
+    <p class="hint" style="margin-top:10px">These two apply to the automatic roles.</p>
   </div>
   <div class="card">
     <h2>Providers</h2>
-    <p class="hint">Where the models run.</p>
+    <p class="hint">The services that run the models.</p>
     <div id="connections" class="entries"></div>
-    <div class="row"><button type="button" id="addconnection">Add Provider</button></div>
+    <div class="row"><button type="button" id="addconnection" class="addbtn">Add Provider</button></div>
     <p class="hint" id="llmmsg" role="status"></p>
   </div>
   <div class="card">
     <h2>Shared Texts</h2>
-    <p class="hint">Write something once and use it in every prompt.</p>
+    <p class="hint">Written once, reusable in every prompt.</p>
     <div id="blocks" class="entries"></div>
-    <div class="row"><button type="button" id="addblock">Add Text</button></div>
+    <div class="row"><button type="button" id="addblock" class="addbtn">Add Text</button></div>
   </div>
 </section>
 
@@ -435,25 +494,25 @@ h2{display:flex;align-items:center;gap:10px}
     <div class="row" id="pager"><button type="button" id="prev">Previous</button><button type="button" id="following">Next</button><p id="pagetext"></p></div>
   </div>
   <div class="card">
-    <h2>Add Data</h2>
-    <p class="hint">Add jobs from a file. CSV and JSON are read without the LLM. Text, PDF and saved web pages are read by the LLM.</p>
+    <h2>Import</h2>
+    <p class="hint">Jobs from a file. CSV and JSON are read directly. Text, PDF and saved web pages go through the File Reader.</p>
     <div id="imports" class="entries"></div>
-    <div class="row"><button type="button" id="addimport">Add File</button><input type="file" id="importfile" accept=".csv,.tsv,.json,.txt,.md,.html,.pdf" multiple hidden></div>
+    <div class="row"><button type="button" id="addimport" class="addbtn">Add File</button><input type="file" id="importfile" accept=".csv,.tsv,.json,.txt,.md,.html,.pdf" multiple hidden></div>
     <p class="hint" id="importmsg" role="status"></p>
-    <p class="hint">Added jobs stay in this browser for now. Later they go through the same pipeline as scanned ones and then show up on the board.</p>
+    <p class="hint">Imported jobs are listed under Stored Data. They stay in this browser and are not part of the board.</p>
   </div>
 </section>
 
 <section id="backup" hidden>
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint">One file with your saved jobs, applications, notes, filters, home, CVs, certificates, added files and these settings. You need it once to move everything to the new address. It contains your home location, CVs and certificates, so keep it private.</p>
+    <p class="hint">Everything in one file: saved jobs, applications, notes, filters, home, CVs, certificates, imports and settings. It contains personal data, so it belongs somewhere safe.</p>
     <div class="row"><button type="button" class="main" id="download">Download Backup</button><button type="button" id="restore">Restore Backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p id="backupmsg" class="hint" role="status"></p>
   </div>
   <div class="card">
-    <h2>Start Over</h2>
-    <p class="hint">Puts every setting on this page back to how it was. Your jobs and notes stay.</p>
+    <h2>Reset</h2>
+    <p class="hint">Restores the default settings of this page. Jobs and notes are not affected.</p>
     <div class="row"><button type="button" id="resetall">Reset Settings</button></div>
   </div>
 </section>
@@ -491,21 +550,30 @@ const merge = (base, over) => ({...structuredClone(base), ...over,
 
 const file = async name => { if (window.jobx) return window.jobx.file(name); const a = await fetch(`board-data/${name}.json`, {cache:'no-cache'}); if (!a.ok) throw 0; return a.json() };
 let timer;
-/** Says in the corner what just happened, wherever the page is scrolled to. */
-function say(text, bad = false){
-  $('saved').textContent = text;
+/** Says in the corner what just happened, wherever the page is scrolled to. undo: takes it back. */
+function say(text, bad = false, undo = null){
+  $('saved').replaceChildren(text, ...(undo ? [quiet('Undo', () => { $('saved').replaceChildren(); undo() }, 'link')] : []));
   $('saved').classList.toggle('bad', bad);
   clearTimeout(timer);
-  timer = setTimeout(() => { $('saved').textContent = '' }, bad ? 6000 : 3000);
+  timer = setTimeout(() => $('saved').replaceChildren(), undo ? 8000 : bad ? 6000 : 2500);
 }
+// Small pictures for the buttons that appear in every row.
+const SIGNS = {Edit: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', Remove: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', View: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', Copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  Open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', Done: 'M5 13l4 4L19 7', Disconnect: 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4M3 21L21 3', Restore: 'M5 12a7 7 0 1 0 2-5M4 4v5h5', Read: 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700z',
+  code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14', work: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18', mail: 'M3 6h18v13H3zM3 7l9 7 9-7', web: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};
+SIGNS.Delete = SIGNS.Remove; SIGNS['Remove File'] = SIGNS.Remove; SIGNS['Parse CV'] = SIGNS.Read;
+/** Closes a frame of something that is being edited: other actions on the left, "Done" on the right. */
+function foot(done, ...left){ const b = make('button', {type:'button', className:'main'}, sketch(SIGNS.Done), 'Done'); b.addEventListener('click', done); return make('div', {className:'foot'}, ...left, make('span', {className:'auto'}, 'Changes save automatically'), b) }
+/** Shows for a moment which row was just closed, and puts the cursor back on it. */
+function closed(row){ if (!row) return; row.classList.add('closed'); setTimeout(() => row.classList.remove('closed'), 1200); row.querySelector('.line button, .end button')?.focus({preventScroll: true}); row.scrollIntoView({block:'nearest'}) }
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(settings)); say('Saved') }
-  catch { say('Your browser did not let me save that.', true) }
+  catch { say('The browser blocked saving', true) }
 }
 
 // Plain fields: [id, part of the settings, whether it is a number]
 const FIELDS = [['active', null], ['every','scan',1], ['from','scan',1], ['to','scan',1],
-  ...['about','links','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'], ['remote','profile'],
+  ...['about','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'], ['remote','profile'],
   ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes'].map(id => [id, 'rules'])];
 // The Matching tab shows one of its two sets at a time.
 let kind = 'service';
@@ -562,33 +630,43 @@ let editing = null;
 // Sources that are there from the start. What you change is in settings.details, what you add yourself in settings.own.
 // Not connected: sites with jobs in or around Koblenz, checked in December 2026.
 const BUILT_IN = [
-  {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '14 made-up ads, to check that everything works.', type: 'file', feed: 'https://jobs.meherabhosen.com/test/jobs.json', connected: true},
+  {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '14 sample ads for testing.', type: 'file', feed: 'https://jobs.meherabhosen.com/test/jobs.json', connected: true},
   {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.', type: 'search'},
   {id: 'sidejobs', name: 'Side Jobs Koblenz', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'Mini-jobs, warehouses, parcels, cleaning, shops and hotels within 20 km, also DHL, DPD, GLS, Hermes and agencies like Tempton and STUDENTpartout. Read from the Arbeitsagentur.', type: 'page'},
-  {id: 'arbeitnow', name: 'Arbeitnow', url: 'https://www.arbeitnow.com/', about: 'Many jobs in English. Its student jobs and internships that are remote or around Koblenz, and all jobs of Zenjob, Wolt, Lieferando and Uber.', type: 'page'},
+  {id: 'arbeitnow', name: 'Arbeitnow', url: 'https://www.arbeitnow.com/', about: 'Many jobs in English. Student jobs and internships that are remote or around Koblenz, plus all jobs of Zenjob, Wolt, Lieferando and Uber.', type: 'page'},
   {id: 'getinit', name: 'get in IT: Debeka', url: 'https://www.get-in-it.de/jobsuche?company=137', about: 'IT jobs of the Debeka in Koblenz. Only the ones for students.', type: 'page'},
   {id: 'wolt-office', name: 'Wolt Jobs', url: 'https://careers.wolt.com/en/jobs', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
   {id: 'lieferando-office', name: 'Lieferando Jobs', url: 'https://careers.justeattakeaway.com/de/de/germany', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
   {id: 'zenjob', name: 'Zenjob', url: 'https://www.zenjob.com/de/jobs/koblenz/', about: 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.', type: 'hand'},
   {id: 'studierendenwerk', name: 'Studierendenwerk Koblenz', url: 'https://www.arbeiten-beim-studierendenwerk.de/studierendenwerk-vor-ort/studierendenwerk-koblenz', about: 'One employer. Jobs in the canteens, dorms and offices on campus.'},
-  {id: 'asta', name: 'AStA Newsletter', url: 'https://www.uni-koblenz.de/asta-newsletter', about: 'The newsletter of the student council, with student assistant jobs of the university. The university only lets known networks in, so its jobs are added by hand.', type: 'hand'},
-  {id: 'ubereats', name: 'Uber Eats', url: 'https://www.uber.com/de/de/deliver/', about: 'Food delivery, also in Koblenz. You work for one of its fleet partners, so there are no job ads to read.', type: 'hand'},
-  {id: 'wolt', name: 'Wolt', url: 'https://wolt.com/de/deu/koblenz', about: 'Food delivery, also in Koblenz. Couriers sign up on its site, so there are no job ads to read.', type: 'hand'},
+  {id: 'asta', name: 'AStA Newsletter', url: 'https://www.uni-koblenz.de/asta-newsletter', about: 'The newsletter of the student council, with student assistant jobs of the university. The university only lets known networks in, so its jobs have to be imported.', type: 'hand'},
+  {id: 'ubereats', name: 'Uber Eats', url: 'https://www.uber.com/de/de/deliver/', about: 'Food delivery through fleet partners, also in Koblenz. No public job ads.', type: 'hand'},
+  {id: 'wolt', name: 'Wolt', url: 'https://wolt.com/de/deu/koblenz', about: 'Food delivery, also in Koblenz. Couriers sign up directly, without job ads.', type: 'hand'},
   {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job. The site refuses automatic visitors.', type: 'hand'},
   {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.', type: 'file', feed: 'https://www.amazon.jobs/en/search.json?loc_query=Koblenz%2C+Germany&latitude=50.35357&longitude=7.57883&radius=50km&city=Koblenz&country=DEU&result_limit=100'}
 ];
 const TYPES = [['', 'Not sure'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
-const TYPE_HINTS = {'': 'The address is opened to find out what it is.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
-  search: 'Every site has its own kind of search, so this needs its own reader. Ask Claude to build it.', hand: 'Nothing to scan, for example because of a login or an app. Add its ads under Data.'};
+const TYPE_HINTS = {'': 'The address is opened to detect the type.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
+  search: 'Every site searches differently, so this type needs its own connector.', hand: 'Not scannable, for example because of a login or an app. Its ads can be imported in the Data tab.'};
 const PARTS_OF_A_JOB = [['title','Title'],['company','Company'],['place','Town'],['street','Street'],['zip','Postcode'],['remote','Remote'],['types','Job type'],['pay','Pay as text'],['pay_from','Pay from'],['pay_to','Pay to'],['pay_per','Pay per'],['posted','Posted on'],['ends','Last day'],['url','Link'],['text','Text'],['id','ID']];
 let openSource = null;
 /** Every source in the same form, wherever it is saved. */
-function allSources(){
+const allSources = () => everySource().filter(s => !s.get().removed);
+function everySource(){
   return [...BUILT_IN.map(start => ({id: start.id, start, fixed: !!start.connected, get: () => ({...start, ...settings.details[start.id]}), on: () => !!settings.sources[start.id], turn: v => { settings.sources[start.id] = v },
       set: change => { const {id, ...now} = {...start, ...settings.details[start.id], ...change}; settings.details[id] = now }})),
-    ...settings.own.map(o => ({id: o.id, start: o, get: () => o, on: () => !!o.on, turn: v => { o.on = v }, set: change => Object.assign(o, change), remove: () => { settings.own = settings.own.filter(x => x !== o) }}))];
+    ...settings.own.map(o => ({id: o.id, start: o, get: () => o, on: () => !!o.on, turn: v => { o.on = v }, set: change => Object.assign(o, change), remove: () => { settings.own = settings.own.filter(x => x !== o) }, back: () => { settings.own.push(o) }}))];
 }
 function toggleSource(id){ openSource = openSource === id ? null : id; drawSources() }
+/** Takes a source off the page and its jobs off the board. A source that came with jobx can be restored below the list. */
+function deleteSource(source){
+  const {name} = source.get(), was = source.on(), all = () => { save(); drawSources() };
+  if (openSource === source.id) openSource = null;
+  source.turn(false);
+  if (source.remove) source.remove(); else source.set({removed: true});
+  all();
+  say(`“${name}” deleted`, false, () => { if (source.back) source.back(); else source.set({removed: undefined}); source.turn(was); all() });
+}
 const fullAddress = (text, only = /^https?:$/) => { try { const u = new URL(text.trim()); return only.test(u.protocol) && u.hostname.includes('.') ? u.href : '' } catch { return '' } };
 function drawConnected(){ drawSources() }
 function drawSources(){
@@ -598,26 +676,31 @@ function drawSources(){
   const all = allSources(), rows = all.map(sourceRow);
   $('connected').replaceChildren(...rows.filter((r, i) => all[i].get().connected));
   $('others').replaceChildren(...rows.filter((r, i) => !all[i].get().connected));
+  const gone = everySource().filter(s => s.get().removed);
+  $('deleted').hidden = !gone.length;
+  $('deletedlist').replaceChildren(...gone.map(s => make('div', {className:'line'}, make('div', {}, make('b', {}, s.get().name)), quiet('Restore', () => { s.set({removed: undefined}); save(); drawSources(); say(`“${s.get().name}” restored`); closed($('sources').querySelector(`[data-id="${s.id}"]`)) }))));
   drawPlans(); drawNext();
 }
 function sourceRow(source){
   const {id} = source, {connected} = source.get(), open = openSource === id, on = source.on(), focus = what => $('sources').querySelector(`[data-id="${id}"] ${what}`)?.focus();
   const name = make('b'), link = make('a', {target:'_blank', rel:'noopener'}, 'Visit'), about = make('p', {className:'hint'}), icon = logo('?'), box = connected && make('input', {type:'checkbox', className:'switch', checked: on});
-  const button = make('button', {type:'button', className: connected ? 'quiet' : ''}, open ? connected ? 'Done' : 'Close' : connected ? 'Edit' : 'Connect'), wrong = make('p', {className:'hint'});
+  const toggle = () => { toggleSource(id); const row = $('sources').querySelector(`[data-id="${id}"]`); if (open) closed(row); else { row.scrollIntoView({block:'nearest'}); row.querySelector('.edit input')?.focus({preventScroll: true}) } };
+  const button = open ? null : connected ? quiet('Edit', toggle) : make('button', {type:'button'}, 'Connect'), wrong = make('p', {className:'hint'});
   if (box){ box.setAttribute('role', 'switch'); box.addEventListener('change', () => { source.turn(box.checked); save(); drawSources(); focus('.switch') }) }
-  button.setAttribute('aria-expanded', open);
-  button.addEventListener('click', () => { toggleSource(id); focus('.end button') });
+  if (!open && !connected) button.addEventListener('click', toggle);
+  const trash = quiet('Delete', () => deleteSource(source), open ? '' : 'only');
   wrong.setAttribute('role', 'status');
   const describe = () => {
     const s = source.get();
-    name.textContent = s.name; link.href = s.url; about.textContent = s.about || ''; icon.textContent = [...s.name][0].toUpperCase();
+    name.textContent = s.name; link.href = s.url; about.textContent = s.about || ''; icon.textContent = [...s.name][0].toUpperCase(); icon.style.setProperty('--h', hue(s.name));
     box && box.setAttribute('aria-label', 'Scan ' + s.name);
-    button.setAttribute('aria-label', `${button.textContent} ${s.name}`);
+    button?.setAttribute('aria-label', `${button.textContent} ${s.name}`);
+    trash.setAttribute('aria-label', 'Delete ' + s.name);
   };
   describe();
   const {type} = source.get(), active = settings.searches.filter(s => s.on).length;
   const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : Object.keys(rulesOf(source).take || {}).length ? 'Filtered' : 'On' : type === 'hand' ? 'By hand' : '';
-  const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : '')}, state), button));
+  const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : type === 'hand' ? ' hand' : '')}, state), open ? make('span', {className:'now'}, connected ? 'Editing' : 'Setting up') : '', button, open ? '' : trash));
   row.dataset.id = id;
   if (!open) return row;
   const field = (key, label, address, wide) => {
@@ -634,11 +717,10 @@ function sourceRow(source){
     });
     return make('label', {className: wide ? 'wide' : ''}, label, e);
   };
-  const leave = (text, question, act) => { const b = make('button', {type:'button', className:'quiet'}, text); b.addEventListener('click', () => { if (!confirm(question)) return; openSource = null; act(); save(); drawSources() }); return b };
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is huge, so only what your searches find is read. Set them up here, then connect it.'), connectSearch(source)]),
-    connected && takeForm(source),
-    connected && !source.fixed && leave('Disconnect', `Stop scanning ${source.get().name}? Its jobs leave the board, nothing is deleted.`, () => source.set({connected: false})),
-    source.remove && leave('Remove', `Remove ${source.get().name}? Its jobs leave the board.`, source.remove)));
+  const leave = connected && !source.fixed && quiet('Disconnect', () => { const {name} = source.get(), back = () => { source.set({connected: true}); source.turn(on); save(); drawSources() }; openSource = null; source.set({connected: false}); save(); drawSources(); say(`“${name}” disconnected`, false, back) });
+  row.classList.add('editing');
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
+    connected && takeForm(source)), foot(toggle, trash, leave));
   if (id === 'arbeitsagentur'){ $('searchbox').hidden = false; row.querySelector('.edit').append($('searchbox')) }
   return row;
 }
@@ -653,7 +735,7 @@ async function loadIntake(){
 function intakeOf(id){
   const now = intake[id], left = now?.left || [], box = make('details', {className:'intake'});
   box.dataset.source = id;
-  if (!now){ const p = make('p', {className:'hint intake'}, 'What is left out shows up here within a few minutes.'); p.dataset.source = id; return p }
+  if (!now){ const p = make('p', {className:'hint intake'}, 'Excluded ads appear here within a few minutes.'); p.dataset.source = id; return p }
   box.append(make('summary', {}, `${plural(now.online, 'ad')} read, ${left.length} left out${now.unread ? `. ${now.unread} more were not even opened` : ''}`), make('ul', {}, ...left.map(l => make('li', {}, l.title || 'No title', make('small', {}, l.why)))));
   return box;
 }
@@ -671,12 +753,12 @@ function takeForm(source){
   const first = make('select', {}, ...[[0, 'Normal'], [1, 'High'], [2, 'Highest']].map(([v, t]) => new Option(t, v)));
   first.value = String(rulesOf(source).priority || 0);
   first.addEventListener('change', () => setRules(source, {priority: +first.value || null}));
-  box.append(make('h3', {}, 'Priority'), make('label', {}, 'Jobs from this source', first), make('p', {className:'hint'}, 'Of two similar jobs, the one from the source with the higher priority comes first. Your rules still count.'),
-    make('h3', {}, 'Take Only'), make('p', {className:'hint'}, 'Everything else from this source stays off your board. Nothing chosen means everything is taken. If an ad does not say something, it is taken.'),
+  box.append(make('h3', {}, 'Priority'), make('label', {}, 'Jobs from this source', first), make('p', {className:'hint'}, 'Between two similar jobs, the source with the higher priority wins. Deal-breakers still apply.'),
+    make('h3', {}, 'Take Only'), make('p', {className:'hint'}, 'Everything else from this source stays off the board. Without a selection, everything is taken. Ads that do not state something get the benefit of the doubt.'),
     pills('kinds', 'Kind of job', TAKE_KINDS), pills('groups', 'Group', TAKE_GROUPS), make('label', {className:'tick wide'}, students, 'Only jobs made for students'),
     pick('german', 'German up to', [['', 'Any level'], ...['A1','A2','B1','B2'].map(l => [l, l])]), pick('km', 'Not farther than', [['', 'Any distance'], ...[5,10,15,25,50,100].map(n => [n, n + ' km'])]),
     words('only', 'The title has one of these words', 'student, aushilfe, …'), words('never', 'Never with these words in the title or company', 'call center, promoter, …'),
-    make('p', {className:'hint'}, 'Separate words with commas. Ads that your words rule out are not even opened.'), make('label', {}, 'Look for changes in known ads', again), intakeOf(source.id));
+    make('p', {className:'hint'}, 'Separate words with commas. Ads ruled out by a word are not even opened.'), make('label', {}, 'Look for changes in known ads', again), intakeOf(source.id));
   return box;
 }
 /** A source that is read by searches needs no address, only a switch. */
@@ -697,8 +779,8 @@ function connectForm(source){
   let asked = 0;
   async function lookFor(map){
     const url = fullAddress(address.value), mine = ++asked;
-    if (!url){ says.textContent = 'Paste the full address, starting with https://'; return address.focus() }
-    if (!window.jobx){ says.textContent = 'Works online only.'; return }
+    if (!url){ says.textContent = 'Enter the full address, starting with https://'; return address.focus() }
+    if (!window.jobx){ says.textContent = 'Available online only.'; return }
     button.disabled = true;
     says.textContent = 'Looking. This can take up to a minute…';
     let r;
@@ -745,9 +827,8 @@ function drawSearches(){
     toggle.setAttribute('role', 'switch');
     toggle.setAttribute('aria-label', 'Use the search for ' + name());
     toggle.addEventListener('change', () => { s.on = toggle.checked; save(); drawSearches() });
-    const edit = make('button', {type:'button', className:'quiet'}, editing === s ? 'Done' : 'Edit');
-    edit.setAttribute('aria-expanded', editing === s);
-    edit.addEventListener('click', () => { editing = editing === s ? null : s; drawSearches(); $('searches').children[i].querySelector('.line button').focus() });
+    const flip = () => { const was = editing === s; editing = was ? null : s; drawSearches(); const row = $('searches').children[i]; if (was) closed(row); else row.querySelector('.words input').focus() };
+    const edit = editing === s ? make('span', {className:'now'}, 'Editing') : quiet('Edit', flip);
     describe();
     box.append(make('div', {className:'line'}, toggle, make('div', {}, title, info), edit));
     if (editing !== s) return box;
@@ -762,11 +843,11 @@ function drawSearches(){
       e.addEventListener('input', () => change(key, e.value.trim()));
       return make('label', {className: key}, label, e);
     };
-    const remove = make('button', {type:'button', className:'quiet'}, 'Remove');
-    remove.addEventListener('click', () => { settings.searches.splice(i, 1); editing = null; save(); drawSearches() });
+    const remove = quiet('Remove', () => { settings.searches.splice(i, 1); editing = null; save(); drawSearches(); say(`“${name()}” removed`, false, () => { settings.searches.splice(i, 0, s); save(); drawSearches() }) });
+    box.classList.add('editing');
     box.append(make('div', {className:'edit'}, text('Words', 'words', 'Every job'), pick('Job type', 'kind', KINDS, String),
       pick('Where', 'remote', [['false','Near a place'],['true','Remote']], v => v === 'true'),
-      !s.remote && text('Place', 'place', 'Koblenz'), !s.remote && pick('Within', 'radius', [5,10,15,25,50].map(n => [n, n + ' km']), Number), remove));
+      !s.remote && text('Place', 'place', 'Koblenz'), !s.remote && pick('Within', 'radius', [5,10,15,25,50].map(n => [n, n + ' km']), Number)), foot(flip, remove));
     return box;
   }));
 }
@@ -778,15 +859,18 @@ $('addsearch').addEventListener('click', () => {
   $('searches').lastChild.querySelector('.words input').focus();
 });
 
+/** The first letter in a soft colour of its own, always the same for the same name. */
+const hue = name => [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
 function logo(name){
   const e = make('span', {className:'logo'}, name[0].toUpperCase());
+  e.style.setProperty('--h', hue(name));
   e.setAttribute('aria-hidden', 'true');
   return e;
 }
 $('addsource').addEventListener('submit', event => {
   event.preventDefault();
   const url = fullAddress($('sourceurl').value);
-  if (!url){ $('sourcemsg').textContent = 'Paste the full address, starting with https://'; return $('sourceurl').focus() }
+  if (!url){ $('sourcemsg').textContent = 'Enter the full address, starting with https://'; return $('sourceurl').focus() }
   const id = 'own-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''), type = $('sourcetype').value;
   settings.own.push({id, name: $('sourcename').value.trim() || new URL(url).hostname.replace(/^www\./, ''), url, about: '', on: false, type: type || null, connected: false});
   $('sourcename').value = $('sourceurl').value = $('sourcetype').value = $('sourcemsg').textContent = '';
@@ -808,12 +892,12 @@ function chips(id, list, text, redraw = drawProfile){
 }
 // CVs are kept apart from the settings, because the files are big. Each is {id, name, use, file, size, at, data}.
 const CVS = 'jobx-cvs', CV_LIMIT = 1024 * 1024;
-const USES = [['all','All jobs'],['field','My own field'],['odd','Service and odd jobs']];
+const USES = [['all','All jobs'],['field','Tech and own field'],['odd','Service and side jobs']];
 let cvs = [];
 function readCvs(){ try { cvs = JSON.parse(localStorage.getItem(CVS)) || [] } catch { cvs = [] } }
 function saveCvs(next){
   try { localStorage.setItem(CVS, JSON.stringify(next)) }
-  catch { $('cvmsg').textContent = 'There is no room left in this browser for that. Remove another CV first.'; return false }
+  catch { $('cvmsg').textContent = 'The storage of this browser is full. Remove another CV first.'; return false }
   cvs = next;
   say('Saved');
   return true;
@@ -826,59 +910,53 @@ async function parseCv(cv){
   let message;
   try {
     const text = await pdfText(cv.data).catch(() => { throw new Error('This PDF could not be opened.') });
-    if (text.length < 80) throw new Error('This PDF has no text in it, it is probably a scan. Export the CV as a PDF from Word, Google Docs or similar.');
+    if (text.length < 80) throw new Error('This PDF contains no text, so it is probably a scan. Export the CV as a PDF from Word or Google Docs instead.');
     const {output} = await window.jobx.api('parse', {step:'cv', text}), before = structuredClone(settings.profile), added = fillProfile(settings.profile, output, newId);
     save();
     draw();
-    message = added.length ? [`Added from “${cv.name}”: ${added.join(', ')}. Please check it below.`, quiet('Undo', () => { settings.profile = before; save(); draw(); $('cvmsg').textContent = '' })] : ['Everything in this CV is already in your profile.'];
+    message = added.length ? [`Added from “${cv.name}”: ${added.join(', ')}. Please review it below.`, quiet('Undo', () => { settings.profile = before; save(); draw(); $('cvmsg').textContent = '' })] : ['The profile already covers everything in this CV.'];
   } catch (error){ message = [error.message] }
   parsing = null;
   drawCvs();
   $('cvmsg').replaceChildren(...message);
 }
+/** A small sheet of paper with the kind of file on it. */
+const paper = type => { const e = make('span', {className:'paper' + (/^image/.test(type) ? ' img' : '')}, /png/.test(type) ? 'PNG' : /jpe?g/.test(type) ? 'JPG' : 'PDF'); e.setAttribute('aria-hidden', 'true'); return e };
+const sizeOf = bytes => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 function drawCvs(){
   $('cvhint').hidden = !cvs.length;
   $('addcv').textContent = cvs.length ? 'Add Another CV' : 'Add CV';
   $('cvs').replaceChildren(...cvs.map(cv => {
-    const name = make('input', {type:'text', value: cv.name, maxLength: 60, autocomplete:'off'});
+    const name = make('input', {type:'text', value: cv.name, maxLength: 60, autocomplete:'off', title:'Click to rename'}), use = make('select', {}, ...USES.map(([v, t]) => new Option(t, v)));
+    name.setAttribute('aria-label', 'Name of the CV');
     name.addEventListener('change', () => { saveCvs(cvs.map(c => c.id === cv.id ? {...c, name: name.value.trim() || c.file} : c)); drawCvs() });
-    const use = make('select', {}, ...USES.map(([v, t]) => new Option(t, v)));
     use.value = cv.use;
+    use.setAttribute('aria-label', `Use “${cv.name}” for`);
     use.addEventListener('change', () => saveCvs(cvs.map(c => c.id === cv.id ? {...c, use: use.value} : c)));
-    const parse = make('button', {type:'button', disabled: !window.jobx || !!parsing}, parsing === cv.id ? 'Parsing…' : 'Parse CV');
-    parse.addEventListener('click', () => parseCv(cv));
+    const parse = quiet('Parse CV', () => parseCv(cv));
+    parse.disabled = !window.jobx || !!parsing;
+    if (parsing === cv.id) parse.lastChild.textContent = 'Parsing…';
     parse.setAttribute('aria-describedby', 'cvhint');
-    const view = make('button', {type:'button', className:'quiet'}, 'View');
-    view.addEventListener('click', () => {
-      openFile({type:'application/pdf', data: cv.data});
-    });
-    const remove = make('button', {type:'button', className:'quiet'}, 'Remove');
-    remove.addEventListener('click', () => {
-      const before = cvs;
-      saveCvs(cvs.filter(c => c.id !== cv.id));
-      drawCvs();
-      const back = make('button', {type:'button', className:'quiet'}, 'Undo');
-      back.addEventListener('click', () => { if (saveCvs(before)) $('cvmsg').textContent = ''; drawCvs() });
-      $('cvmsg').replaceChildren(`“${cv.name}” removed.`, back);
-    });
-    return make('div', {className:'cv'}, make('label', {}, 'Name', name), make('label', {}, 'Use for', use), make('div', {className:'buttons'}, parse, view, remove),
-      make('small', {}, `${cv.file} · ${Math.max(1, Math.round(cv.size / 1024))} KB · added ${new Date(cv.at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}`));
+    const remove = quiet('Remove', () => { const before = cvs; saveCvs(cvs.filter(c => c.id !== cv.id)); drawCvs(); say(`“${cv.name}” removed`, false, () => { saveCvs(before); drawCvs() }) }, 'only');
+    return make('div', {className:'cv'}, paper('application/pdf'), make('div', {}, name, make('small', {}, [cv.file, sizeOf(cv.size), new Date(cv.at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})].join(' · '))), use,
+      make('div', {className:'buttons'}, quiet('View', () => openFile({type:'application/pdf', data: cv.data})), parse, remove));
   }));
 }
 $('addcv').addEventListener('click', () => $('cvfile').click());
-$('cvfile').addEventListener('change', async () => {
-  const file = $('cvfile').files[0], say = text => { $('cvmsg').textContent = text };
-  $('cvfile').value = '';
-  if (!file) return;
-  if (file.size > CV_LIMIT) return say('That file is bigger than 1 MB. Export a smaller PDF.');
+$('cvfile').addEventListener('change', () => { const file = $('cvfile').files[0]; $('cvfile').value = ''; if (file) addCv(file) });
+const drop = $('addcv').closest('.drop');
+for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) drop.addEventListener(type, event => { event.preventDefault(); drop.classList.toggle('over', type === 'dragenter' || type === 'dragover'); if (type === 'drop' && event.dataTransfer.files[0]) addCv(event.dataTransfer.files[0]) });
+async function addCv(file){
+  const say = text => { $('cvmsg').textContent = text };
+  if (file.size > CV_LIMIT) return say('That file is larger than 1 MB. Export a smaller PDF.');
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') return say('That is not a PDF. Save your CV as a PDF first.');
+  if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') return say('That is not a PDF. Export the CV as a PDF first.');
   let text = '';
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
   say('');
   const free = USES.map(u => u[0]).slice(1).find(u => cvs.length && !cvs.some(c => c.use === u)) || 'all';
   if (saveCvs([...cvs, {id: newId(), name: file.name.replace(/\.pdf$/i, ''), use: free, file: file.name, size: file.size, at: new Date().toISOString(), data: btoa(text)}])) drawCvs();
-});
+}
 
 const TICKS = {
   rides: [['car','Car'],['bike','Bike'],['ebike','E-bike'],['scooter','Scooter or moped'],['ticket','Bus and train ticket']],
@@ -893,9 +971,32 @@ function drawProfile(){
     return make('label', {className:'tick'}, box, name);
   }));
   chips('skills', p.skills, s => s);
+  drawLinks();
   drawLists();
   drawWeek();
 }
+// ---- Links: one per line in the profile, one row each on the page ----
+const PLACES = [[/(^|\.)(github|gitlab|bitbucket|codeberg)\./, 'code'], [/(^|\.)(linkedin|xing)\./, 'work']], NAMES = {github:'GitHub', gitlab:'GitLab', linkedin:'LinkedIn', xing:'XING', kaggle:'Kaggle', medium:'Medium', orcid:'ORCID', stackoverflow:'Stack Overflow', huggingface:'Hugging Face', leetcode:'LeetCode'};
+const linkOf = text => fullAddress(/^https?:\/\//i.test(text) ? text : 'https://' + text);
+function drawLinks(){
+  const lines = settings.profile.links.split('\n').map(l => l.trim()).filter(Boolean), keep = next => { settings.profile.links = next.join('\n'); save(); drawLinks() };
+  $('links').replaceChildren(...lines.map((text, i) => {
+    const href = linkOf(text), host = href && new URL(href).hostname.replace(/^www\./, ''), word = host && host.split('.').at(-2), face = logo(host || text);
+    face.replaceChildren(sketch(SIGNS[PLACES.find(([at]) => at.test(host))?.[1] || 'web']));
+    const open = href && make('a', {className:'quiet', href, target:'_blank', rel:'noopener'}, sketch(SIGNS.Open), 'Open'), copy = href && quiet('Copy', async () => { try { await navigator.clipboard.writeText(href); say('Link copied') } catch { say('The browser blocked copying', true) } });
+    return make('div', {className:'web'}, face, make('div', {}, make('b', {}, NAMES[word] || host || text), href && make('small', {}, href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))),
+      make('div', {className:'buttons'}, open, copy, quiet('Remove', () => { keep(lines.filter((_, n) => n !== i)); say('Link removed', false, () => keep(lines)) }, 'only')));
+  }));
+}
+$('addlink').addEventListener('submit', event => {
+  event.preventDefault();
+  const href = linkOf($('link').value.trim()), have = settings.profile.links.split('\n').map(l => linkOf(l.trim()));
+  $('linkmsg').textContent = !href ? 'That is not a web address. Example: github.com/name' : have.includes(href) ? 'This link is already listed.' : '';
+  if ($('linkmsg').textContent) return $('link').focus();
+  settings.profile.links = [settings.profile.links.trim(), href].filter(Boolean).join('\n');
+  $('link').value = '';
+  save(); drawLinks(); $('link').focus();
+});
 // Home has its own place in the browser and the database, because the profile goes to the LLM.
 const sayHome = text => { $('homemsg').textContent = text }, ADDRESS = ['street', 'zip', 'city'];
 const typedHome = () => Object.fromEntries(ADDRESS.map(k => [k, $('home' + k).value.trim()]));
@@ -904,7 +1005,7 @@ function drawHome(){
   for (const k of [...ADDRESS, 'lat', 'lon']) $('home' + k).value = home?.[k] ?? '';
 }
 function keepHome(home, text){
-  try { if (home) localStorage.setItem(HOME, JSON.stringify(home)); else localStorage.removeItem(HOME) } catch { return sayHome('Your browser did not let me save that.') }
+  try { if (home) localStorage.setItem(HOME, JSON.stringify(home)); else localStorage.removeItem(HOME) } catch { return sayHome('The browser blocked saving.') }
   drawHome();
   sayHome(text);
 }
@@ -912,15 +1013,15 @@ async function lookUp(q, then){
   sayHome('Looking it up…');
   try {
     const hit = await findAddress(q);
-    if (hit) then(hit); else sayHome('That address was not found. Check it, or type latitude and longitude yourself.');
-  } catch { sayHome('The lookup did not work. Try again, or type latitude and longitude yourself.') }
+    if (hit) then(hit); else sayHome('That address was not found. Check it, or enter latitude and longitude directly.');
+  } catch { sayHome('The lookup failed. Try again, or enter latitude and longitude directly.') }
 }
 $('homeform').addEventListener('submit', event => {
   event.preventDefault();
   const typed = typedHome(), home = getHome();
-  if (!ADDRESS.some(k => typed[k])) return keepHome(null, home ? 'Home removed.' : 'Type your address first.');
+  if (!ADDRESS.some(k => typed[k])) return keepHome(null, home ? 'Home removed.' : 'Enter an address first.');
   if (home && ADDRESS.every(k => typed[k] === (home[k] || ''))) return sayHome('Saved.'); // the point may have been set by hand
-  lookUp([typed.street, `${typed.zip} ${typed.city}`.trim()].filter(Boolean).join(', '), ({lat, lon}) => keepHome({...typed, lat, lon}, 'Found and saved. You can still change latitude and longitude.'));
+  lookUp([typed.street, `${typed.zip} ${typed.city}`.trim()].filter(Boolean).join(', '), ({lat, lon}) => keepHome({...typed, lat, lon}, 'Found and saved. Latitude and longitude can be fine-tuned.'));
 });
 $('homecenter').addEventListener('click', () => {
   const typed = typedHome(), city = typed.city || 'Koblenz';
@@ -928,7 +1029,7 @@ $('homecenter').addEventListener('click', () => {
 });
 for (const id of ['homelat', 'homelon']) $(id).addEventListener('change', () => {
   const [lat, lon] = ['homelat', 'homelon'].map(i => $(i).value.trim() === '' ? NaN : +$(i).value.trim().replace(',', '.'));
-  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return sayHome('Not saved yet. Both have to be numbers, for example 50.3569 and 7.5890.');
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return sayHome('Not saved yet. Both values must be numbers, for example 50.3569 and 7.5890.');
   const home = getHome(); // the address stays as it was saved, a changed one is only kept with "Save"
   const typed = typedHome();
   keepHome({...home, lat, lon}, 'Saved.');
@@ -983,7 +1084,7 @@ function drawWeek(){
       return i;
     }));
     bar.setAttribute('aria-hidden', 'true');
-    const next = nextRange(entries.map(e => e.range)), plus = make('button', {type:'button', className:'plus', disabled: !next}, entries.length ? '+ Add' : '+ Add Time');
+    const next = nextRange(entries.map(e => e.range)), plus = make('button', {type:'button', className:'plus addbtn', disabled: !next}, entries.length ? 'Add' : 'Add Time');
     plus.setAttribute('aria-label', 'Add time on ' + day);
     plus.addEventListener('click', () => change(d, null, {type: 'free', range: next}, '.kind'));
     const box = make('div', {className:'day'}, make('b', {}, day), bar, plus);
@@ -1037,7 +1138,7 @@ function drawPromise(){
   ].filter(Boolean);
   $('promise').hidden = !total;
   $('promised').textContent = total > most ? `${most}h+` : `${total}h`;
-  $('promisetext').textContent = total > most ? `a week. You are available for ${total}h and want to work at most ${most}h.` : 'a week';
+  $('promisetext').textContent = total > most ? `a week. ${total}h available, ${most}h at most.` : 'a week';
   $('promisetags').replaceChildren(...tags.map(t => make('span', {className:'state want'}, t)));
 }
 $('addskill').addEventListener('submit', event => {
@@ -1055,19 +1156,19 @@ const LISTS = {
     sub: e => [[e.role && e.company, e.type], [time(e)], [e.place, e.mode]], text: e => e.text, tags: e => e.skills,
     fields: [['role','Title','text','AI Engineer, waiter…'],['type','Employment type','select',['','Full-time','Part-time','Werkstudent','Internship','Mini-job','Freelance','Volunteer']],
       ['company','Company','text'],['place','Location','text','Koblenz, Germany'],['mode','Location type','select',['','On-site','Hybrid','Remote']],
-      ['now','I currently work here','check'],['from','Start date','month'],['to','End date','month', null, e => !e.now],
-      ['text','Description','area','What you did, tools you used, what came out of it'],['skills','Skills you used','text','Python, teamwork…']]},
+      ['now','Current position','check'],['from','Start date','month'],['to','End date','month', null, e => !e.now],
+      ['text','Description','area','Tasks, tools, results'],['skills','Skills used','text','Python, teamwork…']]},
   education: {add:'Add Education', logo: e => e.school || e.degree, title: e => e.school || 'New education',
     sub: e => [[[STUDY[e.degree]?.short, e.field].filter(Boolean).join(', ')], [time(e), e.grade && 'Grade ' + e.grade]], text: e => [e.thesis && `${e.degree === 'phd' ? 'Topic' : 'Thesis'}: ${e.thesis}`, e.text].filter(Boolean).join('\n'),
     fields: [['degree','Degree','select',[['','Choose'],['master','Master'],['bachelor','Bachelor'],['phd','Doctorate'],['diploma','Diplom or state exam'],['training','Ausbildung'],['school','School'],['course','Course or bootcamp']]],
       ['school', e => STUDY[e.degree]?.place || 'School or university','text'],
       ['field', e => STUDY[e.degree]?.field || 'Field of study','text', e => STUDY[e.degree]?.example || ''],
-      ['now','I am still doing this','check'],['from','Start date','month'],['to', e => e.now ? 'Expected end' : 'End date','month'],
+      ['now','In progress','check'],['from','Start date','month'],['to', e => e.now ? 'Expected end' : 'End date','month'],
       ['grade','Grade','text','1.7, 3.5 of 4…', e => e.degree !== 'course'],['credits','ECTS so far','text','30 of 120', e => e.now && ['master','bachelor','diploma'].includes(e.degree)],
       ['thesis', e => e.degree === 'phd' ? 'Research topic' : 'Thesis','text','', e => ['master','bachelor','phd','diploma'].includes(e.degree)],
       ['text', e => STUDY[e.degree]?.text || 'Description','area']]},
   projects: {add:'Add Project', title: e => e.name || 'New project', sub: e => [e.tools, span(e.from, e.to, false)],
-    fields: [['name','Name','text'],['tools','Tools used','text','Python, PyTorch…'],['link','Link','text','https://…'],['from','From','month'],['to','Until','month'],['text','What it does and what your part was','area']]},
+    fields: [['name','Name','text'],['tools','Tools used','text','Python, PyTorch…'],['link','Link','text','https://…'],['from','From','month'],['to','Until','month'],['text','What it does, and the own contribution','area']]},
   languages: {add:'Add Language', title: e => [e.name || 'New language', e.level].filter(Boolean).join(' '), sub: e => [e.note], verified: e => e.cert && [e.cert, e.score].filter(Boolean).join(' '),
     fields: [['name','Language','text','English'],['level','Level','select',['','A1','A2','B1','B2','C1','C2','Native']],['note','Remarks','text','For example only spoken'],
       ['cert','Certificate','text','IELTS, Goethe, telc…'],['score','Score or grade','text'],['when','Date of the test','month'],['file','Certificate file','file']]},
@@ -1080,9 +1181,9 @@ const STUDY = {
   bachelor: {short:'Bachelor', place:'University', field:'Field of study', example:'Computer Science', text:'Courses, focus, activities'},
   phd: {short:'Doctorate', place:'University', field:'Field', example:'Computer Science', text:'Research, publications, teaching'},
   diploma: {short:'Diplom', place:'University', field:'Field of study', example:'Mechanical Engineering', text:'Courses, focus, activities'},
-  training: {short:'Ausbildung', place:'Company or training school', field:'Occupation', example:'Fachinformatiker', text:'What you learned'},
+  training: {short:'Ausbildung', place:'Company or training school', field:'Occupation', example:'Fachinformatiker', text:'Topics covered'},
   school: {short:'School', place:'School', field:'Final exam', example:'Abitur, HSC, A-levels', text:'Main subjects'},
-  course: {short:'Course', place:'Provider', field:'Topic', example:'Machine learning', text:'What you learned'}
+  course: {short:'Course', place:'Provider', field:'Topic', example:'Machine learning', text:'Topics covered'}
 };
 function time(e){
   const dates = !e.from ? month(e.to) : `${month(e.from)} – ${e.now ? 'Present' : month(e.to)}`.replace(/ – $/, '');
@@ -1109,7 +1210,7 @@ const FILES = 'jobx-files', FILE_LIMIT = 1024 * 1024;
 const readFiles = () => { try { return JSON.parse(localStorage.getItem(FILES)) || {} } catch { return {} } };
 const KNOWN = [['application/pdf', '%PDF-'], ['image/png', '\x89PNG'], ['image/jpeg', '\xff\xd8\xff']];
 async function readFile(file){
-  if (file.size > FILE_LIMIT) throw 'That file is bigger than 1 MB.';
+  if (file.size > FILE_LIMIT) throw 'That file is larger than 1 MB.';
   const bytes = new Uint8Array(await file.arrayBuffer());
   let text = '';
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -1123,8 +1224,9 @@ function openFile({type, data}){
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-function quiet(text, act){
-  const b = make('button', {type:'button', className:'quiet'}, text);
+function quiet(text, act, look = ''){
+  const b = make('button', {type:'button', className: 'quiet ' + look + (/^(Remove|Delete)/.test(text) ? ' danger' : '')}, SIGNS[text] && sketch(SIGNS[text]), look === 'only' ? '' : text);
+  if (look === 'only'){ b.setAttribute('aria-label', text); b.title = text }
   b.addEventListener('click', act);
   return b;
 }
@@ -1139,7 +1241,7 @@ function drawList(box, kind){
   const spec = LISTS[kind], list = settings.profile[kind], message = make('p', {className:'hint'});
   message.setAttribute('role', 'status');
   const redraw = focus => { drawList(box, kind); if (focus) box.querySelector(focus)?.focus() };
-  const add = make('button', {type:'button'}, spec.add);
+  const add = make('button', {type:'button', className:'addbtn'}, spec.add);
   add.addEventListener('click', () => {
     openEntry = {id: newId()};
     list.push(openEntry);
@@ -1157,7 +1259,7 @@ function drawList(box, kind){
       if (words) sub.append(make('p', {}, words));
       const used = openEntry?.id === e.id ? '' : spec.tags?.(e);
       if (used) sub.append(make('small', {}, 'Skills: ' + used));
-      if (face) face.textContent = (spec.logo(e) || '?')[0].toUpperCase();
+      if (face){ face.textContent = (spec.logo(e) || '?')[0].toUpperCase(); face.style.setProperty('--h', hue(spec.logo(e) || '?')) }
       const proof = spec.verified?.(e);
       badge.hidden = !proof;
       if (proof) badge.replaceChildren(sketch('M5 13l4 4L19 7'), 'Verified · ' + proof);
@@ -1165,15 +1267,16 @@ function drawList(box, kind){
     describe();
     const change = (key, value) => { if (value) e[key] = value; else delete e[key]; describe(); save() };
     const isOpen = openEntry?.id === e.id;
-    const edit = quiet(isOpen ? 'Done' : 'Edit', () => {
+    const flip = () => {
       openEntry = isOpen ? null : e;
       if (isOpen && Object.keys(e).length === 1){ list.splice(i, 1); save() } // nothing was filled in
       else if (isOpen && spec.logo){ list.sort(newest); save() }
       drawLists();
-      box.querySelector(here + ' .line button')?.focus();
-    });
-    edit.setAttribute('aria-expanded', isOpen);
-    const row = make('div', {className:'entry'}, make('div', {className:'line' + (face ? ' tall' : '')}, face, make('div', {}, title, badge, sub), edit));
+      if (isOpen) closed(box.querySelector(here)); else box.querySelector(here + ' .form :is(input,select)')?.focus();
+    };
+    const proofFile = !isOpen && e.file && readFiles()[e.file], attached = proofFile && make('button', {type:'button', className:'quiet link'}, sketch(SIGNS.View), proofFile.file);
+    if (attached){ attached.setAttribute('aria-label', 'View ' + proofFile.file); attached.addEventListener('click', () => openFile(proofFile)) }
+    const row = make('div', {className:'entry'}, make('div', {className:'line' + (face ? ' tall' : '')}, face, make('div', {}, title, badge, sub), attached, isOpen ? make('span', {className:'now'}, 'Editing') : quiet('Edit', flip)));
     row.dataset.entry = e.id;
     if (!isOpen) return row;
 
@@ -1203,15 +1306,15 @@ function drawList(box, kind){
           try {
             const id = newId(), next = {...readFiles(), [id]: await readFile(input.files[0])};
             delete next[e[key]];
-            try { localStorage.setItem(FILES, JSON.stringify(next)) } catch { throw 'There is no room left in this browser for that file.' }
+            try { localStorage.setItem(FILES, JSON.stringify(next)) } catch { throw 'The storage of this browser is full.' }
             change(key, id);
             redraw(here + ' .filebox button');
           } catch (error){ message.textContent = typeof error === 'string' ? error : 'That file could not be read.' }
         });
-        const choose = make('button', {type:'button'}, 'Add File');
+        const choose = make('button', {type:'button', className:'addbtn'}, 'Add File');
         choose.addEventListener('click', () => input.click());
         const drop = () => { const next = readFiles(); delete next[e[key]]; localStorage.setItem(FILES, JSON.stringify(next)); change(key, ''); redraw(here + ' .filebox button') };
-        return make('fieldset', {}, label, make('div', {className:'filebox'}, stored ? stored.file : choose, stored && quiet('View', () => openFile(stored)), stored && quiet('Remove File', drop), input));
+        return make('fieldset', {}, label, make('div', {className:'filebox'}, ...(stored ? [paper(stored.type), stored.file] : [choose]), stored && quiet('View', () => openFile(stored)), stored && quiet('Remove File', drop), input));
       }
       const [y = '', m = ''] = (e[key] || '').split('-'), now = new Date().getFullYear();
       const year = make('select', {}, new Option('Year', ''), ...Array.from({length: 51}, (_, n) => new Option(now + 10 - n, now + 10 - n)));
@@ -1227,13 +1330,14 @@ function drawList(box, kind){
       });
       return make('fieldset', {}, label, make('div', {className:'pair'}, mon, year));
     }));
-    row.append(form, quiet('Remove', () => {
+    row.classList.add('editing');
+    row.append(form, foot(flip, quiet('Remove', () => {
       list.splice(i, 1);
       openEntry = null;
       save();
       redraw();
-      box.querySelector(':scope > [role=status]').replaceChildren(`“${spec.title(e)}” removed.`, quiet('Undo', () => { list.splice(i, 0, e); save(); redraw() }));
-    }));
+      say(`“${spec.title(e)}” removed`, false, () => { list.splice(i, 0, e); save(); redraw() });
+    })));
     return row;
   });
   box.replaceChildren(make('div', {className:'entries'}, ...entries), make('div', {className:'row'}, add), message);
@@ -1347,7 +1451,7 @@ const PARTS = [['title','Title',/titel|title|stelle|position|job ?name|bezeichnu
 let imports = [], mapping = null;
 function readImports(){ try { imports = JSON.parse(localStorage.getItem(IMPORTS)) || [] } catch { imports = [] } }
 function saveImports(next){
-  try { localStorage.setItem(IMPORTS, JSON.stringify(next)) } catch { $('importmsg').textContent = 'There is no room left in this browser for that. Remove another file first.'; return false }
+  try { localStorage.setItem(IMPORTS, JSON.stringify(next)) } catch { $('importmsg').textContent = 'The storage of this browser is full. Remove another file first.'; return false }
   imports = next;
   return true;
 }
@@ -1413,7 +1517,7 @@ async function readFree(item){
     if (text.length < 40) throw new Error(`There is no readable text in “${item.file}”.`);
     const {output} = await window.jobx.api('parse', {step:'file', text}), {jobs, double} = takeOver({columns: PARTS.map(p => p[0]), rows: output.jobs}, Object.fromEntries(PARTS.map(([key]) => [key, key])));
     if (!jobs.length) throw new Error(double ? 'These jobs are already here.' : `No job was found in “${item.file}”.`);
-    if (!saveImports(imports.map(({data, ...i}) => i.id === item.id ? {...i, jobs} : {...i, ...(data != null && {data})}))) throw new Error('There is no room left in this browser for that. Remove another file first.');
+    if (!saveImports(imports.map(({data, ...i}) => i.id === item.id ? {...i, jobs} : {...i, ...(data != null && {data})}))) throw new Error('The storage of this browser is full. Remove another file first.');
     showTable('imported');
     message = `${plural(jobs.length, 'job')} added${double ? `, ${double} already here` : ''}. See “Imported” above.`;
   } catch (error){ message = error.message }
@@ -1465,7 +1569,7 @@ function drawImports(){
         $('importmsg').textContent = `${plural(result.jobs.length, 'job')} added. See “Imported” above.`;
       });
       const left = [result.double && `${plural(result.double, 'job')} already here`, result.untitled && `${plural(result.untitled, 'row')} without a title`].filter(Boolean).join(', ');
-      row.append(make('div', {className:'mapping'}, make('p', {className:'hint'}, 'Check which column is which.'), make('div', {className:'form'}, ...fields),
+      row.append(make('div', {className:'mapping'}, make('p', {className:'hint'}, 'Match the columns of the file.'), make('div', {className:'form'}, ...fields),
         make('div', {className:'row'}, add, quiet('Cancel', () => { mapping = null; drawImports() }), left && make('p', {className:'hint'}, `Left out: ${left}.`))));
     }
     return row;
@@ -1497,7 +1601,7 @@ function freeName(base, taken){ let name = base, n = 2; while (taken.includes(na
 
 // Everything a prompt can use. Real values come from your profile and from a job on the board.
 function values(step, job){
-  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', jobs: '(your best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', applications: '(your applications, with dates)', notes: '(your notes)', looking_at: '(the job you have open)', ads: '(the full text of the ads it reads)', talk: '(your conversation)', questions: '1: Does it need a car?', market: '(the numbers of all ads)', today: new Date().toISOString().slice(0, 10)};
+  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', jobs: '(the best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', applications: '(your applications, with dates)', notes: '(your notes)', looking_at: '(the job you have open)', ads: '(the full text of the ads it reads)', talk: '(your conversation)', questions: '1: Does it need a car?', market: '(the numbers of all ads)', today: new Date().toISOString().slice(0, 10)};
   for (const f of JOB_FIELDS) out['job.' + f] = job ? jobValue(job, f) : `(${f} of the job)`;
   for (const b of llm().blocks) out['text.' + b.name] = b.text;
   for (const s of before(step)) out[s.key + '.output'] = `(result of “${s.name}”)`;
@@ -1535,11 +1639,11 @@ const dollars = n => n == null ? 'Unknown' : `$${n.toFixed(n > 0 && n < .01 ? 4 
 const roleName = key => ROLES.flatMap(r => r[1]).find(r => r[0] === key)?.[1] || key;
 function drawMoney(){
   const k = keyState, fact = (name, value, more) => make('div', {}, make('dt', {}, name), make('dd', {}, value, more ? make('small', {}, more) : ''));
-  if (!window.jobx || !k || !k.ok){ $('moneyfacts').replaceChildren(); $('moneynote').textContent = !window.jobx ? 'Works online only.' : !k ? 'Asking OpenRouter…' : k.error; return }
+  if (!window.jobx || !k || !k.ok){ $('moneyfacts').replaceChildren(); $('moneynote').textContent = !window.jobx ? 'Available online only.' : !k ? 'Asking OpenRouter…' : k.error; return }
   const spent = Map.groupBy(k.spent || [], x => x.step), each = [...spent].map(([key, rows]) => [roleName(key), rows.reduce((n, r) => n + +(r.cost_usd || 0), 0), rows.reduce((n, r) => n + r.calls, 0)]).sort((a, b) => b[1] - a[1]);
   $('moneyfacts').replaceChildren(fact('Balance at OpenRouter', dollars(k.balance)), k.limit != null && fact('Left of the key’s limit', dollars(k.left), `of ${dollars(k.limit)}${k.reset ? ', ' + k.reset : ''}`), fact('Spent this week', dollars(each.reduce((n, e) => n + e[1], 0))), k.today != null && fact('Spent today', dollars(k.today)));
-  const used = each.reduce((n, e) => n + e[1], 0), {budget, hard} = weekLimits(), left = (cap, name) => [[k.balance, 'your balance'], [k.left, 'the limit of the key'], [cap - used, name]].filter(([v]) => v != null).sort((a, b) => a[0] - b[0])[0], auto = left(budget, 'your limit below'), own = left(hard, 'your limit below');
-  $('moneynote').replaceChildren(...[k.balance == null && 'OpenRouter does not show the balance to this kind of key. ', `Still to spend: ${dollars(Math.max(0, auto[0]))} by itself, held back by ${auto[1]}, and ${dollars(Math.max(0, own[0]))} when you start it, held back by ${own[1]}. `, each.length && `This week: ${each.map(([name, cost, calls]) => `${name} ${dollars(cost)} (${plural(calls, 'call')})`).join(', ')}.`].filter(Boolean));
+  const used = each.reduce((n, e) => n + e[1], 0), {budget, hard} = weekLimits(), left = (cap, name) => [[k.balance, 'the balance'], [k.left, 'the limit of the key'], [cap - used, name]].filter(([v]) => v != null).sort((a, b) => a[0] - b[0])[0], auto = left(budget, 'the limit below'), own = left(hard, 'the limit below');
+  $('moneynote').replaceChildren(...[k.balance == null && 'OpenRouter does not share the balance with this kind of key. ', `Left this week: ${dollars(Math.max(0, auto[0]))} for automatic roles (capped by ${auto[1]}), ${dollars(Math.max(0, own[0]))} for manual actions (capped by ${own[1]}). `, each.length && `Used by ${each.map(([name, cost, calls]) => `${name} ${dollars(cost)} (${plural(calls, 'call')})`).join(', ')}.`].filter(Boolean));
 }
 // The three limits of a week stay in order: a changed one takes the others along.
 const LIMITS = ['warn', 'budget', 'hard'];
@@ -1581,22 +1685,22 @@ function withUndo(text, act){
   const hit = act();
   save();
   drawLlm();
-  $('llmmsg').replaceChildren(text + (hit?.length ? `. Look at ${hit.join(', ')}: they used it.` : '.'), quiet('Undo', () => { settings.llm = before; save(); drawLlm(); $('llmmsg').textContent = '' }));
+  $('llmmsg').replaceChildren(text + (hit?.length ? `. Affected roles: ${hit.join(', ')}.` : '.'), quiet('Undo', () => { settings.llm = before; save(); drawLlm(); $('llmmsg').textContent = '' }));
 }
 /** The key of OpenRouter: it goes to the server once, and never comes back. */
 function keyForm(){
-  const saved = keyState?.key, field = make('input', {type:'password', name:'apikey', autocomplete:'off', placeholder:'sk-or-…', disabled: !window.jobx}), go = make('button', {disabled: !window.jobx}, 'Save Key'), said = make('p', {className:'hint', role:'status'});
+  const saved = keyState?.key, field = make('input', {type:'password', name:'apikey', autocomplete:'off', placeholder:'sk-or-…', disabled: !window.jobx}), go = make('button', {className:'main', disabled: !window.jobx}, 'Save Key'), said = make('p', {className:'hint', role:'status'});
   const status = !window.jobx ? 'API key: works online only.' : !keyState ? 'API key: checking…' : (keyState.ok ? '✓ API key works: ' : 'API key does not work: ') + (saved ? `the one that ends in ${saved.ends}, saved on ${new Date(saved.saved_at).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}.` : 'the one from the GitHub secrets.') + (keyState.ok ? '' : ` ${keyState.error}.`);
   field.setAttribute('aria-label', 'API key');
   field.dataset.lpignore = 'true';
   const send = async key => {
     go.disabled = true; go.textContent = key ? 'Checking…' : 'Changing…'; said.textContent = ''; said.classList.remove('bad');
-    try { await window.jobx.api('key', {key}); field.value = ''; await checkKey(); say(key ? 'Key saved, and it works' : 'The key from GitHub is used again') } catch (error){ said.textContent = error.message; said.classList.add('bad'); go.textContent = 'Save Key'; go.disabled = false }
+    try { await window.jobx.api('key', {key}); field.value = ''; await checkKey(); say(key ? 'Key saved, and it works' : 'Back to the key from GitHub') } catch (error){ said.textContent = error.message; said.classList.add('bad'); go.textContent = 'Save Key'; go.disabled = false }
   };
   const form = make('form', {className:'add'}, field, go, saved ? quiet('Use the one from GitHub', () => send(null)) : '');
   form.addEventListener('submit', event => { event.preventDefault(); if (field.value.trim()) send(field.value.trim()) });
   return [make('p', {className:'keysaid' + (!window.jobx || !keyState ? '' : keyState.ok ? ' good' : ' bad')}, status), form, said,
-    make('p', {className:'hint'}, 'Paste a new key here to replace it. It is checked first, then stored encrypted, and never shown again. All your OpenRouter providers use the same key.')];
+    make('p', {className:'hint'}, 'A new key replaces the current one. It is checked first, stored encrypted and never shown again. All OpenRouter providers share it.')];
 }
 function drawConnections(){
   const box = $('connections'), list = llm().connections;
@@ -1608,10 +1712,11 @@ function drawConnections(){
     toggle.addEventListener('change', () => { c.on = toggle.checked; save(); drawConnections(); drawSteps(); box.querySelectorAll('.switch')[i].focus() });
     const describe = () => { title.textContent = c.name || kind.name; sub.textContent = [plural(c.models.length, 'model'), used.length ? 'used by ' + used.map(s => roleName(s.key)).join(', ') : 'not used'].join(' · ') };
     describe();
+    const flip = () => { openConnection = isOpen ? null : c.id; drawConnections(); if (isOpen) closed(box.children[i]); else box.children[i].querySelector('[name=cname]')?.focus() }, remove = quiet('Remove', () => withUndo(`“${c.name}” removed`, () => { const hit = detach(c.id); list.splice(i, 1); openConnection = null; return hit }), isOpen ? '' : 'only');
     const state = !on ? 'Off' : !kind.ready ? 'Not supported yet' : !window.jobx ? 'Not connected' : !keyState ? 'Checking…' : keyState.ok ? 'Connected' : keyState.error;
-    const row = make('div', {className:'entry step' + (on ? '' : ' off')}, make('div', {className:'line tall'}, toggle, make('div', {}, title, make('span', {className:'state' + (state === 'Connected' ? ' good' : '')}, state), sub), quiet(isOpen ? 'Done' : 'Edit', () => { openConnection = isOpen ? null : c.id; drawConnections() }),
-      quiet('Remove', () => withUndo(`“${c.name}” removed`, () => { const hit = detach(c.id); list.splice(i, 1); openConnection = null; return hit }))));
+    const row = make('div', {className:'entry step' + (on ? '' : ' off')}, make('div', {className:'line tall'}, toggle, make('div', {}, title, make('span', {className:'state' + (state === 'Connected' ? ' on' : '')}, state), sub), isOpen ? make('span', {className:'now'}, 'Editing') : quiet('Edit', flip), !isOpen && remove));
     if (!isOpen) return row;
+    row.classList.add('editing');
     const text = (key, placeholder) => { const e = make('input', {type:'text', value: c[key], placeholder: placeholder || '', autocomplete:'off'}); e.addEventListener('input', () => { c[key] = e.value.trim(); describe(); save() }); return e };
     const pick = make('select', {}, ...Object.entries(KINDS_LLM).map(([k, v]) => Object.assign(new Option(v.name + (v.ready ? '' : ' (later)'), k), {disabled: !v.ready && k !== c.kind})));
     pick.value = c.kind;
@@ -1632,7 +1737,7 @@ function drawConnections(){
       c.models.push({id, in: known?.in ?? null, out: known?.out ?? null});
       save(); keepFocus(box, drawConnections); box.querySelector('[name=newmodel]').focus(); drawSteps();
     });
-    row.append(make('div', {className:'form'}, option('kind', 'Service', pick, kind.hint), option('cname', 'Name', text('name')), models), form, wrong, ...(c.kind === 'openrouter' ? keyForm() : []));
+    row.append(make('div', {className:'form'}, option('kind', 'Service', pick, kind.hint), option('cname', 'Name', text('name')), models), form, wrong, ...(c.kind === 'openrouter' ? keyForm() : []), foot(flip, remove));
     return row;
   }));
 }
@@ -1659,9 +1764,10 @@ function drawSteps(){
       const list = box.querySelector(`[data-step="${s.id}"] .problems`);
       if (list) list.replaceChildren(...wrong.map(w => make('li', {}, w)));
     };
-    const row = make('div', {className:'entry step' + (s.on && !off && works ? '' : ' off')}, make('div', {className:'line tall'}, toggle, make('div', {}, title, state, sub), quiet(isOpen ? 'Done' : 'Edit', () => { openStep = isOpen ? null : s.id; stepTab = 'model'; drawSteps(); box.querySelector(`[data-step="${s.id}"] .line .quiet`).focus() })));
+    const flip = () => { openStep = isOpen ? null : s.id; stepTab = 'model'; drawSteps(); const now = box.querySelector(`[data-step="${s.id}"]`); if (isOpen) closed(now); else now.querySelector('[name=steptab]:checked').focus() };
+    const row = make('div', {className:'entry step' + (s.on && !off && works ? '' : ' off')}, make('div', {className:'line tall'}, toggle, make('div', {}, title, state, sub), isOpen ? make('span', {className:'now'}, 'Editing') : quiet('Edit', flip)));
     row.dataset.step = s.id;
-    if (isOpen) row.append(stepForm(s, describe));
+    if (isOpen){ row.classList.add('editing'); row.append(stepForm(s, describe), foot(flip)) }
     queueMicrotask(describe);
     return row;
   }))]));
@@ -1695,15 +1801,15 @@ function stepForm(s, describe){
     versions.addEventListener('change', () => { if (versions.value === '') return; const v = s.versions[versions.value]; keepVersion('before going back'); Object.assign(s, {system: v.system, user: v.user}); save(); drawSteps() });
     const keepButton = make('button', {type:'button'}, 'Save Version');
     keepButton.addEventListener('click', () => { keepVersion(); save(); drawSteps() });
-    body.append(option('system', 'System prompt', area('system'), 'Who the model is and which rules it follows.', true), option('user', 'Message', area('user'), 'What it gets for each job.', true),
+    body.append(option('system', 'System prompt', area('system'), 'The role of the model and the rules it follows.', true), option('user', 'Message', area('user'), 'What the model receives for each job.', true),
       make('div', {className:'full'}, 'Click to insert', insert), make('fieldset', {className:'full'}, 'Versions', make('div', {className:'filebox'}, keepButton, versions)));
   }
   if (stepTab === 'model') body.append(option('connection', 'Provider', pick('connection', providers, true)), option('model', 'Model', pick('model', modelsOf(s.connection))),
     option('backup', 'If it fails, use', pick('backup', [['', 'Nothing'], ...providers], true)), ...(s.backup ? [option('backupModel', 'Backup model', pick('backupModel', modelsOf(s.backup)))] : []),
-    option('max', 'Longest answer in tokens', number('max', 1, 200000)), option('effort', 'Thinking effort', pick('effort', [['','Default'],['none','Off'],['low','Low'],['medium','Medium'],['high','High']])), option('temperature', 'Temperature', number('temperature', 0, 2, true), 'Lower is steadier. Not every model accepts it.'),
+    option('max', 'Longest answer in tokens', number('max', 1, 200000)), option('effort', 'Thinking effort', pick('effort', [['','Default'],['none','Off'],['low','Low'],['medium','Medium'],['high','High']])), option('temperature', 'Temperature', number('temperature', 0, 2, true), 'Lower is steadier. Not every model supports it.'),
     option('retries', 'Tries after an error', number('retries', 0, 10)), option('timeout', 'Give up after seconds', number('timeout', 5, 900)), option('parallel', 'At the same time', number('parallel', 1, 50)),
     make('div', {className:'full inline'}, tick('reuse', 'Reuse the last result if nothing changed')));
-  if (stepTab === 'output') body.append(option('format', 'Answer as', pick('format', [['json','Data (JSON)'],['text','Text']], true)), ...(s.format === 'json' ? [option('schema', 'JSON schema', area('schema'), 'The exact form of the answer. Anything else counts as an error and is tried again.', true)] : []));
+  if (stepTab === 'output') body.append(option('format', 'Answer as', pick('format', [['json','Data (JSON)'],['text','Text']], true)), ...(s.format === 'json' ? [option('schema', 'JSON schema', area('schema'), 'The exact shape of the answer. Anything else counts as an error and is retried.', true)] : []));
   if (stepTab === 'test'){
     const jobs = [...(feedJobs || [])].sort((a, b) => (b.match?.score || 0) - (a.match?.score || 0)).slice(0, 40), choose = make('select', {}, ...jobs.map(j => new Option(`${j.title} · ${j.company}`.slice(0, 90), j.id)));
     const system = make('pre'), message = make('pre'), cost = make('p', {className:'full'});
@@ -1713,7 +1819,7 @@ function stepForm(s, describe){
       cost.textContent = `About ${n.toLocaleString('en')} tokens in` + (dollars == null ? '. Add prices to the model to see the cost.' : `, roughly $${dollars.toFixed(5)} per run, or $${(dollars * 15 * 30).toFixed(2)} a month with 15 ads a day. A rough guess that counts half of the longest answer.`);
     };
     choose.addEventListener('change', show);
-    body.append(option('testjob', 'With this job', choose, feedJobs ? '' : 'Loading jobs…', true), cost, make('div', {className:'full'}, 'System prompt', system), make('div', {className:'full'}, 'Message', message), make('p', {className:'full hint'}, 'This only fills in the prompt. Nothing is sent. Real test runs come with the login.'));
+    body.append(option('testjob', 'With this job', choose, feedJobs ? '' : 'Loading jobs…', true), cost, make('div', {className:'full'}, 'System prompt', system), make('div', {className:'full'}, 'Message', message), make('p', {className:'full hint'}, 'A preview of the filled-in prompt. Nothing is sent.'));
     show();
     if (!feedJobs) loadData().then(() => { if (openStep === s.id && stepTab === 'test') drawSteps() });
   }
@@ -1722,8 +1828,9 @@ function stepForm(s, describe){
 
 function drawBlocks(){
   $('blocks').replaceChildren(...llm().blocks.map((b, i) => {
-    const isOpen = openBlock === b.id, row = make('div', {className:'entry'}, make('div', {className:'line'}, make('div', {}, make('b', {}, `{{text.${b.name}}}`), make('small', {}, b.text.split('\n')[0].slice(0, 110))), quiet(isOpen ? 'Done' : 'Edit', () => { openBlock = isOpen ? null : b.id; drawBlocks() })));
+    const isOpen = openBlock === b.id, flip = () => { openBlock = isOpen ? null : b.id; drawBlocks(); const now = $('blocks').children[i]; if (isOpen) closed(now); else now.querySelector('textarea').focus() }, row = make('div', {className:'entry'}, make('div', {className:'line'}, make('div', {}, make('b', {}, `{{text.${b.name}}}`), make('small', {}, b.text.split('\n')[0].slice(0, 110))), isOpen ? make('span', {className:'now'}, 'Editing') : quiet('Edit', flip)));
     if (!isOpen) return row;
+    row.classList.add('editing');
     const name = make('input', {type:'text', value: b.name}), text = make('textarea', {value: b.text, className:'code'});
     name.addEventListener('change', () => {
       const next = freeName(slug(name.value), llm().blocks.filter(x => x !== b).map(x => x.name)), old = new RegExp(`\\{\\{\\s*text\\.${b.name}\\s*\\}\\}`, 'g');
@@ -1732,14 +1839,14 @@ function drawBlocks(){
     });
     text.addEventListener('input', () => { b.text = text.value; save() });
     const used = llm().steps.filter(s => (s.system + s.user).includes(`text.${b.name}`));
-    row.append(make('div', {className:'form'}, option('bname', 'Name', name), option('btext', 'Text', text, used.length ? 'Used by ' + used.map(s => roleName(s.key)).join(', ') : 'Not used yet', true)), quiet('Remove', () => { llm().blocks.splice(i, 1); openBlock = null; save(); drawBlocks(); drawSteps() }));
+    row.append(make('div', {className:'form'}, option('bname', 'Name', name), option('btext', 'Text', text, used.length ? 'Used by ' + used.map(s => roleName(s.key)).join(', ') : 'Not used yet', true)), foot(flip, quiet('Remove', () => { llm().blocks.splice(i, 1); openBlock = null; save(); drawBlocks(); drawSteps(); say(`“${b.name}” removed`, false, () => { llm().blocks.splice(i, 0, b); save(); drawBlocks(); drawSteps() }) })));
     return row;
   }));
 }
 $('addblock').addEventListener('click', () => { const b = {id: newId(), name: freeName('text', llm().blocks.map(x => x.name)), text:''}; llm().blocks.push(b); openBlock = b.id; save(); drawBlocks(); drawSteps(); $('blocks').querySelector('[name=bname]').select() });
 for (const k of ['calls','errors']) $('l-' + k).addEventListener('input', () => { const e = $('l-' + k); if (e.value && e.checkValidity()){ llm().limits[k] = +e.value; save() } });
 
-const WISHES = {service: 'Warehouse or café is fine. No door-to-door sales.', tech: 'Data or backend work, rather a small team than a big company.'};
+const WISHES = {service: 'Warehouse or café work. No door-to-door sales.', tech: 'Data or backend work, a small team rather than a large corporation.'};
 function drawMatching(){
   $('jobkind').replaceChildren(...JOB_KINDS.map(([key, name]) => {
     const radio = make('input', {type:'radio', name:'jobkind', checked: key === kind});
@@ -1804,7 +1911,7 @@ $('file').addEventListener('change', async () => {
     if (data.jobx !== 1) throw 0;
     const found = MINE.filter(key => typeof data[key] === 'string');
     for (const key of found) if (key !== 'jobx-view') JSON.parse(data[key]);
-    if (!confirm('Replace the saved jobs, notes and settings in this browser with the ones from the backup?')) return;
+    if (!confirm('Replace all saved jobs, notes and settings with the ones from the backup?')) return;
     for (const key of MINE) if (found.includes(key)) localStorage.setItem(key, data[key]); else localStorage.removeItem(key);
     start();
     $('backupmsg').textContent = 'Backup restored.';
@@ -1814,18 +1921,19 @@ $('file').addEventListener('change', async () => {
 // A small picture in front of each heading. These are the only places with their own colour: everything inside stays blue and grey.
 const BADGES = {
   'CVs': [268, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], 'Skills': [38, 'M13 2L5 14h6l-1 8 8-12h-6z'], 'Languages': [178, 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5'],
-  'About You': [335, 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7'],
+  'Summary': [335, 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7'],
+  'Links': [215, 'M9 15l6-6M10 7l2-2a4 4 0 0 1 6 6l-2 2M14 17l-2 2a4 4 0 0 1-6-6l2-2'],
   'Education': [145, 'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6'], 'Projects': [18, 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14'],
   'Certificates and Permits': [38, 'M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM9 13l-2 8 5-3 5 3-2-8'],
-  'Home': [215, 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6'], 'Looking For': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
-  'Fine With Me': [215, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6'], 'Anything Else': [268, 'M12 5v14M5 12h14'],
-  'Work Experience': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'When You Can Work': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
-  'Getting Around': [18, 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01'],
-  'Never Suggest': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'What Matters to You': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
-  'In Your Own Words': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
-  'Collect jobs': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  'Scanning Now': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Not Connected Yet': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
-  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Add Data': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Intelligence': [268, 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700zM19 3v4M17 5h4'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Money': [145, 'M4 7h15v12H4zM4 7l11-3v3M15 13h1'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Start Over': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
+  'Home': [215, 'M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6'], 'Job Types': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],
+  'Working Conditions': [215, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6'], 'Additional Information': [268, 'M12 5v14M5 12h14'],
+  'Work Experience': [215, 'M3 8h18v12H3zM8 8V5h8v3M3 13h18'], 'Availability': [145, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3'],
+  'Mobility': [18, 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01'],
+  'Deal-Breakers': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'Priorities': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
+  'Additional Preferences': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
+  'Collection': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  'Connected': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Available': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
+  'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Import': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Intelligence': [268, 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700zM19 3v4M17 5h4'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Budget': [145, 'M4 7h15v12H4zM4 7l11-3v3M15 13h1'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Reset': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
 };
 for (const h of document.querySelectorAll('h2')){
   const [hue, path] = BADGES[h.textContent];
@@ -1907,7 +2015,7 @@ function drawRunWhat(){
 async function openRuns(){
   clearTimeout(watching);
   drawRunWhat();
-  if (!window.jobx){ $('runmsg').textContent = 'Works online only.'; return }
+  if (!window.jobx){ $('runmsg').textContent = 'Available online only.'; return }
   try {
     const {can, busy, runs, problems = []} = await window.jobx.api('scan'), running = busy || runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
     const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
@@ -1925,7 +2033,7 @@ async function openRuns(){
     drawNext();
     drawPlans();
     $('runnow').disabled = !can || running || coming;
-    $('runmsg').textContent = running ? 'Running. You can leave this page.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. Your board is up to date.' : 'Starts right away, besides the planned scans.';
+    $('runmsg').textContent = running ? 'Running in the background.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. The board is up to date.' : 'Runs immediately, in addition to the schedule.';
     if (startedAt && !running && fresh) refreshFacts();
     if ((running || coming) && !$('scanning').hidden) watching = setTimeout(openRuns, 5000);
   } catch (error){ $('runmsg').textContent = error.message }
