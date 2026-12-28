@@ -721,7 +721,7 @@ function row(job, inBox){
   const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), warning(job), facts(job), payEstimate(job));
   if (!inBox && state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Further down because: '), job.match.sunk.join(' · ')));
   const acts = make('div', {className:'acts'}, adLink(job, true));
-  for (const [key, off, on] of [['saved','Save','Saved'],['applied','I Applied','Applied'],['hidden','Hide','Hidden']]){
+  for (const [key, off, on] of [['saved','Save','Saved'],['applied','Mark as Applied','Applied'],['hidden','Hide','Hidden']]){
     const b = button(state === key ? on : off, () => mark(job, state === key ? null : key));
     b.setAttribute('aria-pressed', state === key);
     acts.append(b);
@@ -960,7 +960,7 @@ function render(enter){
   $('next').hidden = onMap || TRACKED.includes(tab) || rows.length <= shown;
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
-    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “I Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Applications they turn down, or never answer, move here.', declined:'You have not declined anything. Jobs you turn down yourself move here.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
+    {new:'You have been through every job.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “Mark as Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Applications they turn down, or never answer, move here.', declined:'You have not declined anything. Jobs you turn down yourself move here.', hidden:'You have not hidden any jobs.', gone:'No ads have disappeared yet.'}[tab];
 }
 
 // Every tab has its own address, like /applied. New is the start page.
