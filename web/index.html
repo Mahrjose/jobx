@@ -55,7 +55,6 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 <section id="matches" aria-labelledby="matchtitle" hidden>
   <div class="matchhead"><h2 id="matchtitle">Top Matches</h2><p id="matchnote"></p></div>
   <div id="matchcards"></div>
-  <ul id="matchopen" class="jobs" hidden></ul>
   <button type="button" id="matchall" class="link"></button>
 </section>
 <form id="filters">
@@ -204,8 +203,29 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #matchcards .from{margin-top:auto;padding-top:8px;font-size:13px;color:var(--soft)}
 #matchcards svg{width:15px;height:15px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #matchcards .from svg{width:14px;height:14px;margin:0 5px 0 0;stroke-width:1.8}
-#matchopen{margin-top:10px;border:1px solid var(--blue);border-radius:8px;overflow:hidden}
-#matchopen>li,#picked>li:last-child{border-bottom:0}
+#picked>li:last-child{border-bottom:0}
+#jobbox{width:min(980px,100vw - 32px);max-width:none;max-height:calc(100dvh - 56px);margin:auto;padding:0;border:0;border-radius:14px;background:var(--panel);color:var(--ink);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 80px #0007;outline:0}
+#jobbox::backdrop{background:light-dark(#10182a59,#000000a6);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+html:has(#jobbox[open]){overflow:hidden;scrollbar-gutter:stable}
+#jobbox .bar{position:sticky;top:0;z-index:2;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 12px 12px 22px;background:var(--panel);border-bottom:1px solid var(--rule)}
+#jobbox .bar h2{font-size:20px}
+#jobbox .bar button{flex:none;width:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:light-dark(#e9ecf1,#2a2f39)}
+#jobbox .bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#jobbox .jobs{border:0}
+#jobbox .jobs>li{padding:14px 22px 26px;border:0;cursor:auto;background:none}
+#jobbox .more{animation:none}
+#jobinside:not(.still){animation:enter .2s ease-out}
+.verdict{display:inline-block;margin-right:8px;padding:2px 10px;border-radius:6px;font-weight:700;background:light-dark(#dfe9ff,#1d3157);color:light-dark(#12439f,#b3ccff)}
+.glance h3 small{margin-left:auto;font-size:14px;font-weight:400;color:var(--soft)}
+.glance dl.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:none}
+.glance .three div+div{border-left:1px solid var(--rule)}
+.glance .three dd{font-weight:400}
+.glance .three .points{margin-top:2px}
+.starts{display:flex;align-items:center;gap:14px;margin:6px 0 -4px;font-size:19px!important}
+.starts::after{content:"";flex:1;height:1px;background:var(--rule)}
+.more>.starts+.rule{border-top:0;padding-top:0}
+@media(max-width:700px){.glance dl.three{grid-template-columns:minmax(0,1fr)}.glance .three div+div{border-left:0;border-top:1px solid var(--rule)}}
+@media(max-width:520px){#jobbox{width:calc(100vw - 16px);max-height:calc(100dvh - 32px);border-radius:12px}#jobbox .bar{padding:8px 8px 8px 14px}#jobbox .bar h2{font-size:17px}#jobbox .jobs>li{padding:10px 12px 20px}}
 #views{display:inline-flex;margin-left:auto}
 #views button{min-height:40px;padding:0 18px;border-radius:0 4px 4px 0;color:var(--ink)}
 #views button:first-child{border-radius:4px 0 0 4px;border-right:0}
@@ -251,6 +271,7 @@ button:active,.acts a:active{transform:scale(.96)}
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
 </footer>
 </main>
+<dialog id="jobbox" aria-label="Job" tabindex="-1" autofocus><div id="jobinside"></div></dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
@@ -266,7 +287,7 @@ const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview'
 const FIELDS = ['q','where','type','field','german','pay','sort','kind','noqual','nolic','nonight','noweekend'];
 const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, 'very good':4.5, C1:5, C2:6};
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
-let jobs = [], marks = {}, notes = {}, tab = 'new', shown = PAGE, open = new Set(), undo = null, timer;
+let jobs = [], marks = {}, notes = {}, tab = 'new', shown = PAGE, undo = null, timer;
 let feedReady = false, updated = null, version = null;
 
 function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
@@ -427,8 +448,8 @@ function noteBox(job){
     // The same job can be on screen twice: in the list, and as a top match or on the map.
     for (const li of document.querySelectorAll(`[data-id="${CSS.escape(job.id)}"]`)){
       const title = li.querySelector('h2'), mark = noteIcon(job), other = li.querySelector('.note textarea');
-      title.querySelector('.noted')?.remove();
-      if (mark) title.append(mark);
+      title?.querySelector('.noted')?.remove();
+      if (mark) title?.append(mark);
       if (other && other !== area) other.value = area.value;
     }
   };
@@ -540,12 +561,19 @@ function glance(d, job){
       return make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: fact ? '' : 'na'}, fact || 'N/A', key === 'place' && fact && directions(job) || '', extra ? make('small', {}, extra) : ''));
     })), missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
 }
+/** Everything about whether it is worth it, in one box like "At a Glance". What follows is only the ad. */
+function shouldYou(job){
+  const m = job.match, a = job.judge, uniq = list => [...new Set(list.filter(Boolean))];
+  const cell = (sign, name, list, none) => make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: list.length ? '' : 'na'}, list.length ? points(list) : none));
+  return make('section', {className:'glance'}, make('div', {}, make('h3', {}, make('span', {className:'sign green'}, icon('star')), 'Should You Apply?', make('small', {}, `${m.score} of 100`)),
+    a ? make('p', {}, make('span', {className:'verdict'}, VERDICT[a.verdict]), a.why || '') : ''),
+  make('dl', {className:'three'}, cell('check', 'Pros', m.good, 'Nothing stands out'), cell('close', 'Cons', uniq([...m.sunk, ...m.bad]), 'Nothing found'),
+    cell('bell', 'Check First', uniq([a?.careful, ...(a?.hints || []), m.unknown.length && `The ad doesn’t say: ${m.unknown.join(', ')}`]), 'Nothing special')));
+}
 function detailView(job){
   const d = detailsOf(job), {apply: a, company: c, ad} = d;
-  const m = job.match, fits = m && ruled(block(title('star', 'green', `How It Fits You: ${m.score} of 100`), beside(block(null, group('Pros', m.good)), block(null, group('Cons', [...new Set([...m.sunk, ...m.bad])]), group('Not in the ad', m.unknown, true)))));
-  const g = job.judge, says = g && (g.why || g.careful || g.hints?.length) && ruled(block(title('note', 'blue', `Should You Apply? ${VERDICT[g.verdict]}`), g.why && make('p', {}, g.why), group('Watch out', [g.careful, ...(g.hints || [])].filter(Boolean), true)));
-  const line = fits ? ruled : e => e;
-  return [glance(d, job), says, fits,
+  const m = job.match, line = m ? ruled : e => e;
+  return [glance(d, job), m && shouldYou(job), m && make('h3', {className:'starts'}, 'The Job Itself'),
     line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
       block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true)))),
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person], ['Phone', a.phone], ['Email', a.email], ['Job number', a.number]])))),
@@ -599,34 +627,62 @@ function head(job, extra){
   return make('div', {className:'head'}, make('h2', {}, make('span', {lang:'de'}, cleanTitle(job.title)), noteIcon(job)),
     make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest, job.source ? '\u2002' : '', from(job)));
 }
-// Adds the Details button, and lets a click anywhere on the card open it.
-function foldable(li, acts, job, content, open){
-  const d = button(open.has(job.id) ? 'Less' : 'Details', () => {
-    if (open.delete(job.id)) li.querySelector('.more').remove(); else { open.add(job.id); li.append(content(job)) }
-    d.textContent = open.has(job.id) ? 'Less' : 'Details';
-    d.setAttribute('aria-expanded', open.has(job.id));
-  });
-  d.setAttribute('aria-expanded', open.has(job.id));
+// ---- The job in a window of its own, on top of the blurred board ----
+let boxJob = null;
+const box = $('jobbox');
+/** Finishes a card. In the list it opens the window, in the window it shows everything. */
+function finish(li, acts, job, content, inBox){
+  li.append(acts);
+  if (inBox){ li.append(content(job)); return li }
+  const d = button('Details', () => show(job));
+  d.setAttribute('aria-haspopup', 'dialog');
   acts.append(d);
   li.dataset.id = job.id;
-  li.append(acts);
-  if (open.has(job.id)) li.append(content(job));
-  li.addEventListener('click', event => {
-    if (!event.target.closest('a,button,input,textarea,label,.more,[data-why]') && !String(getSelection())) d.click();
-  });
+  li.addEventListener('click', event => { if (!event.target.closest('a,button,input,textarea,label,[data-why]') && !String(getSelection())) show(job) });
   return li;
 }
-function row(job, opened = open){
+function drawBox(){
+  if (!boxJob || typingIn(box)) return;
+  const job = jobs.find(j => j.id === boxJob);
+  if (!job) return box.close();
+  const inside = $('jobinside'), same = inside.dataset.id === job.id, at = box.scrollTop, card = (TRACKED.includes(stateOf(job)) ? application : row)(job, true), close = button('', () => box.close());
+  close.append(icon('close'));
+  close.setAttribute('aria-label', 'Close');
+  inside.dataset.id = job.id;
+  inside.classList.toggle('still', same); // only a new job slides in
+  inside.replaceChildren(make('div', {className:'bar'}, card.querySelector('h2'), close), make('ul', {className:'jobs'}, card));
+  box.scrollTop = same ? at : 0;
+}
+function show(job){
+  boxJob = job.id;
+  drawBox();
+  if (box.open) return;
+  box.append($('tip'), $('toast')); // whatever is not in the window lies under the blur
+  box.showModal();
+  window.history.pushState({job: job.id}, ''); // so the back button of a phone closes the window, not the page
+}
+box.addEventListener('click', event => { if (event.target === box) box.close() });
+box.addEventListener('close', () => {
+  const id = boxJob;
+  boxJob = null;
+  delete $('jobinside').dataset.id;
+  $('jobinside').replaceChildren();
+  document.body.append($('tip'), $('toast'));
+  showTip(null);
+  if (window.history.state?.job) window.history.back();
+  document.querySelector(`#list [data-id="${CSS.escape(id || '')}"] [aria-haspopup]`)?.focus({preventScroll: true});
+});
+function row(job, inBox){
   const state = stateOf(job);
   const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), warning(job), facts(job), payEstimate(job));
-  if (state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Further down because: '), job.match.sunk.join(' · ')));
+  if (!inBox && state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Further down because: '), job.match.sunk.join(' · ')));
   const acts = make('div', {className:'acts'}, adLink(job, true));
   for (const [key, off, on] of [['saved','Save','Saved'],['applied','I Applied','Applied'],['hidden','Hide','Hidden']]){
     const b = button(state === key ? on : off, () => mark(job, state === key ? null : key));
     b.setAttribute('aria-pressed', state === key);
     acts.append(b);
   }
-  return foldable(li, acts, job, more, opened);
+  return finish(li, acts, job, more, inBox);
 }
 
 // ---- Applied: what stage is each application in, and what comes next? ----
@@ -680,7 +736,7 @@ function applicationDetails(job){
   box.append(extra, noteBox(job), ...detailView(job));
   return box;
 }
-function application(job){
+function application(job, inBox){
   const {m, stage, due, group, when} = progress(job), count = m.followed?.length || 0;
   const badge = group === 'due' ? ['bell', 'Follow Up Now', 'amber'] : stage === 'waiting' ? ['hours', 'Applied ' + daysAgo(daysSince(m.at)), 'blue'] :
     stage === 'interview' ? ['weekend', 'Interview', 'green'] : stage === 'offer' ? ['check', 'Offer', 'green'] :
@@ -700,13 +756,13 @@ function application(job){
     make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' || group === 'closed' ? 'hours' : 'check'), next));
   const acts = make('div', {className:'acts'}, adLink(job));
   const followUp = () => moveTo(job, 'waiting', 'Followed up', {followed: [...(m.followed || []), new Date().toISOString()]});
-  const gotInterview = () => { open.add(job.id); moveTo(job, 'interview', 'Got an interview') };
+  const gotInterview = () => { moveTo(job, 'interview', 'Got an interview'); show(job) };
   const rejected = () => moveTo(job, 'rejected', 'Rejected');
   if (stage === 'waiting') acts.append(button('I Followed Up', followUp, group === 'due'), button('Got Interview', gotInterview), button('Rejected', rejected));
   if (stage === 'interview') acts.append(button('Got Offer', () => moveTo(job, 'offer', 'Got an offer'), when && when < new Date()), button('Rejected', rejected), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
   if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('I Declined', () => moveTo(job, 'declined', 'I declined')));
   if (CLOSED[stage]) acts.append(button('Reopen', () => moveTo(job, 'waiting', 'Reopened')));
-  return foldable(li, acts, job, applicationDetails, open);
+  return finish(li, acts, job, applicationDetails, inBox);
 }
 function applications(rows){
   const items = rows.map(job => ({job, ...progress(job)}));
@@ -719,7 +775,7 @@ function applications(rows){
 
 // ---- Top matches: the jobs the collector gave a "match", best first ----
 const FEW = 3;
-let matchNote = '', allMatches = false, matchOpen = null;
+let matchNote = '', allMatches = false;
 const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
 /** Where the Advisor puts a job. What it did not look at yet comes after what it recommends, what it would skip comes last. */
 const placeOf = j => !j.judge ? 500 - j.match.score : j.judge.verdict === 'skip' ? 1000 + j.judge.place : j.judge.place;
@@ -730,32 +786,22 @@ function drawMatches(){
   const count = best.length;
   if (count) best.push(...jobs.filter(j => j.judge?.verdict === 'look' && j.match?.verdict !== 'top' && stateOf(j) === 'new' && (!$('kind').value || j.track === $('kind').value)).sort((a, b) => a.judge.place - b.judge.place));
   $('matches').hidden = !best.length;
-  if (!best.length || typingIn($('matchopen'))) return;
-  if (!best.some(j => j.id === matchOpen)) matchOpen = null;
+  if (!best.length) return;
   $('matchnote').textContent = matchNote;
   $('matchcards').replaceChildren(...(allMatches ? best : best.slice(0, FEW)).map(job => {
     const b = make('button', {type:'button'}, ...[make('b', {lang:'de'}, make('span', {className:'fit', title:'How well it fits, out of 100'}, String(job.match.score)), cleanTitle(job.title)),
       make('small', {}, [job.remote ? 'Remote' : job.place + distanceText(job), job.company].filter(Boolean).join(' · ')),
       job.judge && make('span', {className:'says'}, VERDICT[job.judge.verdict] ? make('b', {}, VERDICT[job.judge.verdict] + (job.judge.why ? ': ' : '')) : '', job.judge.why || ''),
       ...job.match.good.slice(0, 3).map(w => make('span', {className:'why'}, icon('check'), w)), from(job)].filter(Boolean));
-    b.setAttribute('aria-expanded', job.id === matchOpen);
-    b.addEventListener('click', () => {
-      matchOpen = matchOpen === job.id ? null : job.id;
-      drawMatches();
-      $('matchcards').querySelectorAll('button')[best.indexOf(job)]?.focus();
-      if (matchOpen && $('matchopen').getBoundingClientRect().top > innerHeight - 120) $('matchopen').scrollIntoView({block:'center'});
-    });
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.addEventListener('click', () => show(job));
     return b;
   }));
-  const chosen = best.find(j => j.id === matchOpen);
-  $('matchopen').hidden = !chosen;
-  $('matchopen').replaceChildren(...(chosen ? [row(chosen, new Set([chosen.id]))] : []));
   $('matchall').hidden = best.length <= FEW;
   $('matchall').textContent = allMatches ? 'Show fewer' : `Show all ${best.length}`;
 }
 $('matchall').addEventListener('click', () => {
   allMatches = !allMatches;
-  if (!allMatches) matchOpen = null;
   drawMatches();
 });
 
@@ -763,7 +809,7 @@ $('matchall').addEventListener('click', () => {
 const MAP_TABS = ['new','saved'];
 const PINS = {student:['#a34b00','Student Jobs'], mini:['#1c5bd9','Mini-Jobs'], other:['#4b5563','Part-Time and Other']};
 const pinKind = job => { const t = typesOf(job); return t.includes('Werkstudent') || t.includes('Student Job') ? 'student' : t.includes('Mini-Job') ? 'mini' : 'other' };
-let view = 'list', map = null, mapLoading = null, pins = null, mapRows = [], picked = [], pickedOpen = new Set(), fitted = '';
+let view = 'list', map = null, mapLoading = null, pins = null, mapRows = [], picked = [], fitted = '';
 try { if (localStorage.getItem('jobx-view') === 'map') view = 'map' } catch {}
 for (const name of ['list','map']) $('view-' + name).addEventListener('click', () => {
   view = name;
@@ -808,14 +854,12 @@ function drawPins(){
 const onStreet = job => job.address && job.lat != null && !job.remote;
 function choose(some){
   picked = some.map(j => j.id);
-  pickedOpen = new Set(some.length > 1 ? [] : picked);
   drawPicked();
 }
 function drawPicked(){
-  if (typingIn($('picked'))) return;
   const chosen = mapRows.filter(j => picked.includes(j.id));
   $('picked').hidden = !chosen.length;
-  $('picked').replaceChildren(...chosen.map(j => row(j, pickedOpen)));
+  $('picked').replaceChildren(...chosen.map(j => row(j)));
 }
 async function drawMap(rows, key){
   mapRows = rows;
@@ -856,6 +900,7 @@ function render(enter){
     $('list').replaceChildren(...(TRACKED.includes(tab) ? applications(rows) : rows.slice(0, shown).map(job => row(job))));
   }
   drawMatches();
+  drawBox();
   const canMap = MAP_TABS.includes(tab) && rows.length > 0, onMap = canMap && view === 'map';
   $('views').hidden = !canMap;
   for (const name of ['list','map']) $('view-' + name).setAttribute('aria-pressed', view === name);
@@ -878,7 +923,10 @@ function render(enter){
 function pathOf(key){ return key === 'new' ? '/' : '/' + key }
 function tabNow(){ return TABS.find(([key]) => pathOf(key) === location.pathname)?.[0] || 'new' }
 function go(key){ tab = key; shown = PAGE; render(true) }
-addEventListener('popstate', () => go(tabNow()));
+addEventListener('popstate', () => {
+  if (box.open && !window.history.state?.job) return box.close();
+  if (tabNow() !== tab) go(tabNow());
+});
 
 let turn = 0;
 function mark(job, state){
@@ -894,6 +942,7 @@ async function setMark(job, value, text){
   catch { return toast('Your browser did not let me save that.') }
   loadMine();
   if (text) toast(text, () => setMark(job, before, null));
+  if (value?.state === 'hidden' && box.open) box.close();
   const li = $('list').querySelector(`[data-id="${CSS.escape(job.id)}"]`);
   if (li && stateOf(job) !== tab && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     await li.animate([{opacity:1, transform:'none'}, {opacity:0, transform:'translateX(40px)'}], {duration:180, easing:'ease-in', fill:'forwards'}).finished;
@@ -940,7 +989,7 @@ for (const type of ['mouseover', 'focusin', 'click']) document.addEventListener(
   const e = event.target.closest?.('[data-why]') || null;
   if (e !== tipFor) showTip(e);
 });
-addEventListener('scroll', () => tipFor && showTip(null), {passive:true});
+addEventListener('scroll', () => tipFor && showTip(null), {passive:true, capture:true}); // also inside the window
 addEventListener('keydown', event => event.key === 'Escape' && showTip(null));
 $('next').addEventListener('click', () => { shown += PAGE; render() });
 
