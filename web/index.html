@@ -568,7 +568,8 @@ function shouldYou(job){
   return make('section', {className:'glance'}, make('div', {}, make('h3', {}, make('span', {className:'sign green'}, icon('star')), 'Should You Apply?', make('small', {}, `${m.score} of 100`)),
     a ? make('p', {}, make('span', {className:'verdict'}, VERDICT[a.verdict]), a.why || '') : ''),
   make('dl', {className:'three'}, cell('check', 'Pros', m.good, 'Nothing stands out'), cell('close', 'Cons', uniq([...m.sunk, ...m.bad]), 'Nothing found'),
-    cell('bell', 'Check First', uniq([a?.careful, ...(a?.hints || []), m.unknown.length && `The ad doesn’t say: ${m.unknown.join(', ')}`]), 'Nothing special')));
+    cell('bell', 'Check First', uniq([a?.careful, ...(a?.hints || [])]), 'Nothing special')),
+  m.unknown.length ? make('p', {className:'missing'}, make('b', {}, 'Not in the ad: '), m.unknown.join(', ')) : '');
 }
 function detailView(job){
   const d = detailsOf(job), {apply: a, company: c, ad} = d;
