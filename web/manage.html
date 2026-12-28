@@ -656,7 +656,11 @@ function takeForm(source){
   students.addEventListener('change', () => change('students', students.checked));
   again.value = String(rulesOf(source).recheck || 24);
   again.addEventListener('change', () => setRules(source, {recheck: +again.value === 24 ? null : +again.value}));
-  box.append(make('h3', {}, 'Take Only'), make('p', {className:'hint'}, 'Everything else from this source stays off your board. Nothing chosen means everything is taken. If an ad does not say something, it is taken.'),
+  const first = make('select', {}, ...[[0, 'Normal'], [1, 'High'], [2, 'Highest']].map(([v, t]) => new Option(t, v)));
+  first.value = String(rulesOf(source).priority || 0);
+  first.addEventListener('change', () => setRules(source, {priority: +first.value || null}));
+  box.append(make('h3', {}, 'Priority'), make('label', {}, 'Jobs from this source', first), make('p', {className:'hint'}, 'Of two similar jobs, the one from the source with the higher priority comes first. Your rules still count.'),
+    make('h3', {}, 'Take Only'), make('p', {className:'hint'}, 'Everything else from this source stays off your board. Nothing chosen means everything is taken. If an ad does not say something, it is taken.'),
     pills('kinds', 'Kind of job', TAKE_KINDS), pills('groups', 'Group', TAKE_GROUPS), make('label', {className:'tick wide'}, students, 'Only jobs made for students'),
     pick('german', 'German up to', [['', 'Any level'], ...['A1','A2','B1','B2'].map(l => [l, l])]), pick('km', 'Not farther than', [['', 'Any distance'], ...[5,10,15,25,50,100].map(n => [n, n + ' km'])]),
     words('only', 'The title has one of these words', 'student, aushilfe, …'), words('never', 'Never with these words in the title or company', 'call center, promoter, …'),
