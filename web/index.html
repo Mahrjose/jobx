@@ -113,6 +113,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .acts a,.acts button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;border-radius:8px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
 .acts svg,.do svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .do button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.late{grid-column:1/-1;margin:14px 0 0;color:var(--soft)}
 .acts .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .more{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:10px;padding-top:10px}
@@ -723,6 +724,11 @@ function drawBox(){
     ask.setAttribute('aria-label', 'Ask the Assistant about this job');
     ask.dataset.why = 'Ask about this job';
   }
+  if (waits(job)){
+    const late = make('p', {className:'late', role:'status'}, 'Loading the ad…');
+    card.append(late);
+    if (inside.dataset.waits !== job.id){ inside.dataset.waits = job.id; window.jobx.text(job.adId).then(found => addTexts({[job.adId]: found || {sections: null}}, [job])).catch(() => { late.textContent = 'The ad could not be loaded. Close it and try again.'; delete inside.dataset.waits }) }
+  } else delete inside.dataset.waits;
   inside.replaceChildren(make('div', {className:'bar'}, ...[name, ask, opener, close, note].filter(Boolean)), make('ul', {className:'jobs'}, card));
   openNote(noteOpen, true);
   box.scrollTop = same ? at : 0;
@@ -1041,7 +1047,7 @@ function render(enter){
   const located = onMap ? rows.filter(onStreet) : [];
   if (onMap) drawMap(located, tab + JSON.stringify({...f, sort:''}));
   const ready = feedReady;
-  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) : '';
+  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) + ($('q').value.trim() && feed.some(waits) ? ' · still searching the full texts…' : '') : '';
   $('kinds').hidden = tab !== 'new';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.kind === $('kind').value);
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => id === 'kind' || read($(id)) === DEFAULTS[id]);
@@ -1147,7 +1153,34 @@ function loadMine(){
   measure();
 }
 
-let loading = false;
+let loading = false, textsOf = null;
+function showFeed(meta, list){
+  feed = list;
+  for (const job of feed) if (job.mark) job.adId = job.id; // the ID can become the one of a twin, see loadMine
+  updated = meta.updated;
+  version = meta.version;
+  matchNote = meta.match_note || '';
+  const first = !feedReady;
+  feedReady = true;
+  loadMine();
+  fillFields();
+  render(first);
+}
+/** The list comes without the texts of the ads. They follow in the background, or at once for a job that is opened. */
+const waits = job => !!job.mark && !('sections' in job);
+function addTexts(found, list = feed){
+  for (const job of list) if (found[job.adId]){ Object.assign(job, found[job.adId]); texts.delete(job) }
+  if (box.open && $('jobinside').dataset.waits){ delete $('jobinside').dataset.waits; drawBox() }
+}
+async function loadTexts(){
+  const list = feed;
+  if (!window.jobx || textsOf === list || !list.some(waits)) return;
+  textsOf = list;
+  try { await window.jobx.texts(list.map(j => [j.adId, j.mark]), found => { if (feed !== list) return; addTexts(found); if ($('q').value.trim()) render() }) }
+  catch { textsOf = null; return } // the next look at the list tries again
+  for (const job of list) if (waits(job)) job.sections = null; // gone in between
+  if (feed === list) render(); // the search is complete now
+}
 async function file(name){
   if (window.jobx) return window.jobx.file(name);
   const answer = await fetch(`board-data/${name}.json`, {cache:'no-cache'});
@@ -1158,22 +1191,16 @@ async function loadJobs(){
   if (loading) return;
   loading = true;
   try {
+    if (window.jobx && !feedReady){ const last = await window.jobx.cached(); if (last?.jobs) showFeed(last, last.jobs) } // what this device kept, until the answer comes
     const meta = await file('meta');
-    if (meta.updated !== updated || meta.version !== version){
-      const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)));
-      feed = parts.flatMap(p => p.jobs);
-      updated = meta.updated;
-      version = meta.version;
-      matchNote = meta.match_note || '';
-      const first = !feedReady;
-      feedReady = true;
-      loadMine();
-      fillFields();
-      render(first);
-    }
+    if (!feedReady || meta.version !== version || (!window.jobx && meta.updated !== updated))
+      showFeed(meta, window.jobx ? await window.jobx.list(meta) : (await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)))).flatMap(p => p.jobs));
+    updated = meta.updated;
+    loadTexts();
     $('status').textContent = updated ? `Jobs checked ${ago(updated)}` : 'No scan yet';
   } catch {
     $('status').textContent = feedReady ? 'Can’t check for new jobs right now.' + (updated ? ` Showing jobs from ${ago(updated)}.` : '') : 'Can’t load the jobs. Reload the page to try again.';
+    if (feedReady) loadTexts(); // the ones this device kept
   }
   loading = false;
 }
