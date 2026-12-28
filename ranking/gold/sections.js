@@ -9,12 +9,12 @@ const KINDS = [
   ['facts', r`^(?:(?:wochen|kern)?arbeitszeit(?:en|modell)?|(?:arbeits|einsatz)(?:ort|tage|zeit(?:en)?|beginn)|start(?:termin|datum)?|entgelt|vergütung|gehalt|stundenlohn|lohn|vertragsart|standort|befristung|beginn|eintrittstermin|eintrittsdatum`
     + r`|beschäftigungsdauer|umfang|stunden|wann|wo)\s*\??$`],
   ['offers', r`wir\s+(?:dir|ihnen|euch)?\s*bieten|bieten\s+(?:wir|dir|ihnen)|\bbieten$|von\s+uns\s+erwarten|dürfen\s+\w+\s+sich\s+freuen|benefits|vorteile|leistungen|unser\s+angebot|goodies`
-    + r`|darauf\s+(?:kannst|können|darfst)|freu\w*\s+dich\s+auf|gute\s+gründe|warum\s+(?:wir|zu\s+uns)|we\s+offer|das\s+gibt'?s`],
+    + r`|darauf\s+(?:kannst|können|darfst)|freu\w*\s+dich\s+auf|gute\s+gründe|warum\s+(?:wir|zu\s+uns)|we\s+offer|what\s+you(?:'ll|\s+will|\s+can)?\s+(?:get|expect)|das\s+gibt'?s`],
   ['wants', r`profil\b|anforderung|qualifikation|voraussetzung|bring(?:st|en|t)\s+(?:du|sie|ihr)|mitbring|das\s+(?:hast|bist)\s+du`
     + r`|wir\s+(?:erwarten|wünschen)|wünschen\s+wir|(?:du|sie)\s+bring\w+\s+mit|erfahrungsschatz|fähigkeiten|passt\s+(?:du\s+)?zu\s+uns|im\s+gepäck|[üu]berzeug|zeichnet\s+(?:dich|sie)\s+aus`
-    + r`|wen\s+wir\s+suchen|requirements|your\s+profile|kenntnisse`],
+    + r`|wen\s+wir\s+suchen|requirements|your\s+profile|(?:what\s+)?you(?:'ll|\s+will)?\s+bring|who\s+you\s+are|kenntnisse`],
   ['tasks', r`aufgabe|tätigkeit|erwartet\s+(?:dich|sie|euch)|(?:dein|ihr)e?\s+(?:job|rolle|einsatz|arbeit)\b|das\s+machst\s+du|beweg(?:st|en)|dein\s+(?:beitrag|impact)`
-    + r`|yours\s+to\s+own|was\s+(?:du|sie)\s+(?:machst|machen|tust|tun)|verantwortung|responsibilities|your\s+tasks|stellenbeschreibung`],
+    + r`|yours\s+to\s+own|was\s+(?:du|sie)\s+(?:machst|machen|tust|tun)|verantwortung|responsibilities|your\s+(?:tasks|role)|what\s+you(?:'ll|\s+will)?\s+(?:be\s+)?do|stellenbeschreibung`],
   ['contact', r`kontakt|bewerb|bewirb|ansprechpartner|interesse\b|interessiert|neugierig|klingt\s+(?:gut|spannend)|apply`],
   ['about', r`[üu]ber\s+uns|wer\s+wir\s+sind|wir\s+sind|arbeitgeber|unternehmen|about\s+us|firmenprofil`]].map(([kind, pattern]) => [kind, rx(pattern)]);
 const ORDER = ['facts', 'tasks', 'wants', 'offers', 'contact', 'about'];
