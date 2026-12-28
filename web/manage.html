@@ -544,7 +544,7 @@ function sourceRow(source){
   };
   describe();
   const {type} = source.get(), active = settings.searches.filter(s => s.on).length;
-  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On' : type === 'hand' ? 'By hand' : type === 'search' && id !== 'arbeitsagentur' ? 'Needs a reader' : '';
+  const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : 'On' : type === 'hand' ? 'By hand' : type === 'search' ? 'Needs a reader' : '';
   const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : '')}, state), button));
   row.dataset.id = id;
   if (!open) return row;
@@ -563,16 +563,10 @@ function sourceRow(source){
     return make('label', {className: wide ? 'wide' : ''}, label, e);
   };
   const leave = (text, question, act) => { const b = make('button', {type:'button', className:'quiet'}, text); b.addEventListener('click', () => { if (!confirm(question)) return; openSource = null; act(); save(); drawSources() }); return b };
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [agencyButton(source)]),
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'Its reader for the new pipeline is not built yet. Your searches are kept.')]),
     connected && !source.fixed && leave('Disconnect', `Stop scanning ${source.get().name}? Its jobs leave the board, nothing is deleted.`, () => source.set({connected: false})),
     source.remove && leave('Remove', `Remove ${source.get().name}? Its jobs leave the board.`, source.remove)));
   return row;
-}
-/** The one search with a reader of its own. There is nothing to look for, so it connects right away. */
-function agencyButton(source){
-  const b = make('button', {type:'button', className:'main'}, 'Connect');
-  b.addEventListener('click', () => { source.set({connected: true}); source.turn(true); openSource = null; save(); drawSources(); $('connected').querySelector(`[data-id="${source.id}"] .end button`).focus() });
-  return b;
 }
 /** Type and address, "Look for Jobs", what was found, and the button that takes it over. */
 function connectForm(source){
@@ -1694,18 +1688,18 @@ function pairs(runs){
 }
 const llmText = c => line([c.read && `${plural(c.read, 'ad')} read by the LLM`, c.match && `${c.match} matched`, c.waiting && `${c.waiting} waiting`, c.failed && `${c.failed} failed`, (c.cost || 0) > 0 && money(c.cost)]);
 function runText({scan, llm}){
-  if (scan?.status === 'running') return ['Looking for jobs…'];
-  const c = scan?.counts || {}, l = llm?.counts || {}, bad = scan?.status === 'failed' || llm?.status === 'failed';
+  if (scan?.status === 'running') return [line([scan.counts?.sources?.[0]?.name, 'Looking for jobs…'])];
+  const c = scan?.counts || {}, l = llm?.counts || {}, only = c.sources?.length === 1 && (c.sources[0].name || sourceName(c.sources[0].id)), bad = scan?.status === 'failed' || llm?.status === 'failed';
   const what = line([c.new && `${c.new} new`, c.back && `${c.back} back`, c.gone && `${c.gone} gone`, llm?.status === 'running' ? 'the LLM is working…' : llmText(l)]);
-  return [line([c.only && `Only ${sourceName(c.only)}`, scan?.error, llm?.status === 'failed' && llm.error, what || (!bad && (c.note || 'Nothing new')), !bad && c.active != null && `${c.active} online`]), bad, !what && !bad];
+  return [line([only || (c.only && `Only ${sourceName(c.only)}`), scan?.error, llm?.status === 'failed' && llm.error, what || (!bad && (c.note || 'Nothing new')), !bad && c.active != null && `${c.active} online`]), bad, !what && !bad];
 }
 function runParts({scan, llm}){
   const small = (text, bad) => make('small', {className: bad ? 'bad' : ''}, text), list = scan?.counts?.sources;
-  const parts = (list || []).map(s => make('div', {}, make('b', {}, sourceName(s.id)), ' ',
-    s.error ? small(s.error, true) : small(line([s.found != null && `${plural(s.found, 'ad')} found`, `${s.new || 0} new`, s.gone && `${s.gone} gone`, s.expired && `${s.expired} past the last day`, s.active != null && `${s.active} online`, s.note])),
+  const parts = (list || []).map(s => make('div', {}, make('b', {}, s.name || sourceName(s.id)), ' ',
+    s.error ? small(s.error, true) : small(line([s.found != null && `${plural(s.found, 'ad')} found`, `${s.new || 0} new`, s.changed && `${s.changed} changed`, s.gone && `${s.gone} gone`, s.expired && `${s.expired} past the last day`, s.active != null && `${s.active} online`, s.note])),
     s.detail && small(s.detail), ...(s.ads || []).map(a => small(`Left out: “${a.ad || 'an ad without any text'}”, ${a.why}`, true)), s.broken > (s.ads?.length || 0) && small(`${s.broken - (s.ads?.length || 0)} more left out`, true), small(`Took ${took(s.ms)}`)));
   if (scan && !list && scan.status !== 'running') parts.push(make('div', {}, small('This scan is from before details were recorded.')));
-  if (list && !list.length) parts.push(make('div', {}, small(scan.counts.note || 'No source was read.')));
+  if (list && !list.length) parts.push(make('div', {}, small(scan.what === 'gold' ? 'The jobs could not be ranked. The board shows the last ranking.' : scan.counts.note || 'No source was read.')));
   if (llm && llm.status !== 'running') parts.push(make('div', {}, make('b', {}, 'LLM'), llm.status === 'failed' ? small(llm.error, true) : small(llmText(llm.counts) || 'Nothing new to read'), llm.counts.note && llm.counts.note !== llm.error && small(llm.counts.note), llm.finished_at && small(`Took ${took(new Date(llm.finished_at) - new Date(llm.started_at))}`)));
   return make('div', {className:'parts'}, ...parts);
 }
@@ -1721,7 +1715,7 @@ function drawAlarms(runs){
   if ((stopped < 0 ? scans.length : stopped) >= TOO_OFTEN) out.push(`The last ${stopped < 0 ? scans.length : stopped} scans did not finish: ${scans[0].error}.`);
   $('alarms').replaceChildren(...out.map(t => make('p', {}, t)));
 }
-// The clock of the server ticks one minute after every full hour, and works in German time.
+// The clock of the pipeline ticks every five minutes, and works in German time.
 let lastScan = null;
 function drawNext(){
   const {every, from, to} = settings.scan, now = new Date(), [hour, minute] = now.toLocaleTimeString('en-GB', {timeZone:'Europe/Berlin'}).split(':').map(Number), planned = [];
@@ -1729,8 +1723,8 @@ function drawNext(){
   if (!settings.active || !planned.length){ $('next').textContent = settings.active ? 'None' : 'Turned off'; return }
   const passed = planned.filter(h => h <= hour).at(-1), start = now - ((hour - passed) * 60 + minute) * 60000 - now.getSeconds() * 1000 - 999;
   const late = passed != null && lastScan !== null && (!lastScan.started_at || new Date(lastScan.started_at) < start || lastScan.status === 'failed'); // the next tick catches up
-  const next = late ? hour + (minute < 1 ? 0 : 1) : planned.find(h => h > hour);
-  $('next').textContent = next == null || next > 23 ? `Tomorrow, ${planned[0]}:01` : `Today, ${next}:01`;
+  const next = planned.find(h => h > hour);
+  $('next').textContent = late ? 'Within 5 minutes' : next == null ? `Tomorrow, ${planned[0]}:00` : `Today, ${next}:00`;
 }
 function drawRunWhat(){
   const had = $('runwhat').value, on = allSources().filter(s => s.on() && s.get().connected);
@@ -1742,7 +1736,7 @@ async function openRuns(){
   drawRunWhat();
   if (!window.jobx){ $('runmsg').textContent = 'Works online only.'; return }
   try {
-    const {can, runs} = await window.jobx.api('scan'), running = runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
+    const {can, busy, runs} = await window.jobx.api('scan'), running = busy || runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
     const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
     const open = new Set([...document.querySelectorAll('.run[open]')].map(e => e.dataset.id)), scroll = $('runs').scrollTop;
     $('runs').replaceChildren(...pairs(runs).map(pair => {
