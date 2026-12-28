@@ -6,7 +6,7 @@ import {skillsIn} from '../silver/skills.js';
 import {LEVELS} from '../silver/facts.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 4;
+export const RANKING = 5;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, FRESH = 10; // the score of a top match, what is left of a sunk one, what an unknown answer counts, and how many of the 100 points are for new ads
 const START = {
   service: {german: 'A1', km: '10', notraining: true, nolicence: true, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
