@@ -1125,6 +1125,7 @@ async function loadJobs(){
   loading = false;
 }
 tab = tabNow();
+if (window.history.state?.job) window.history.replaceState(null, ''); // reloaded while a job was open
 loadMine();
 if (window.jobx) helper = startAssistant({make, icon, stateOf, show, mark, findJob: id => jobs.find(j => j.id === id), titleOf: job => cleanTitle(job.title)});
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });

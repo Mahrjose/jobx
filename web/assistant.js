@@ -11,7 +11,7 @@ const style = `
 #ask{position:fixed;z-index:6;right:20px;bottom:20px;width:56px;height:56px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--blue);color:var(--onblue);box-shadow:0 6px 20px #0005}
 #ask svg,#chat .top svg,#jobbox .askjob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ask svg{width:26px;height:26px}
-#chat{position:fixed;z-index:7;inset:0 0 0 auto;width:min(420px,100vw);display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-left:1px solid var(--rule);box-shadow:-12px 0 40px #0003;animation:slide .2s ease-out;cursor:auto}
+#chat{position:fixed;z-index:7;inset:0 0 0 auto;width:min(420px,100%);display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border-left:1px solid var(--rule);box-shadow:-12px 0 40px #0003;animation:slide .2s ease-out;cursor:auto;outline:0}
 #chat[hidden],#ask[hidden]{display:none}
 @keyframes slide{from{transform:translateX(40px);opacity:0}}
 #chat .top{display:flex;gap:8px;align-items:center;padding:10px 12px 10px 18px;border-bottom:1px solid var(--rule)}
@@ -23,7 +23,7 @@ const style = `
 #talk p{margin:0 0 8px;max-width:none}#talk p:last-child,#talk ul:last-child{margin-bottom:0}
 #talk ul{margin:0 0 8px;padding-left:20px}#talk li+li{margin-top:5px}
 #talk .you{align-self:flex-end;max-width:88%;padding:9px 14px;border-radius:16px 16px 4px 16px;background:light-dark(#dfe8fd,#1c2f57);white-space:pre-wrap}
-#talk .job{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--blue);font:inherit;font-weight:500;text-align:start;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+#talk .job{color:var(--blue);font-weight:500;text-underline-offset:3px}
 #talk .wrong{color:light-dark(#a80f17,#ffb1ac)}
 #talk .hello{color:var(--soft)}
 #talk .first{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
@@ -68,6 +68,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
   const panel = make('aside', {id:'chat', hidden:true}, make('div', {className:'top'}, make('h2', {}, 'Assistant'), fresh, round('close', 'Close Assistant', () => open(false), 'round')), list, form);
   const opener = round('language', 'Open Assistant', () => open(true));
   opener.id = 'ask';
+  panel.tabIndex = -1;
   panel.setAttribute('aria-label', 'Assistant');
   list.setAttribute('role', 'log');
   area.setAttribute('aria-label', 'Your question');
@@ -80,7 +81,13 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
     opener.hidden = on;
     if (on){ draw(); area.focus() } else if (!document.querySelector('dialog[open]')) opener.focus();
   }
-  const jobLink = id => { const job = findJob(id); return job ? button(titleOf(job) + (job.company ? ` (${job.company})` : ''), () => show(job), 'job') : 'a job that is gone' };
+  function jobLink(id){
+    const job = findJob(id);
+    if (!job) return 'a job that is gone';
+    const a = make('a', {className:'job', href:'#'}, titleOf(job) + (job.company ? ` (${job.company})` : ''));
+    a.addEventListener('click', event => { event.preventDefault(); if (matchMedia('(max-width:1099px)').matches) open(false); show(job) }); // a small screen has no room for both
+    return a;
+  }
   // Text from the model stays text: only **bold**, lists and links to your own jobs are made from it.
   const inline = text => text.split(/(\[\[[^\]]+\]\]|\*\*[^*]+\*\*)/).filter(Boolean).map(t => t.startsWith('[[') ? jobLink(t.slice(2, -2)) : /^\*\*.+\*\*$/.test(t) ? make('b', {}, t.slice(2, -2)) : t);
   function textOf(text){
@@ -124,6 +131,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
     area.value = '';
     send.disabled = true;
     draw();
+    if (!panel.contains(document.activeElement)) panel.focus({preventScroll:true}); // the button that was pressed is gone, Escape should still work
     const mine = talk;
     let answer;
     try {
