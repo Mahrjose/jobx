@@ -66,8 +66,8 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
   <label>Where<select id="where"><option value="">Anywhere<option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
   <label>Job type<select id="type"><option value="">Any type<option>Mini-Job<option>Werkstudent<option>Student Job<option>Part-Time<option>Full-Time<option>Internship<option>Temporary Help<option>Semester Break Job<option>PhD Position<option>Job Type Not Stated</select></label>
   <label>Field<select id="field"><option value="">Any field</select></label>
-  <label>German asked for<select id="german"><option value="">Any level<option value="A1">Up to A1<option value="A2">Up to A2<option value="B1">Up to B1<option value="B2">Up to B2</select></label>
   <label>Pay per hour<select id="pay"><option value="">Any pay<option value="14">14 € or more<option value="15">15 € or more<option value="16">16 € or more<option value="18">18 € or more</select></label>
+  <label>Source<select id="source"><option value="">All sources</select></label>
   <label>Sort by<select id="sort"><option value="best">Best match<option value="new">Newest<option value="near">Nearest<option value="pay">Best paid</select></label>
   <div class="wide ticks">
     <label><input type="checkbox" id="noqual">Hide specialized jobs</label>
@@ -368,15 +368,14 @@ await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
 const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Gone']];
-const FIELDS = ['q','where','type','field','german','pay','sort','kind','noqual','nolic','nonight','noweekend'];
-const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, 'very good':4.5, C1:5, C2:6};
+const FIELDS = ['q','where','type','field','pay','source','sort','kind','noqual','nolic','nonight','noweekend'];
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
 let jobs = [], marks = {}, notes = {}, tab = 'new', page = 0, seen = [], undo = null, timer;
 let feedReady = false, updated = null, version = null;
 
 function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
 function put(e, v){
-  if (e.id === 'field' && v && ![...e.options].some(o => o.value === v)) e.add(new Option(v, v)); // the list fills in once the jobs are loaded
+  if (['field', 'source'].includes(e.id) && v && ![...e.options].some(o => o.value === v)) e.add(new Option(v, v)); // the list fills in once the jobs are loaded
   if (e.type === 'checkbox') e.checked = v; else { const old = e.value; e.value = v; if (e.value !== v) e.value = old } }
 function make(tag, props = {}, ...kids){
   const e = Object.assign(document.createElement(tag), props);
@@ -427,26 +426,37 @@ const fieldOf = job => job.tags.find(t => t.icon === 'field')?.text;
 // Some jobs belong to two types: a student mini-job is also a mini-job.
 const ALSO = {'Student Mini-Job': ['Mini-Job', 'Student Job'], 'Full or Part-Time': ['Full-Time', 'Part-Time']};
 const typesOf = job => ALSO[job.tags[0].text] || [job.tags[0].text];
+/** Every source that has the job. The board shows it once, but it can be on several sites. The ID of an ad starts with that of its source. */
+let sourceNames = null;
+function sourcesOf(job){
+  if (!job.twins?.length) return job.source ? [job.source] : [];
+  if (!sourceNames){
+    let kept = {};
+    try { kept = JSON.parse(localStorage.getItem('jobx-settings'))?.details || {} } catch {}
+    sourceNames = Object.entries(kept).filter(([, s]) => s.name).map(([id, s]) => [id + '-', s.name]).sort((a, b) => b[0].length - a[0].length); // "wolt-office" before "wolt"
+  }
+  return [...new Set([job.source, ...job.twins.map(id => sourceNames.find(([start]) => id.startsWith(start))?.[1])].filter(Boolean))];
+}
 function fillFields(){
   const e = $('field'), chosen = e.value;
   const names = [...new Set(feed.map(fieldOf).filter(Boolean).concat(chosen || []))].sort();
   e.replaceChildren(new Option('Any field', ''), ...names.map(n => new Option(n, n)));
   e.value = chosen;
+  const from = $('source'), only = from.value, all = [...new Set(feed.flatMap(sourcesOf).concat(only || []))].sort((a, b) => a.localeCompare(b, 'en', {numeric:true, sensitivity:'base'}));
+  from.replaceChildren(new Option('All sources', ''), ...all.map(n => new Option(n, n)));
+  from.value = only;
   const there = new Set(feed.flatMap(allTypes)); // no choice that finds nothing
   for (const o of [...$('type').options]) o.hidden = o.disabled = !!o.value && !o.selected && !there.has(o.value);
 }
 /** Everything an ad offers, for the filter: "Teilzeit oder Minijob" is both, and a Werkstudent job is a student job. */
 const IN_TITLE = {'Mini-Job': /mini-?job/i, 'Part-Time': /teilzeit|part[- ]?time/i, 'Full-Time': /vollzeit|full[- ]?time/i, 'Werkstudent': /werkstud|working student/i, 'Internship': /praktik(?:um|ant)|\bintern(?:ship)?\b/i};
 const allTypes = job => { const types = typesOf(job).concat(Object.keys(IN_TITLE).filter(t => IN_TITLE[t].test(job.title))); return types.includes('Werkstudent') ? types.concat('Student Job') : types };
-/** The level an ad asks for. If it names none, the guess on its tag counts: work with people needs about B1, any other German ad about A2. */
-const GUESS = {'German Likely Needed': 'B1', 'Some German Likely': 'A2'};
-const germanOf = job => RANK[job.german || GUESS[job.tags.find(t => t.icon === 'language')?.text]] || 0;
 // ---- Search: what each job is found by, kept until its text, its note or its English title changes ----
 const entries = new WeakMap();
 function entryOf(job){
   const note = noteOf(job).text, title = titleOf(job), kept = entries.get(job);
   if (kept?.note === note && kept.title === title) return kept;
-  const made = {...entry([job.title, title, job.company, job.details?.company?.name, job.place, job.address, job.remote && 'Remote', job.source, note, ...job.tags.filter(t => t.icon !== 'language').map(t => t.text)].filter(Boolean).join(' \n '), [job.city, job.details?.summary, wholeText(job)].filter(Boolean).join(' \n ')), note, title};
+  const made = {...entry([job.title, title, job.company, job.details?.company?.name, job.place, job.address, job.remote && 'Remote', ...sourcesOf(job), note, ...job.tags.filter(t => t.icon !== 'language').map(t => t.text)].filter(Boolean).join(' \n '), [job.city, job.details?.summary, wholeText(job)].filter(Boolean).join(' \n ')), note, title};
   entries.set(job, made);
   return made;
 }
@@ -460,7 +470,7 @@ function passes(job, f){
   if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.dist == null || job.dist > +f.where)) return false;
   if (f.type && !allTypes(job).includes(f.type)) return false;
   if (f.field && fieldOf(job) !== f.field) return false;
-  if (f.german && germanOf(job) > RANK[f.german]) return false;
+  if (f.source && !sourcesOf(job).includes(f.source)) return false;
   if (f.pay && !(hourly(job) >= +f.pay)) return false;
   return !(f.noqual && job.specialized) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
 }
