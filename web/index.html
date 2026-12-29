@@ -741,7 +741,7 @@ function directions(job){
 }
 /** Company, street, town and the big city next to it. What helps most is bold: who, and which city. Short: without the street and its pin. */
 function whereOf(job, short){
-  const pin = !short && directions(job), far = distanceText(job), town = !job.remote && (job.city || job.place), parts = [make('b', {}, job.company || 'Company not named')];
+  const pin = !short && directions(job), far = distanceText(job), town = !job.remote && (job.city || job.place), parts = [make('b', {}, job.company || 'Company N/A')];
   if (pin) parts.push(pin, job.address.split(',')[0] + ', ');
   else if (job.remote || town || far) parts.push(' · ');
   if (job.remote) return [...parts, 'Remote'];
