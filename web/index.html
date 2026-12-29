@@ -30,6 +30,7 @@ h1{font-size:34px;line-height:1.05;margin:0}
 #status{margin:0;color:var(--soft)}
 .top{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:inherit;text-decoration:none;font-weight:500}
 #status+.top{margin-left:auto}
+#status b{margin-left:6px;cursor:help;color:light-dark(#0a6a38,#8fe3b3)}#status b.went{margin-left:2px;color:light-dark(#a80f17,#ffb1ac)}
 .top:hover,.top[aria-current]{color:var(--blue)}
 @media(max-width:520px){header .wrap{column-gap:12px}#status{order:1;flex-basis:100%}.top{gap:5px;font-size:15px}}
 .top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -1379,6 +1380,16 @@ function loadMine(){
   measure();
 }
 
+/** What came and went in the last 24 hours: "+13 −2" beside the last scan. A zero is left out. */
+function lately(){
+  const since = Date.now() - 864e5, came = feed.filter(j => !j.gone && new Date(j.first_seen) > since).length, went = feed.filter(j => j.gone && new Date(j.gone) > since).length;
+  return [[came, '+', 'came', 'new'], [went, '−', 'went', 'gone']].filter(([n]) => n).flatMap(([n, sign, className, word]) => {
+    const e = make('b', {className, tabIndex: 0}, sign + n);
+    e.dataset.why = `${n} ${word === 'new' ? 'new ' : ''}${n === 1 ? 'job' : 'jobs'}${word === 'gone' ? ' gone' : ''} in the last 24 hours`;
+    e.setAttribute('aria-description', e.dataset.why);
+    return [' ', e];
+  });
+}
 let loading = false;
 function showFeed(meta, list){
   feed = list;
@@ -1443,7 +1454,7 @@ async function loadJobs(){
       showFeed(meta, window.jobx ? await window.jobx.list(meta) : (await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)))).flatMap(p => p.jobs));
     updated = meta.updated;
     loadTexts();
-    $('status').replaceChildren(updated ? ticking(updated, () => `Last scanned ${ago(meta.updated)}`, {ariaLive:'off'}) : 'No scan yet');
+    $('status').replaceChildren(...updated ? [ticking(updated, () => `Last scanned ${ago(meta.updated)}`, {ariaLive:'off'}), ...lately()] : ['No scan yet']);
     openLinked(true);
   } catch {
     $('status').textContent = feedReady ? 'Can’t check for new jobs right now.' + (updated ? ` Showing jobs from ${ago(updated)}.` : '') : 'Can’t load the jobs. Reload the page to try again.';
