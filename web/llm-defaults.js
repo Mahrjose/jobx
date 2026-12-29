@@ -11,6 +11,9 @@ const RULES_TEXT = 'Part of the private version.';
 const READ_SYSTEM = 'Part of the private version.';
 const READ_USER = 'Part of the private version.';
 const READ_SCHEMA = '{}';
+// Since 29 December 2026 the age of an ad counts. Prompts that were saved before get these lines too, see upgraded().
+const AGE_MATCH = 'Part of the private version.';
+const AGE_SHORT = 'Part of the private version.';
 const MATCH_SYSTEM = 'Part of the private version.';
 const SHORT_SYSTEM = 'Part of the private version.';
 const SHORT_USER = 'Part of the private version.';
@@ -123,6 +126,8 @@ export function upgraded(step){
     const {name, about, system, user, schema, max, effort, timeout, backup, backupModel} = LLM_START.steps.find(s => s.key === 'match');
     return {...step, name, about, system, user, schema, max, effort, timeout, backup: step.backup || backup, backupModel: step.backupModel || backupModel, versions: [{at: '2026-12-28T05:00:00Z', system: step.system, user: step.user, note: 'before the new Advisor'}, ...(step.versions || [])].slice(0, 20)};
   }
+  const age = {match: AGE_MATCH, shortlist: AGE_SHORT}[step.key];
+  if (age && !step.system.includes('days_online')) return {...step, system: step.system.includes('- preferred_board:') ? step.system.replace('- preferred_board:', () => age + '- preferred_board:') : `${step.system}\n\n${age.trim()}`};
   if (!['cv', 'file'].includes(step.key) || step.schema) return step;
   const {system, user, schema, effort, max, timeout} = LLM_START.steps.find(s => s.key === step.key);
   return {...step, system, user, schema, effort, max, timeout};
