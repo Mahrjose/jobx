@@ -4,7 +4,7 @@ import {rx} from '../silver/text.js';
 import {cefr} from '../silver/levels.js';
 import {companyOf} from './company.js';
 import {estimate} from './estimate.js';
-import {extraDetails} from './extra.js';
+import {checksOf, extraDetails} from './extra.js';
 import {germanOf} from './german.js';
 import {sections} from './sections.js';
 import {whereIs} from './where.js';
@@ -97,6 +97,7 @@ export function toCard(job, others, year = new Date().getUTCFullYear()){
   const n = v => v == null ? null : +v, pay = job.pay_min == null ? null : {min: n(job.pay_min), max: n(job.pay_max), unit: job.pay_unit}, hours = job.hours_min == null ? null : {min: n(job.hours_min), max: n(job.hours_max)}, parts = job.day_parts || [];
   const night = parts.includes('nights'), weekend = parts.includes('weekends'), remote = job.workplace === 'remote', field = fieldOf(job), warn = alerts(job), text = [...job.text || ''].slice(0, TEXT_LIMIT).join('');
   const tags = [type(job), field && tag('field', field, 'violet', FIELD_IS[field]), ...languages(job), hours && tag('hours', `${span(hours.min, hours.max)} h/Week`, 'grey', says(job, 'hours')),
+    job.proof?.unpaid && tag('pay', 'Unpaid', 'red', says(job, 'unpaid')),
     pay && pay.unit !== 'month' && pay.unit !== 'year' && tag('pay', `${span(pay.min, pay.max)} €/${pay.unit === 'day' ? 'Day' : 'Hour'}`, 'green', says(job, 'pay')), // monthly pay is shown with the estimate
     remote ? tag('home', 'Remote', 'grey', says(job, 'workplace')) : job.workplace === 'hybrid' && tag('home', 'Partly Home Office', 'grey', says(job, 'workplace')),
     night && tag('night', 'Night Shifts', 'amber', says(job, 'time_nights')), weekend && tag('weekend', 'Weekends', 'grey', says(job, 'time_weekends'))].filter(Boolean);
@@ -108,8 +109,8 @@ export function toCard(job, others, year = new Date().getUTCFullYear()){
     pay: monthly, hours, german: job.german, licence: !!(job.licence || job.own_car), night, weekend, specialized: warn.some(a => !/Licence|Car/.test(a.text)), posted: job.posted_on, ends: job.apply_until, start: job.starts_on, contract: null,
     tags, alerts: warn, estimate: estimate({pay: monthly, hours, mini: (job.kinds || []).includes('mini')}, year), sections: parted,
     details: {
-      ...extra,
-      glance: {when: [parts.map(p => names[p]).join(', ') || (job.flexible ? 'Flexible' : ''), parts.length && job.flexible ? 'Flexible hours' : ''], ...(job.starts_now && !job.starts_on && {start: ['Right away']}), ...(!pay && job.tariff && {pay: ['By tariff', job.tariff]}),
+      ...extra, checks: checksOf(job),
+      glance: {when: [parts.map(p => names[p]).join(', ') || (job.flexible ? 'Flexible' : ''), parts.length && job.flexible ? 'Flexible hours' : ''], ...(job.starts_now && !job.starts_on && {start: ['Right away']}), ...(job.proof?.unpaid && {pay: ['Unpaid']}), ...(!pay && job.tariff && {pay: ['By tariff', job.tariff]}),
         papers: [[(job.licence || job.own_car) && 'Driving licence', ...(job.papers || [])].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase())], ...more},
       papers: [job.licence && 'Driving licence', job.own_car && 'Own car', ...(job.papers || []).map(p => p.replace(/^./, c => c.toUpperCase()))].filter(Boolean),
       ...(company !== (job.company || '') && {company: {name: job.company}}),

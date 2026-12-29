@@ -21,6 +21,14 @@ export function withExtra(job){
   return out;
 }
 
+const SURE = /\s*[([]?\b(?:very\s+)?(?:high|medium|medium-high|low)\s+(?:confidence|certainty)\b[^.)\]]*[)\]]?\.?|\s*confidence(?:\s+is)?:?\s*(?:high|medium|medium-high|low)\b\.?/gi, numbers = t => (t || '').match(/\d+(?:[.,]\d+)*/g) || [];
+/** What to check before applying: the catches the Reader is sure of, at most two. One with a number the ad does not name is left out, the model may have made it up. */
+export function checksOf(job){
+  const inAd = new Set(numbers(`${job.title} ${job.text}`)), out = (job.extra?.insights || []).filter(i => i.kind === 'hidden_catch' && i.sure === 'high' && numbers(i.text).every(n => inAd.has(n))).map(i => i.text.replace(SURE, '').trim()).filter(Boolean).slice(0, 2);
+  if (job.proof?.mandatory && !out.some(t => /mandatory|pflichtpraktik/i.test(t))) out.unshift('Only for a mandatory internship, so the study plan has to ask for one');
+  return out;
+}
+
 /** What the detail page gets from the extra. The words of the ad stay: a requirement that is only a plus moves to "nice to have", nothing disappears. */
 export function extraDetails(job, sections){
   const x = job.extra;

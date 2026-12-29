@@ -8,7 +8,7 @@ import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 11;
+export const RANKING = 12;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, FRESH = 10, PRIORITY = [0, 10, 20]; // the score of a top match, what is left of a sunk one, what an unknown answer counts, and how many of the 100 points are for new ads, and what a job from a board with a high or the highest priority gets on top
 const START = {
   service: {german: 'A1', km: '10', notraining: true, nolicence: true, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
@@ -41,6 +41,7 @@ function freeIn(part, {free, uni, busy}){
 }
 /** Also read by the agent pipeline, which then never calls such a job a safe bet. */
 export const PEOPLE = 'You deal with customers or visitors, so you need real German';
+const UNPAID = 'Unpaid';
 const FACTORS = {
   near(job, me, rules){
     if (job.workplace === 'remote') return [1, 'Fully remote'];
@@ -69,6 +70,7 @@ const FACTORS = {
     return [job.experience === 'none' ? Math.max(v, .5) : asks.length ? v : .85, job.experience === 'none' ? 'No experience needed' : asks.length ? `Asks for ${asks.map(a => a[2]).join(' and ')}` : 'Few requirements', job.experience === 'none' || !asks.length];
   },
   pay(job, me, rules, tech){
+    if (job.proof?.unpaid) return [0, UNPAID];
     const hourly = perHour(job), [low, high] = tech ? [14, 22] : [13.5, 18];
     if (hourly == null) return job.tariff ? [.6, `Paid by tariff (${job.tariff})`] : [null, 'the pay'];
     return [between((hourly - low) / (high - low), .1), job.pay_unit === 'hour' ? `${euro(job.pay_max)} an hour` : `About ${euro(Math.round(hourly))} an hour`];
@@ -127,6 +129,10 @@ export function rank(job, me){
     known += weight;
     if (value >= .6 && positive) good.push([value * weight, text]); else if (value < .4) bad.push([(1 - value) * weight, text]);
   }
+  // Bad news is told even if this question counts nothing for him. It costs points only by its weight.
+  const free = !!job.proof?.unpaid, length = job.extra?.facts?.length;
+  if (free && !rules.weights.pay) bad.push([2, UNPAID]);
+  if ((free || job.kinds.includes('internship')) && job.hours_min == null && !job.load && !length) bad.push([1, 'The time commitment is unclear: neither the hours nor the length are in the ad']);
   const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, job.posted_on || job.first_seen?.slice(0, 10) || me.today)), sunk = sinks(job, me, rules);
   // Of two similar jobs the one from the better board comes first, also at the bottom, where the scores are so close that they need a step of their own.
   const board = between(job.priority || 0, 0, 2), full = between(fit * (100 - FRESH) / 100 + FRESH * between(1 - age / 30) + PRIORITY[board], 0, 100), score = Math.round(sunk.length ? full * SUNK * badness(job, rules) / Math.sqrt(sunk.length) + board : full), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);
