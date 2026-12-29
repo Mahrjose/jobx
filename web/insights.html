@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/busy.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -69,7 +70,7 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1><a href="/">jobx</a></h1><p id="status" role="status">Loading…</p><a class="top" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a><a class="top" href="/insights" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
+<header><div class="wrap"><h1><a href="/">jobx</a></h1><p id="status" role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Loading</span></p><a class="top" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a><a class="top" href="/insights" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
 <main class="wrap">
 <nav id="switch" aria-label="Which insights"><a href="/insights/you">Applications</a><a href="/insights">Market</a></nav>
 <div id="page"></div>
@@ -173,7 +174,8 @@ async function draw(){
   if (!counted.ads){ box.innerHTML = '<p class="empty"><b>No ads yet.</b> The charts start with the first scan.</p>'; return }
   box.innerHTML = market(marketOf(counted, saved('jobx-settings').profile), y.n);
   says();
-  if (!said && window.jobx) try { said = await window.jobx.api('market'); says() } catch { said = {} } // the charts are complete without it
+  if (!said && window.jobx) document.getElementById('says').outerHTML = '<p id="says" class="wide" role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Writing the key takeaways</span></p>';
+  if (!said && window.jobx) try { said = await window.jobx.api('market'); says() } catch { said = {}; document.getElementById('says')?.remove() } // the charts are complete without it
 }
 document.getElementById('switch').addEventListener('click', event => {
   const link = event.target.closest('a');

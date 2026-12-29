@@ -1,0 +1,15 @@
+/* Something is running: a turning ring, and for longer things a bar and the seconds. Used by busy.js and by the pages while they load. */
+.ring{display:inline-block;flex:none;width:1em;height:1em;box-sizing:border-box;border:2px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;border-radius:50%;vertical-align:-.14em;animation:ring .8s linear infinite}
+.working{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;max-width:460px;margin:10px 0 0;padding:11px 14px 13px;border:1px solid var(--rule);border-radius:12px;background:light-dark(#f6f8fc,#20242d);color:var(--ink);font-size:15px;line-height:1.4}
+.working .ring{color:var(--blue)}
+.working small{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+.working .hint{grid-column:2/-1;margin:0;font-size:14px;color:var(--soft)}
+.working .track{grid-column:1/-1;height:5px;margin-top:10px;border-radius:3px;overflow:hidden;background:var(--rule)}
+.working .track i{display:block;width:38%;height:100%;border-radius:3px;background:var(--blue);animation:along 1.5s cubic-bezier(.45,0,.55,1) infinite}
+.waiting{display:inline-flex;gap:8px;align-items:center}
+.waiting .ring{color:var(--blue)}
+button .ring{margin-right:8px}
+@keyframes ring{to{transform:rotate(1turn)}}
+@keyframes along{from{transform:translateX(-105%)}to{transform:translateX(270%)}}
+@media(prefers-reduced-motion:reduce){.ring{animation-duration:2.4s}.working .track i{width:100%;animation:breathe 1.6s ease-in-out infinite alternate}}
+@keyframes breathe{from{opacity:.25}}

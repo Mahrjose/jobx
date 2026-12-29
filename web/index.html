@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/busy.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -38,7 +39,7 @@ nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
 nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:8px 8px 0 0}
 nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 </style>
-<header><div class="wrap"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p><a class="top" href="/" id="tojobs" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a><a class="top" href="/insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" id="manage" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
+<header><div class="wrap"><h1>jobx</h1><p id="status" role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Loading jobs</span></p><a class="top" href="/" id="tojobs" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a><a class="top" href="/insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" id="manage" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
 <div class="wrap"><nav id="tabs" aria-label="Lists"></nav></div>
 
 <style>
@@ -121,8 +122,7 @@ a.self{color:inherit;text-decoration:none}
 .turn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .acts .turn,.do .turn{flex:none;width:44px;padding:0;color:var(--blue)}
 .turn[aria-pressed=true]{background:var(--blue)!important;border-color:var(--blue)!important;color:var(--onblue)!important}
-.turn.busy svg{animation:turning .7s ease-in-out infinite alternate}
-@keyframes turning{from{opacity:.3}}
+button.turn .ring{margin:0;font-size:18px}
 .late{grid-column:1/-1;margin:14px 0 0;color:var(--soft)}
 .acts .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -362,6 +362,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <script type="module">
 import {getHome} from '/home.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
+import {ring, waiting} from '/busy.js';
 import {entry, search} from '/search.js';
 import {startAssistant} from '/assistant.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
@@ -755,7 +756,7 @@ async function translate(job){
 function turnButton(job, look = ''){
   if (!window.jobx || !(said(job) || isGerman(job))) return '';
   const on = !!said(job)?.on, busy = translating.has(adOf(job)), name = busy ? 'Translating…' : on ? 'Show the German original' : 'Translate to English';
-  const b = make('button', {type:'button', className: `turn ${look}${busy ? ' busy' : ''}`}, icon('translate'));
+  const b = make('button', {type:'button', className: `turn ${look}${busy ? ' busy' : ''}`}, busy ? ring() : icon('translate'));
   b.setAttribute('aria-label', name);
   b.setAttribute('aria-pressed', on);
   b.dataset.why = name;
@@ -884,7 +885,7 @@ function drawBox(){
   }
   if (said(job)?.on) card.querySelector('.head')?.after(make('p', {className:'late'}, 'Machine translation. The German original is what counts.'));
   if (waits(job)){
-    const late = make('p', {className:'late', role:'status'}, 'Loading the ad…');
+    const late = make('p', {className:'late', role:'status'}, waiting('Loading the ad'));
     card.append(late);
     if (inside.dataset.waits !== job.id){ inside.dataset.waits = job.id; window.jobx.text(job.adId).then(found => addTexts({[job.adId]: found || {sections: null}}, [job])).catch(() => { late.textContent = 'The ad could not be loaded. Close it and try again.'; delete inside.dataset.waits }) }
   } else delete inside.dataset.waits;
@@ -1266,7 +1267,8 @@ function render(enter){
   const located = onMap ? rows.filter(onStreet) : [];
   if (onMap) drawMap(located, tab + JSON.stringify({...f, sort:''}));
   const ready = feedReady;
-  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : looked ? `${rows.length} of ${inTab.length} jobs found` : `${rows.length} of ${inTab.length} jobs match your filters`) + (looked?.instead ? ` for “${looked.instead}”` : '') + ($('q').value.trim() && feed.some(waits) ? ' · still searching the full texts…' : '') : '';
+  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : looked ? `${rows.length} of ${inTab.length} jobs found` : `${rows.length} of ${inTab.length} jobs match your filters`) + (looked?.instead ? ` for “${looked.instead}”` : '') : '';
+  if (looked && feed.some(waits)) $('counttext').append(' · ', waiting('still searching the full texts'));
   $('kinds').hidden = tab !== 'new';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.kind === $('kind').value);
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => id === 'kind' || read($(id)) === DEFAULTS[id]);

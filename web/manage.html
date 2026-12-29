@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/busy.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220);--pale:light-dark(#dfe9ff,#1d3157)}
 *{box-sizing:border-box;min-width:0}
@@ -36,7 +37,11 @@ header a:hover{color:var(--blue)}
 #saved.bad::before{content:"!" / "";background:light-dark(#fde3e3,#4b2325);color:light-dark(#a80f17,#ffb1ac)}
 #saved button{margin-right:-10px}
 @keyframes arrive{from{opacity:0;transform:translateX(60px)}}
-.keysaid{margin:12px 0 0;font-size:15px;font-weight:500}.keysaid.good{color:light-dark(#0f7a40,#6fdc9d)}.keysaid.bad,.hint.bad{color:light-dark(#b3261e,#ff9d94)}
+.hint.bad{color:light-dark(#b3261e,#ff9d94)}
+.secret{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:12px 0 0;padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg)}
+.secret code{font-size:15px;letter-spacing:.02em;overflow-wrap:anywhere}
+.secret small{margin-left:auto;color:var(--soft);font-size:14px}
+.secret .state.off{background:light-dark(#fde3e3,#4b2325);color:light-dark(#a80f17,#ffb1ac)}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--blue)}
 nav a{transition:color .15s,background-color .15s;flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:8px 8px 0 0}
 nav a:hover:not([aria-current]){color:var(--blue);background:light-dark(#fff8,#fff1)}
@@ -167,11 +172,12 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 #progress b{font-weight:500}#progress span{color:var(--soft);font-size:15px}
 #progress .bar{height:6px;margin-top:10px;border-radius:3px;overflow:hidden;background:var(--rule)}
 #progress .bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--blue);transition:width .5s}
-#progress.busy .bar i{animation:busy 1.4s ease-in-out infinite alternate}
+#progress.busy .bar i{background:linear-gradient(100deg,var(--blue) 35%,color-mix(in srgb,var(--blue) 45%,var(--panel)) 50%,var(--blue) 65%) 0/220% 100%;animation:busy 1.5s linear infinite}
+#progress.busy b::before,.run.going summary span:last-of-type::before{content:"" / "";display:inline-block;width:1em;height:1em;margin-right:9px;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--blue) 25%,transparent);border-top-color:var(--blue);border-radius:50%;vertical-align:-.14em;animation:ring .8s linear infinite}
 #progress:not(.busy) .bar{display:none}
 #progress:not(.busy) b::before{content:"✓ " / "";color:light-dark(#0a6a38,#8fe3b3);font-weight:700}
 #progress.bad b::before{content:"! " / "";color:light-dark(#a80f17,#ffb1ac)}
-@keyframes busy{to{opacity:.55}}
+@keyframes busy{from{background-position:110% 0}to{background-position:-110% 0}}
 #runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule);max-height:min(70vh,600px);overflow-y:auto;overscroll-behavior:contain;padding-right:10px;scrollbar-width:thin}
 .run{border-bottom:1px solid var(--rule);font-size:15px}
 .run summary{display:grid;grid-template-columns:150px 1fr;gap:2px 12px;padding:9px 26px 9px 0;cursor:pointer;list-style:none;position:relative}
@@ -540,6 +546,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script type="module">
 import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
+import {press, ring, waiting, working} from '/busy.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
 import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, withAllSteps, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
@@ -801,7 +808,8 @@ function connectForm(source){
     if (!url){ says.textContent = 'Enter the full address, starting with https://'; return address.focus() }
     if (!window.jobx){ says.textContent = 'Available online only.'; return }
     button.disabled = true;
-    says.textContent = 'Looking. This can take up to a minute…';
+    result.replaceChildren();
+    says.replaceChildren(working(`${map ? 'Reading the jobs again' : 'Looking for jobs'} on ${new URL(url).hostname.replace(/^www\./, '')}`, 'Usually a few seconds, up to a minute for large sites.'));
     let r;
     try { r = await window.jobx.api('connect', {type: type.value || null, address: url, ...(map && {map})}) } catch (error){ r = {error: error.message} }
     if (mine !== asked) return;
@@ -925,7 +933,7 @@ let parsing = null;
 async function parseCv(cv){
   parsing = cv.id;
   drawCvs();
-  $('cvmsg').textContent = `Reading “${cv.name}”. This can take up to a minute…`;
+  $('cvmsg').replaceChildren(working(`Reading “${cv.name}”`, 'Usually under a minute. The profile below is filled in when it is done.'));
   let message;
   try {
     const text = await pdfText(cv.data).catch(() => { throw new Error('This PDF could not be opened.') });
@@ -954,7 +962,7 @@ function drawCvs(){
     use.addEventListener('change', () => saveCvs(cvs.map(c => c.id === cv.id ? {...c, use: use.value} : c)));
     const parse = quiet('Parse CV', () => parseCv(cv));
     parse.disabled = !window.jobx || !!parsing;
-    if (parsing === cv.id) parse.lastChild.textContent = 'Parsing…';
+    if (parsing === cv.id) parse.replaceChildren(ring(), 'Parsing');
     parse.setAttribute('aria-describedby', 'cvhint');
     const remove = quiet('Remove', () => { const before = cvs; saveCvs(cvs.filter(c => c.id !== cv.id)); drawCvs(); say(`“${cv.name}” removed`, false, () => { saveCvs(before); drawCvs() }) }, 'only');
     return make('div', {className:'cv'}, paper('application/pdf'), make('div', {}, name, make('small', {}, [cv.file, sizeOf(cv.size), new Date(cv.at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})].join(' · '))), use,
@@ -1029,7 +1037,7 @@ function keepHome(home, text){
   sayHome(text);
 }
 async function lookUp(q, then){
-  sayHome('Looking it up…');
+  $('homemsg').replaceChildren(waiting('Looking up the address'));
   try {
     const hit = await findAddress(q);
     if (hit) then(hit); else sayHome('That address was not found. Check it, or enter latitude and longitude directly.');
@@ -1384,7 +1392,7 @@ const TABLES = {
 async function loadData(){
   if (feedJobs) return drawData();
   drawData();
-  $('datacount').textContent = 'Loading…';
+  $('datacount').replaceChildren(waiting('Loading the jobs'));
   try {
     const meta = await file('meta');
     if (window.jobx){ // the same list as on the board, often still on this device. The texts of the ads come when they are needed
@@ -1438,7 +1446,8 @@ function drawData(){
     radio.addEventListener('change', () => { table = key; sortBy = null; sortDown = false; dataPage = 0; openRow = null; drawData(); $('tables').querySelector(':checked').focus() });
     return make('label', {}, radio, t.name);
   }));
-  $('datacount').textContent = (dataRows.length === all.length ? `${all.length} rows` : `${dataRows.length} of ${all.length} rows`) + (partly ? ' · still searching the full texts…' : '');
+  $('datacount').textContent = (dataRows.length === all.length ? `${all.length} rows` : `${dataRows.length} of ${all.length} rows`);
+  if (partly) $('datacount').append(' · ', waiting('still searching the full texts'));
   $('datacsv').disabled = !dataRows.length;
   const head = make('tr', {}, ...spec.columns.map(([name], i) => {
     const b = make('button', {type:'button'}, name + (sortBy === i ? (sortDown ? ' ↓' : ' ↑') : '')), th = make('th', {scope:'col'}, b);
@@ -1540,7 +1549,7 @@ let reading = null;
 /** Ads as text or PDF: the LLM splits them into jobs. */
 async function readFree(item){
   reading = item.id;
-  $('importmsg').textContent = `Reading “${item.file}”. This can take up to a minute…`;
+  $('importmsg').replaceChildren(working(`Reading “${item.file}”`, 'Usually under a minute.'));
   drawImports();
   let message;
   try {
@@ -1670,7 +1679,7 @@ const dollars = n => n == null ? 'Unknown' : `$${n.toFixed(n > 0 && n < .01 ? 4 
 const roleName = key => ROLES.flatMap(r => r[1]).find(r => r[0] === key)?.[1] || key;
 function drawMoney(){
   const k = keyState, fact = (name, value, more) => make('div', {}, make('dt', {}, name), make('dd', {}, value, more ? make('small', {}, more) : ''));
-  if (!window.jobx || !k || !k.ok){ $('moneyfacts').replaceChildren(); $('moneynote').textContent = !window.jobx ? 'Available online only.' : !k ? 'Asking OpenRouter…' : k.error; return }
+  if (!window.jobx || !k || !k.ok){ $('moneyfacts').replaceChildren(); $('moneynote').replaceChildren(!window.jobx ? 'Available online only.' : k ? k.error : waiting('Loading the balance')); return }
   const spent = Map.groupBy(k.spent || [], x => x.step), each = [...spent].map(([key, rows]) => [roleName(key), rows.reduce((n, r) => n + +(r.cost_usd || 0), 0), rows.reduce((n, r) => n + r.calls, 0)]).sort((a, b) => b[1] - a[1]);
   $('moneyfacts').replaceChildren(fact('Balance at OpenRouter', dollars(k.balance)), k.limit != null && fact('Left of the key’s limit', dollars(k.left), `of ${dollars(k.limit)}${k.reset ? ', ' + k.reset : ''}`), fact('Spent this week', dollars(each.reduce((n, e) => n + e[1], 0))), k.today != null && fact('Spent today', dollars(k.today)));
   const used = each.reduce((n, e) => n + e[1], 0), {budget, hard} = weekLimits(), left = (cap, name) => [[k.balance, 'the balance'], [k.left, 'the limit of the key'], [cap - used, name]].filter(([v]) => v != null).sort((a, b) => a[0] - b[0])[0], auto = left(budget, 'the limit below'), own = left(hard, 'the limit below');
@@ -1718,20 +1727,24 @@ function withUndo(text, act){
   drawLlm();
   $('llmmsg').replaceChildren(text + (hit?.length ? `. Affected roles: ${hit.join(', ')}.` : '.'), quiet('Undo', () => { settings.llm = before; save(); drawLlm(); $('llmmsg').textContent = '' }));
 }
+/** A saved key as a row: where it is hidden, whether it works, and since when it is there. The page only ever gets the last four letters. */
+function secretRow(start, key, state, bad){
+  return make('div', {className:'secret'}, make('code', {}, key ? `${start}••••••••••••${key.ends}` : '••••••••••••••••'), state, make('small', {}, key ? `Added ${new Date(key.saved_at).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}` : 'Stored in GitHub'), bad && make('p', {className:'hint bad', style:'flex-basis:100%;margin:0'}, bad));
+}
 /** The key of OpenRouter: it goes to the server once, and never comes back. */
 function keyForm(){
-  const saved = keyState?.key, field = make('input', {type:'password', name:'apikey', autocomplete:'off', placeholder:'sk-or-…', disabled: !window.jobx}), go = make('button', {className:'main', disabled: !window.jobx}, 'Save Key'), said = make('p', {className:'hint', role:'status'});
-  const status = !window.jobx ? 'API key: works online only.' : !keyState ? 'API key: checking…' : (keyState.ok ? '✓ API key works: ' : 'API key does not work: ') + (saved ? `the one that ends in ${saved.ends}, saved on ${new Date(saved.saved_at).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})}.` : 'the one from the GitHub secrets.') + (keyState.ok ? '' : ` ${keyState.error}.`);
+  const saved = keyState?.key, field = make('input', {type:'password', name:'apikey', autocomplete:'off', placeholder: saved ? 'Paste a new key to replace it' : 'sk-or-…', disabled: !window.jobx}), go = make('button', {className:'main', disabled: !window.jobx}, saved ? 'Replace Key' : 'Save Key'), said = make('p', {className:'hint', role:'status'});
+  const state = !window.jobx ? make('span', {className:'state'}, 'Available online only') : !keyState ? waiting('Verifying') : make('span', {className: 'state ' + (keyState.ok ? 'on' : 'off')}, keyState.ok ? 'Active' : 'Not working');
   field.setAttribute('aria-label', 'API key');
   field.dataset.lpignore = 'true';
-  const send = async key => {
-    go.disabled = true; go.textContent = key ? 'Checking…' : 'Changing…'; said.textContent = ''; said.classList.remove('bad');
-    try { await window.jobx.api('key', {key}); field.value = ''; await checkKey(); say(key ? 'Key saved, and it works' : 'Back to the key from GitHub') } catch (error){ said.textContent = error.message; said.classList.add('bad'); go.textContent = 'Save Key'; go.disabled = false }
+  const send = async (key, button) => {
+    said.textContent = ''; said.classList.remove('bad');
+    try { await press(button, 'Verifying', async () => { await window.jobx.api('key', {key}); field.value = ''; await checkKey() }); say(key ? 'API key verified and saved' : 'The key stored in GitHub is active again') } catch (error){ said.textContent = error.message; said.classList.add('bad') }
   };
-  const form = make('form', {className:'add'}, field, go, saved ? quiet('Use the one from GitHub', () => send(null)) : '');
-  form.addEventListener('submit', event => { event.preventDefault(); if (field.value.trim()) send(field.value.trim()) });
-  return [make('p', {className:'keysaid' + (!window.jobx || !keyState ? '' : keyState.ok ? ' good' : ' bad')}, status), form, said,
-    make('p', {className:'hint'}, 'A new key replaces the current one. It is checked first, stored encrypted and never shown again. All OpenRouter providers share it.')];
+  const back = saved && quiet('Use the GitHub Key', () => send(null, back)), form = make('form', {className:'add'}, field, go, back || '');
+  form.addEventListener('submit', event => { event.preventDefault(); if (field.value.trim()) send(field.value.trim(), go) });
+  return [make('h3', {}, 'API Key'), secretRow('sk-or-', window.jobx && saved, state, keyState && !keyState.ok && keyState.error), form, said,
+    make('p', {className:'hint'}, 'Verified before saving, stored encrypted and never shown again. Shared by all OpenRouter providers.')];
 }
 function drawConnections(){
   const box = $('connections'), list = llm().connections;
@@ -2097,7 +2110,7 @@ async function openRuns(){
     $('runs').replaceChildren(...roundsOf(pairs(runs)).map(round => {
       const first = round.at(-1), scans = round.map(p => p.scan), failed = scans.filter(r => r?.status === 'failed').length, still = scans.some(r => r?.status === 'running');
       const [text, bad, idle] = round.length === 1 ? runText(first) : [line([plural(round.length, 'source'), sumOf(scans, 'new') ? `${sumOf(scans, 'new')} new` : !still && 'Nothing new', sumOf(scans, 'gone') && `${sumOf(scans, 'gone')} gone`, failed && `${failed} failed`, still ? 'running…' : `took ${tookLong(ended(scans[0]) - new Date(first.scan.started_at))}`]), failed > 0, !failed && !sumOf(scans, 'new')];
-      const row = make('details', {className: 'run' + (idle ? ' idle' : ''), open: open.has(String(first.id))}, make('summary', {}, make('span', {}, when((first.scan || first.llm).started_at)), make('span', {className: bad ? 'bad' : ''}, text)), roundParts(round));
+      const row = make('details', {className: 'run' + (idle ? ' idle' : '') + (still ? ' going' : ''), open: open.has(String(first.id))}, make('summary', {}, make('span', {}, when((first.scan || first.llm).started_at)), make('span', {className: bad ? 'bad' : ''}, text)), roundParts(round));
       row.dataset.id = first.id;
       return row;
     }));
@@ -2118,8 +2131,9 @@ async function openRuns(){
 $('runnow').addEventListener('click', async () => {
   const source = $('runwhat').value;
   $('runnow').disabled = true;
-  $('runmsg').textContent = 'Starting…';
-  try { await window.jobx.api('scan', source ? {source} : {}); startedAt = Date.now(); openRuns() } catch (error){ $('runmsg').textContent = error.message; $('runnow').disabled = false }
+  $('runmsg').textContent = '';
+  drawProgress({runs: []}, true); // at once, the first answer of the server takes a moment
+  try { await window.jobx.api('scan', source ? {source} : {}); startedAt = Date.now(); openRuns() } catch (error){ $('runmsg').textContent = error.message; $('runnow').disabled = false; $('progress').hidden = true }
 });
 
 // ---- Is the key working, and what is left on it? ----
