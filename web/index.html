@@ -63,7 +63,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
   <input type="hidden" id="kind" value="">
   <label class="wide">Search title, company, text or notes<input type="search" id="q" autocomplete="off"></label>
   <label>Where<select id="where"><option value="">Anywhere<option value="city">Koblenz<option value="5">Within 5 km<option value="10">Within 10 km<option value="15">Within 15 km<option value="25">Within 25 km<option value="remote">Remote</select></label>
-  <label>Job type<select id="type"><option value="">Any type<option>Mini-Job<option>Werkstudent<option>Student Job<option>Part-Time<option>Full-Time<option>Internship<option>Temporary Help</select></label>
+  <label>Job type<select id="type"><option value="">Any type<option>Mini-Job<option>Werkstudent<option>Student Job<option>Part-Time<option>Full-Time<option>Internship<option>Temporary Help<option>Semester Break Job<option>PhD Position<option>Job Type Not Stated</select></label>
   <label>Field<select id="field"><option value="">Any field</select></label>
   <label>German asked for<select id="german"><option value="">Any level<option value="A1">Up to A1<option value="A2">Up to A2<option value="B1">Up to B1<option value="B2">Up to B2</select></label>
   <label>Pay per hour<select id="pay"><option value="">Any pay<option value="14">14 € or more<option value="15">15 € or more<option value="16">16 € or more<option value="18">18 € or more</select></label>
@@ -361,6 +361,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <script type="module">
 import {getHome} from '/home.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
+import {entry, search} from '/search.js';
 import {startAssistant} from '/assistant.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
@@ -394,7 +395,8 @@ function stateOf(job){
   const m = marks[job.id];
   return !m ? (job.gone ? 'gone' : 'new') : m.state === 'applied' ? TAB_OF[m.stage || 'waiting'] : m.state;
 }
-const hourly = job => job.pay?.unit === 'hour' ? job.pay.max : null;
+/** Euros per hour, also worked out from a pay per month if the hours are known. */
+const hourly = job => { const {unit, max} = job.pay || {}, week = job.hours?.max || (job.tags[0].text === 'Full-Time' ? 40 : null); return unit === 'hour' ? max : unit === 'month' && week ? max / 4.35 / week : null };
 
 function cleanTitle(title){
   return title.replace(/\s*[([]?\s*\b(?:[mwdfxi]\s*[/|]\s*){2}[mwdfxi*]\b\s*[)\]]?/gi, ' ').replace(/\s+/g, ' ').replace(/\s+([,.!])/g, '$1').trim() || title;
@@ -429,17 +431,35 @@ function fillFields(){
   const names = [...new Set(feed.map(fieldOf).filter(Boolean).concat(chosen || []))].sort();
   e.replaceChildren(new Option('Any field', ''), ...names.map(n => new Option(n, n)));
   e.value = chosen;
+  const there = new Set(feed.flatMap(allTypes)); // no choice that finds nothing
+  for (const o of [...$('type').options]) o.hidden = o.disabled = !!o.value && !o.selected && !there.has(o.value);
+}
+/** Everything an ad offers, for the filter: "Teilzeit oder Minijob" is both, and a Werkstudent job is a student job. */
+const IN_TITLE = {'Mini-Job': /mini-?job/i, 'Part-Time': /teilzeit|part[- ]?time/i, 'Full-Time': /vollzeit|full[- ]?time/i, 'Werkstudent': /werkstud|working student/i, 'Internship': /praktik(?:um|ant)|\bintern(?:ship)?\b/i};
+const allTypes = job => { const types = typesOf(job).concat(Object.keys(IN_TITLE).filter(t => IN_TITLE[t].test(job.title))); return types.includes('Werkstudent') ? types.concat('Student Job') : types };
+/** The level an ad asks for. If it names none, the guess on its tag counts: work with people needs about B1, any other German ad about A2. */
+const GUESS = {'German Likely Needed': 'B1', 'Some German Likely': 'A2'};
+const germanOf = job => RANK[job.german || GUESS[job.tags.find(t => t.icon === 'language')?.text]] || 0;
+// ---- Search: what each job is found by, kept until its text, its note or its English title changes ----
+const entries = new WeakMap();
+function entryOf(job){
+  const note = noteOf(job).text, title = titleOf(job), kept = entries.get(job);
+  if (kept?.note === note && kept.title === title) return kept;
+  const made = {...entry([job.title, title, job.company, job.details?.company?.name, job.place, job.address, job.remote && 'Remote', job.source, note, ...job.tags.filter(t => t.icon !== 'language').map(t => t.text)].filter(Boolean).join(' \n '), [job.city, job.details?.summary, wholeText(job)].filter(Boolean).join(' \n ')), note, title};
+  entries.set(job, made);
+  return made;
+}
+/** {hits: job -> 2 (that kind of job) or 1 (only mentioned), instead} */
+function lookFor(typed, list){
+  const {found, instead} = search(typed, list.map(entryOf));
+  return {hits: new Map([...found].map(([i, how]) => [list[i], how])), instead};
 }
 function passes(job, f){
   if (f.kind && job.track !== f.kind) return false; // jobs for another field of study are only under All
-  if (f.q){
-    const all = `${job.title} ${job.company} ${job.place} ${job.city || ''} ${job.field} ${wholeText(job)} ${noteOf(job).text}`.toLowerCase();
-    if (!f.q.toLowerCase().split(/\s+/).every(w => all.includes(w))) return false;
-  }
   if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.dist == null || job.dist > +f.where)) return false;
-  if (f.type && !typesOf(job).includes(f.type)) return false;
+  if (f.type && !allTypes(job).includes(f.type)) return false;
   if (f.field && fieldOf(job) !== f.field) return false;
-  if (f.german && job.german && RANK[job.german] > RANK[f.german]) return false;
+  if (f.german && germanOf(job) > RANK[f.german]) return false;
   if (f.pay && !(hourly(job) >= +f.pay)) return false;
   return !(f.noqual && job.specialized) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
 }
@@ -1198,7 +1218,9 @@ function render(enter){
   f.q = f.q.trim();
   const inTab = jobs.filter(j => stateOf(j) === tab);
   // Your own lists always show everything: filters are for finding new jobs.
-  const rows = (tab === 'new' ? inTab.filter(j => passes(j, f)) : inTab.filter(j => passes(j, {q: f.q}))).sort(SORT[f.sort]);
+  const looked = f.q ? lookFor(f.q, inTab) : null, matching = looked ? inTab.filter(j => looked.hits.has(j)) : inTab;
+  const rows = (tab === 'new' ? matching.filter(j => passes(j, f)) : [...matching]).sort(SORT[f.sort]);
+  if (looked && f.sort === 'best') rows.sort((a, b) => looked.hits.get(b) - looked.hits.get(a)); // jobs of that kind before those that only mention it
   $('tabs').replaceChildren(...TABS.map(([key, name]) => {
     const n = jobs.filter(j => stateOf(j) === key).length;
     const b = make('a', {href: pathOf(key), id:'tab-' + key}, `${name} ${n}`);
@@ -1233,14 +1255,19 @@ function render(enter){
   const located = onMap ? rows.filter(onStreet) : [];
   if (onMap) drawMap(located, tab + JSON.stringify({...f, sort:''}));
   const ready = feedReady;
-  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : `${rows.length} of ${inTab.length} jobs match your filters`) + ($('q').value.trim() && feed.some(waits) ? ' · still searching the full texts…' : '') : '';
+  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : looked ? `${rows.length} of ${inTab.length} jobs found` : `${rows.length} of ${inTab.length} jobs match your filters`) + (looked?.instead ? ` for “${looked.instead}”` : '') + ($('q').value.trim() && feed.some(waits) ? ' · still searching the full texts…' : '') : '';
   $('kinds').hidden = tab !== 'new';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.kind === $('kind').value);
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => id === 'kind' || read($(id)) === DEFAULTS[id]);
   drawPages($('pages'), page, onMap || TRACKED.includes(tab) ? 0 : rows.length, to => { page = to; render(true); $('count').scrollIntoView({block:'start'}); $('list').focus({preventScroll:true}) });
   $('empty').hidden = !ready || rows.length > 0;
-  $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
+  $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? looked && !matching.length ? `Nothing found for “${f.q}”.` : 'No jobs match these filters.' :
     {new:'Inbox zero. Every job has been reviewed.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “Mark as Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Long may it last. Applications that are turned down or never answered move here.', declined:'Nothing declined yet. Offers turned down move here.', hidden:'No hidden jobs.', gone:'No ads have gone offline yet.'}[tab];
+  if (looked && matching.length && !rows.length){
+    const all = make('button', {type:'button', className:'link'}, `Show ${matching.length === 1 ? 'the one job' : `the ${matching.length} jobs`} found without filters`);
+    all.addEventListener('click', () => { for (const id of FIELDS) if (id !== 'q') put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
+    $('empty').replaceChildren('The filters hide everything that was found. ', all);
+  }
   loadTexts();
 }
 
@@ -1302,7 +1329,7 @@ function toast(text, onUndo, bad = false){
   timer = setTimeout(() => { box.classList.add('leave'); timer = setTimeout(() => box.hidden = true, 220) }, 5000);
 }
 $('toast').lastElementChild.addEventListener('click', () => { $('toast').hidden = true; undo?.() });
-$('filters').addEventListener('submit', e => e.preventDefault());
+$('filters').addEventListener('submit', e => { e.preventDefault(); if (matchMedia('(hover: none)').matches) $('q').blur() }); // puts the keyboard of a phone away
 $('filters').addEventListener('input', () => {
   page = 0;
   render(true);
@@ -1382,7 +1409,7 @@ async function openLinked(sure){
 /** The list comes without the texts of the ads. They follow for what is on the screen, and at once for a job that is opened. */
 const waits = job => !!job.mark && !('sections' in job);
 function addTexts(found, list = feed){
-  for (const job of list) if (found[job.adId]){ Object.assign(job, found[job.adId]); texts.delete(job) }
+  for (const job of list) if (found[job.adId]){ Object.assign(job, found[job.adId]); texts.delete(job); entries.delete(job) }
   if (box.open && $('jobinside').dataset.waits){ delete $('jobinside').dataset.waits; drawBox() }
 }
 /** Only for what is on the screen: this page of the list and the Top Matches. All of them only when somebody searches. */
