@@ -81,6 +81,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 .jobs>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
 h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
+.by b,.where b,.runners small b{font-weight:700;color:var(--ink)}
 .from{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .from svg{width:15px;height:15px;margin-right:5px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pin{display:inline-flex;vertical-align:-5px;padding:8px;margin:-8px -2px;color:var(--blue);border-radius:50%;transition:transform .15s}
@@ -403,7 +404,7 @@ function fillFields(){
 function passes(job, f){
   if (f.kind && job.track !== f.kind) return false; // jobs for another field of study are only under All
   if (f.q){
-    const all = `${job.title} ${job.company} ${job.place} ${job.field} ${wholeText(job)} ${noteOf(job).text}`.toLowerCase();
+    const all = `${job.title} ${job.company} ${job.place} ${job.city || ''} ${job.field} ${wholeText(job)} ${noteOf(job).text}`.toLowerCase();
     if (!f.q.toLowerCase().split(/\s+/).every(w => all.includes(w))) return false;
   }
   if (f.where === 'remote' ? !job.remote : f.where === 'city' ? job.remote || !job.place.startsWith('Koblenz') : f.where && (job.remote || job.dist == null || job.dist > +f.where)) return false;
@@ -593,7 +594,7 @@ function detailsOf(job){
       type: [tagged('type'), tagged('field')],
       start: start ? [start <= new Date() ? 'Right away' : longDay(start)] : [],
       length: [job.contract],
-      place: job.remote ? ['Remote'] : [job.place, [job.address?.split(',')[0], distanceText(job).trim().replace(/^\(|\)$/g, ''), job.home_office && 'partly from home'].filter(Boolean).join(', ')],
+      place: job.remote ? ['Remote'] : [job.city ? `${job.place}, near ${job.city}` : job.place, [job.address?.split(',')[0], distanceText(job), job.home_office && 'partly from home'].filter(Boolean).join(', ')],
       language: [spoken.join(', '), spoken.some(t => /Likely/.test(t)) && 'The ad names no level'],
       papers: [papers.join(', ')],
       apply_by: job.ends ? [longDay(fromDay(job.ends)), left < 0 ? 'Over' : left === 0 ? 'Today is the last day' : left === 1 ? '1 day left' : left + ' days left'] : [],
@@ -724,28 +725,35 @@ function measure(){
     job.dist = job.fromHome ? kmBetween(home, job) : job.km;
   }
 }
-// Without a street, the ad only gives the middle of the town.
+// ≈ when the exact address is not known: then it is measured to the middle of the postcode or the town.
 function distanceText(job){
   if (job.dist == null || (!job.fromHome && !job.dist)) return '';
-  if (!job.fromHome) return ` (${job.dist} km)`;
-  return ` (${job.address ? '' : '≈ '}${job.dist < 10 ? job.dist.toFixed(1) : Math.round(job.dist)} km)`;
+  return `${job.exact ?? !!job.address ? '' : '≈ '}${job.fromHome && job.dist < 10 ? job.dist.toFixed(1) : Math.round(job.dist)} km`;
 }
 // Google Maps starts from the current location when a link names no starting point.
 function directions(job){
-  if (job.remote || !job.place) return null;
-  const to = job.address || [job.company, job.place].filter(Boolean).join(', ');
+  if (job.remote || !job.address) return null; // a search for the company could end at the wrong branch
+  const to = job.address;
   const a = make('a', {className:'pin', target:'_blank', rel:'noopener', href:'https://www.google.com/maps/dir/?' + new URLSearchParams({api:'1', destination:to})}, icon('pin'));
   a.setAttribute('aria-label', 'Directions to ' + to);
-  a.dataset.why = job.address ? 'Directions to ' + to : `Directions to ${to}. The ad gives no street, so Google Maps searches for the company.`;
+  a.dataset.why = 'Directions to ' + to;
   return a;
+}
+/** Company, street, town and the big city next to it. What helps most is bold: who, and which city. Short: without the street and its pin. */
+function whereOf(job, short){
+  const pin = !short && directions(job), far = distanceText(job), town = !job.remote && (job.city || job.place), parts = [make('b', {}, job.company || 'Company not named')];
+  if (pin) parts.push(pin, job.address.split(',')[0] + ', ');
+  else if (job.remote || town || far) parts.push(' · ');
+  if (job.remote) return [...parts, 'Remote'];
+  if (job.city) parts.push(job.place + ', near ');
+  if (town) parts.push(make('b', {}, town));
+  return [...parts, far && (town ? ' · ' + far : far + ' away')];
 }
 // The site a job came from.
 const from = job => job.source ? make('span', {className:'from', title: 'Found on ' + job.source}, icon('site'), job.source) : '';
 function head(job, extra){
-  const where = job.remote ? 'Remote' : job.place ? job.place + distanceText(job) : distanceText(job).replace(/^ \((.*)\)$/, '$1 away');
-  const rest = [where, extra].filter(Boolean).join(' · '), pin = directions(job);
   return make('div', {className:'head'}, make('h2', {}, make('span', {lang: langOf(job)}, titleOf(job)), noteIcon(job)),
-    make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest, job.source ? '\u2002' : '', from(job)));
+    make('p', {className:'by'}, ...whereOf(job), extra ? ' · ' + extra : '', job.source ? '\u2002' : '', from(job)));
 }
 // ---- The job in a window of its own, on top of the blurred board ----
 let boxJob = null, noteOpen = false;
@@ -968,11 +976,10 @@ function picksOf(track){
   const rest = all.filter(j => !j.judge).sort((a, b) => b.match.score - a.match.score || SORT.new(a, b));
   return {all: all.length, picks: [...said, ...rest.slice(0, Math.max(0, 3 - said.length))].slice(0, PICKS)};
 }
-const whereOf = job => [job.company, job.remote ? 'Remote' : job.place + distanceText(job)].filter(Boolean).join(' · ');
 const reasonOf = job => job.judge?.why || job.match.good.slice(0, 3).join(' · ');
 const hide = job => { const b = make('button', {type:'button', className:'off', title:'Hide this job'}, icon('close')); b.setAttribute('aria-label', 'Hide ' + cleanTitle(job.title)); b.addEventListener('click', () => mark(job, 'hidden')); return b };
 function runner(job, n){
-  const b = make('button', {type:'button', className:'open'}, make('span', {className:'n'}, String(n)), make('b', {lang: langOf(job)}, titleOf(job)), make('small', {}, whereOf(job)), make('span', {className:'why'}, reasonOf(job)));
+  const b = make('button', {type:'button', className:'open'}, make('span', {className:'n'}, String(n)), make('b', {lang: langOf(job)}, titleOf(job)), make('small', {}, ...whereOf(job, true)), make('span', {className:'why'}, reasonOf(job)));
   b.setAttribute('aria-haspopup', 'dialog');
   b.addEventListener('click', () => show(job));
   return make('li', {}, b, turnButton(job, 'off'), hide(job));
@@ -982,7 +989,7 @@ function lead(job){
   const open = make('button', {type:'button'}, 'Open Job'), known = job.tags.filter(t => !t.unknown).slice(0, 5);
   open.setAttribute('aria-haspopup', 'dialog');
   open.addEventListener('click', () => show(job));
-  return make('div', {className:'lead'}, ...[job.judge && make('span', {className:'verdict'}, VERDICT[job.judge.verdict]), make('h4', {lang: langOf(job)}, titleOf(job)), make('p', {className:'where'}, whereOf(job)),
+  return make('div', {className:'lead'}, ...[job.judge && make('span', {className:'verdict'}, VERDICT[job.judge.verdict]), make('h4', {lang: langOf(job)}, titleOf(job)), make('p', {className:'where'}, ...whereOf(job)),
     known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Check First', job.judge?.careful, 'ask'),
     make('div', {className:'do'}, open, button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
 }
