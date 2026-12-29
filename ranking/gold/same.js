@@ -56,7 +56,7 @@ export function twins(jobs){
   }
   return out;
 }
-const FILL = [['pay_min', 'pay_max', 'pay_unit'], ['hours_min', 'hours_max'], ['german'], ['english'], ['workplace'], ['tariff'], ['apply_until'], ['experience', 'experience_years'], ['town']], NEAR = ['street', 'postcode', 'town'];
+const FILL = [['pay_min', 'pay_max', 'pay_unit'], ['hours_min', 'hours_max'], ['german'], ['english'], ['workplace'], ['tariff'], ['apply_until'], ['experience', 'experience_years'], ['town', 'city']], NEAR = ['street', 'postcode', 'town'];
 /** The job with what only its other ads say. What it says itself stays. */
 export function filled(job, others){
   const out = {...job};
