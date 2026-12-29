@@ -137,7 +137,7 @@ export function upgraded(step){
     let system = changed.reduce((text, [before, now]) => text.replace(before, () => now), step.system);
     const before = (place, line) => { if (!system.includes(line.trim())) system = system.includes(place) ? system.replace(place, () => line + place) : `${system}\n\n${line.trim()}` };
     before('- preferred_board:', age);
-    before(step.key === 'match' ? '- Write the way you would text a friend' : '- Use the numbers of the jobs.', added);
+    before(step.key === 'match' ? '- Write why and careful the way you would text a friend' : '- Use the numbers of the jobs.', added);
     return {...step, system, schema, max: Math.max(step.max || 0, max), timeout: Math.max(step.timeout || 0, timeout), versions: [{at: '2026-12-29T18:30:00Z', system: step.system, user: step.user, note: 'before up to 15 Top Matches'}, ...(step.versions || [])].slice(0, 20)};
   }
   if (!['cv', 'file'].includes(step.key) || step.schema) return step;

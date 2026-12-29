@@ -1021,7 +1021,7 @@ const PICKS = 15, RECENT = 30, ROWS = 4; // jobs in one list, days online, and r
 let matchNote = '';
 const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
 const VERDICT = {first: 'Apply First', good: 'Worth Applying', maybe: 'Maybe', skip: 'Skip It', look: 'Worth a Look'};
-const MEANS = {first: 'The best chance in this list right now.', good: 'A real chance, and nothing speaks clearly against it.', maybe: 'Possible, but with one real doubt.', skip: 'Little chance, or it does not work out.', look: 'It breaks a rule, but it could still be worth it.'};
+const MEANS = {first: 'Strongest match in this list', good: 'Good match, recommended', maybe: 'Possible match with an open question', skip: 'Weak match, not recommended', look: 'Breaks a rule, but otherwise relevant'};
 const MATCH_GROUPS = [['tech', 'In Your Field', 'code', 'M8 7l-5 5 5 5M16 7l5 5-5 5'], ['service', 'Side Jobs', 'side', 'M4 8h16v12H4zM9 8V5h6v3M4 13h16']];
 const isOpen = job => stateOf(job) === 'new' && !job.gone, recent = job => daysOnline(job) <= RECENT;
 /** The best of one group, nothing older than a month and nothing to fill it up. What the Advisor recommends comes first, in its order. What it or the selection before it turned down never gets in. */
