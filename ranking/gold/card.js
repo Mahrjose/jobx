@@ -1,6 +1,6 @@
 // Gold -> board: what the board shows about a job, ready to draw. Nothing personal is in here, that is the ranking.
 // A tag is {icon, text, color}, plus "why" with the sentence of the ad it comes from.
-import {rx} from '../silver/text.js';
+import {rx, timeOf} from '../silver/text.js';
 import {cefr} from '../silver/levels.js';
 import {companyOf} from './company.js';
 import {estimate} from './estimate.js';
@@ -106,7 +106,7 @@ export function toCard(job, others, year = new Date().getUTCFullYear()){
   const parted = sections({title: job.title, text}), {glance: more, ...extra} = extraDetails(job, parted);
   return {
     title: job.title, company, url: job.url || '', place, city, exact: !!job.street && job.near === 'street', address: job.street ? [job.street, [job.postcode, job.town].filter(Boolean).join(' ')].filter(Boolean).join(', ') : null, remote, home_office: job.workplace === 'hybrid',
-    pay: monthly, hours, german: job.german, licence: !!(job.licence || job.own_car), night, weekend, specialized: warn.some(a => !/Licence|Car/.test(a.text)), posted: job.posted_on, ends: job.apply_until, start: job.starts_on, contract: null,
+    pay: monthly, hours, german: job.german, licence: !!(job.licence || job.own_car), night, weekend, specialized: warn.some(a => !/Licence|Car/.test(a.text)), posted: job.posted_on, posted_at: timeOf(job.posted_raw), ends: job.apply_until, start: job.starts_on, contract: null,
     tags, alerts: warn, estimate: estimate({pay: monthly, hours, mini: (job.kinds || []).includes('mini')}, year), sections: parted,
     details: {
       ...extra, checks: checksOf(job),

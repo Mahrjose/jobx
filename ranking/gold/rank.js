@@ -8,7 +8,7 @@ import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 13;
+export const RANKING = 14;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, PRIORITY = [0, 10, 20]; // the fit of a top match, what is left of a sunk one, what an unknown answer counts, and what a job from a board with a high or the highest priority gets on top in the order
 /** What is left of a job in the order after so many days. Two days are free, in between it is a straight line. Early applications have the best chances. */
 const AGE = [[2, 1], [7, .75], [14, .5], [30, .25], [90, .15]];
@@ -22,6 +22,7 @@ const START = {
   service: {german: 'A1', km: '10', notraining: true, nolicence: true, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
   tech: {german: 'A1', km: '50', nolicence: true, weights: {skills: 3, level: 2, language: 2, hours: 2, pay: 2, near: 1}}
 };
+const berlin = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Berlin'}); // a day as 2026-12-29
 const between = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), mean = list => list.reduce((a, b) => a + b, 0) / list.length, euro = n => `${n % 1 ? n.toFixed(2) : n} €`;
 const level = l => LEVELS.indexOf(l), days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 
@@ -141,7 +142,7 @@ export function rank(job, me){
   const free = !!job.proof?.unpaid, length = job.proof?.length || job.extra?.facts?.length;
   if (free && !rules.weights.pay) bad.push([2, UNPAID]);
   if ((free || job.kinds.includes('internship')) && job.hours_min == null && !job.load && !length) bad.push([1, 'The time commitment is unclear: neither the hours nor the length are in the ad']);
-  const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, [job.posted_on, job.first_seen?.slice(0, 10)].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
+  const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, [job.posted_on, job.first_seen && berlin.format(new Date(job.first_seen))].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
   // Of two similar jobs the one from the better board comes first, also at the bottom, where the scores are so close that they need a step of their own.
   const board = between(job.priority || 0, 0, 2), left = sunk.length ? SUNK * badness(job, rules) / Math.sqrt(sunk.length) : 1, shown = Math.round(fit * left);
   const score = Math.round(between(fit + PRIORITY[board], 0, 100) * freshness(age) * left + (sunk.length ? board : 0)), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);

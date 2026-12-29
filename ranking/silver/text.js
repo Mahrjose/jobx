@@ -33,6 +33,11 @@ export const SOFT = rx(String.raw`von Vorteil|wünschenswert|idealerweise|gerne?
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 const iso = (y, m, d) => { const date = new Date(Date.UTC(y, m - 1, d)); return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date.toISOString().slice(0, 10) : null };
 /** Any usual way to write a day (2026-12-01T…, 01.12.2026, 1.12.26, 1. Dezember 2026, Tue, 01 Dec 2026 10:00 GMT, December 1, 2026, 1796083200), as 2026-12-01. year: for dates that don't say it. */
+/** The exact time, as ISO text, if the site names one. Midnight only stands for a day. */
+export function timeOf(text){
+  const v = String(text ?? '').trim();
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) && !/T00:00(?::00(?:\.0+)?)?(?!:)/.test(v) && Date.parse(v) > 0 ? new Date(v).toISOString() : null;
+}
 export function dateOf(text, year){
   let m = String(text ?? '').match(/(\d{4})-(\d{2})-(\d{2})/);
   if (m) return iso(+m[1], +m[2], +m[3]);
