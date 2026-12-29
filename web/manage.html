@@ -172,7 +172,7 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 #progress:not(.busy) b::before{content:"✓ " / "";color:light-dark(#0a6a38,#8fe3b3);font-weight:700}
 #progress.bad b::before{content:"! " / "";color:light-dark(#a80f17,#ffb1ac)}
 @keyframes busy{to{opacity:.55}}
-#runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule);max-height:290px;overflow-y:auto;overscroll-behavior:contain;padding-right:10px;scrollbar-width:thin}
+#runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule);max-height:min(70vh,600px);overflow-y:auto;overscroll-behavior:contain;padding-right:10px;scrollbar-width:thin}
 .run{border-bottom:1px solid var(--rule);font-size:15px}
 .run summary{display:grid;grid-template-columns:150px 1fr;gap:2px 12px;padding:9px 26px 9px 0;cursor:pointer;list-style:none;position:relative}
 .run summary::-webkit-details-marker{display:none}
@@ -300,6 +300,14 @@ h2{display:flex;align-items:center;gap:10px}
 <main class="wrap">
 <section id="scanning" hidden>
   <div class="card">
+    <div class="top"><div><h2><label for="active">Collection</label></h2><p class="hint">Pauses or resumes all scanning. The board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
+    <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div class="online-only"><dt>Next scan</dt><dd id="next">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
+    <div id="alarms" role="alert"></div>
+    <div class="row"><label class="online-only">Scan<select id="runwhat"></select></label><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
+    <div id="progress" class="online-only" hidden><p><b></b><span></span></p><div class="bar"><i></i></div></div>
+    <div id="runs" class="online-only" role="region" aria-label="Last scans" tabindex="0"></div>
+  </div>
+  <div class="card">
     <h2>Schedule</h2>
     <div class="row">
       <label>Scan every<select id="every"><option value="0.5">30 minutes<option value="1">1 hour<option value="2">2 hours<option value="3">3 hours<option value="4">4 hours<option value="5">5 hours<option value="6">6 hours<option value="8">8 hours<option value="12">12 hours<option value="24">24 hours</select></label>
@@ -310,14 +318,6 @@ h2{display:flex;align-items:center;gap:10px}
     <h3>Per Source</h3>
     <p class="hint">Fast-moving boards can be scanned more often than sleepy ones.</p>
     <div id="plans"></div>
-  </div>
-  <div class="card">
-    <div class="top"><div><h2><label for="active">Collection</label></h2><p class="hint">Pauses or resumes all scanning. The board stays as it is.</p></div><input type="checkbox" class="switch" id="active" role="switch"></div>
-    <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div class="online-only"><dt>Next scan</dt><dd id="next">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
-    <div id="alarms" role="alert"></div>
-    <div class="row"><label class="online-only">Scan<select id="runwhat"></select></label><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
-    <div id="progress" class="online-only" hidden><p><b></b><span></span></p><div class="bar"><i></i></div></div>
-    <div id="runs" class="online-only" role="region" aria-label="Last scans" tabindex="0"></div>
   </div>
 </section>
 
@@ -669,7 +669,8 @@ const TYPE_HINTS = {'': 'The address is opened to detect the type.', file: 'The 
 const PARTS_OF_A_JOB = [['title','Title'],['company','Company'],['place','Town'],['street','Street'],['zip','Postcode'],['remote','Remote'],['types','Job type'],['pay','Pay as text'],['pay_from','Pay from'],['pay_to','Pay to'],['pay_per','Pay per'],['posted','Posted on'],['ends','Last day'],['url','Link'],['text','Text'],['id','ID']];
 let openSource = null;
 /** Every source in the same form, wherever it is saved. */
-const allSources = () => everySource().filter(s => !s.get().removed);
+/** The highest priority first, and within the same one by name: numbers, then A to Z. */
+const allSources = () => everySource().filter(s => !s.get().removed).sort((a, b) => (rulesOf(b).priority || 0) - (rulesOf(a).priority || 0) || a.get().name.localeCompare(b.get().name, 'en', {numeric:true, sensitivity:'base'}));
 function everySource(){
   return [...BUILT_IN.map(start => ({id: start.id, start, fixed: !!start.connected, get: () => ({...start, ...settings.details[start.id]}), on: () => !!settings.sources[start.id], turn: v => { settings.sources[start.id] = v },
       set: change => { const {id, ...now} = {...start, ...settings.details[start.id], ...change}; settings.details[id] = now }})),
@@ -2009,6 +2010,14 @@ function runParts({scan, llm}){
   if (llm && llm.status !== 'running') parts.push(make('div', {}, make('b', {}, 'LLM'), llm.status === 'failed' ? small(llm.error, true) : small(llmText(llm.counts) || 'Nothing new to read'), llm.counts.note && llm.counts.note !== llm.error && small(llm.counts.note), llm.finished_at && small(`Took ${took(new Date(llm.finished_at) - new Date(llm.started_at))}`)));
   return make('div', {className:'parts'}, ...parts);
 }
+/** All sources of a round. Those without a new ad share one entry, only what is new or went wrong has its own. */
+function roundParts(round){
+  const each = [...round].reverse(), done = p => p.scan && p.scan.status !== 'running' ? p.scan.counts?.sources || [] : [], isQuiet = s => !s.new && !s.error && !s.broken && !s.ads?.length && !s.detail, quiet = each.flatMap(done).filter(isQuiet);
+  if (each.length < 2 || quiet.length < 2) return make('div', {className:'parts'}, ...each.flatMap(p => [...runParts(p).children]));
+  const loud = each.filter(p => !done(p).length || done(p).some(s => !isQuiet(s)));
+  const names = quiet.map(s => { const more = line([s.changed && `${s.changed} changed`, s.gone && `${s.gone} gone`]); return (s.name || sourceName(s.id)) + (more && ` (${more})`) }).sort((a, b) => a.localeCompare(b, 'en', {numeric:true, sensitivity:'base'}));
+  return make('div', {className:'parts'}, ...loud.flatMap(p => [...runParts(p).children]), make('div', {className:'quiets'}, make('b', {}, 'Nothing new'), ' ', make('small', {}, line([plural(quiet.length, 'source'), `${big(quiet.reduce((n, s) => n + (s.found ?? s.active ?? 0), 0))} ads checked`])), make('small', {}, names.join(', '))));
+}
 // ---- What keeps failing. Three times in a row is no accident ----
 const TOO_OFTEN = 3;
 let openProblems = []; // what the watcher found, see jobx-watch/
@@ -2088,7 +2097,7 @@ async function openRuns(){
     $('runs').replaceChildren(...roundsOf(pairs(runs)).map(round => {
       const first = round.at(-1), scans = round.map(p => p.scan), failed = scans.filter(r => r?.status === 'failed').length, still = scans.some(r => r?.status === 'running');
       const [text, bad, idle] = round.length === 1 ? runText(first) : [line([plural(round.length, 'source'), sumOf(scans, 'new') ? `${sumOf(scans, 'new')} new` : !still && 'Nothing new', sumOf(scans, 'gone') && `${sumOf(scans, 'gone')} gone`, failed && `${failed} failed`, still ? 'running…' : `took ${tookLong(ended(scans[0]) - new Date(first.scan.started_at))}`]), failed > 0, !failed && !sumOf(scans, 'new')];
-      const row = make('details', {className: 'run' + (idle ? ' idle' : ''), open: open.has(String(first.id))}, make('summary', {}, make('span', {}, when((first.scan || first.llm).started_at)), make('span', {className: bad ? 'bad' : ''}, text)), make('div', {className:'parts'}, ...[...round].reverse().flatMap(p => [...runParts(p).children])));
+      const row = make('details', {className: 'run' + (idle ? ' idle' : ''), open: open.has(String(first.id))}, make('summary', {}, make('span', {}, when((first.scan || first.llm).started_at)), make('span', {className: bad ? 'bad' : ''}, text)), roundParts(round));
       row.dataset.id = first.id;
       return row;
     }));
