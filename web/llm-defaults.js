@@ -11,9 +11,12 @@ const RULES_TEXT = 'Part of the private version.';
 const READ_SYSTEM = 'Part of the private version.';
 const READ_USER = 'Part of the private version.';
 const READ_SCHEMA = '{}';
-// Since 29 December 2026 the age of an ad counts. Prompts that were saved before get these lines too, see upgraded().
+// Since 29 December 2026 the age of an ad counts. Saved prompts get these lines too, see SINCE_THEN.
 const AGE_MATCH = 'Part of the private version.';
 const AGE_SHORT = 'Part of the private version.';
+const VERDICTS_MATCH = 'Part of the private version.';
+const LABEL_WHY = 'Part of the private version.';
+const ALL_SHORT = 'Part of the private version.';
 const MATCH_SYSTEM = 'Part of the private version.';
 const SHORT_SYSTEM = 'Part of the private version.';
 const SHORT_USER = 'Part of the private version.';
@@ -53,9 +56,9 @@ export const LLM_START = {
   blocks: [{id:'rules', name:'rules', text: RULES_TEXT}],
   steps: [
     stepOf({id:'read', name:'Read the Ad', key:'read', fixed:true, about:'Pulls tasks, requirements, German level, pay and hours out of each new ad.', model: CHEAP, effort:'none', max: 5000, backup:'main', backupModel: SPARE, system: READ_SYSTEM, user: READ_USER, schema: READ_SCHEMA}),
-    stepOf({id:'shortlist', name:'Shortlister', key:'shortlist', fixed:true, about:'Picks the jobs worth comparing from the notes about your 60 best.', after:'read', effort:'low', max: 5000, timeout: 90, backup:'main', backupModel: SPARE, system: SHORT_SYSTEM, user: SHORT_USER, schema: SHORT_SCHEMA}),
+    stepOf({id:'shortlist', name:'Shortlister', key:'shortlist', fixed:true, about:'Picks the jobs worth comparing from the notes about your 60 best.', after:'read', effort:'low', max: 8000, timeout: 90, backup:'main', backupModel: SPARE, system: SHORT_SYSTEM, user: SHORT_USER, schema: SHORT_SCHEMA}),
     stepOf({id:'lookup', name:'Fact Finder', key:'lookup', fixed:true, about:'Looks up in the ad what the Shortlister wants to know.', after:'shortlist', model: CHEAP, effort:'none', max: 1500, backup:'main', backupModel: SPARE, system: LOOKUP_SYSTEM, user: LOOKUP_USER, schema: LOOKUP_SCHEMA}),
-    stepOf({id:'match', name:'Advisor', key:'match', fixed:true, about:'Compares the picked jobs with each other and with your profile.', after:'lookup', effort:'medium', timeout: 90, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 9000}),
+    stepOf({id:'match', name:'Advisor', key:'match', fixed:true, about:'Compares the picked jobs with each other and with your profile.', after:'lookup', effort:'medium', timeout: 120, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 16000}),
     stepOf({id:'watch', name:'Source Watcher', key:'watch', fixed:true, about:'Explains why a source stopped working. Code notices it, the model only explains.', system: WATCH_SYSTEM, user: WATCH_USER, schema: WATCH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'market', name:'Market Insights', key:'market', fixed:true, about:'Says on the Insights page what all ads together mean for you, once a day.', trigger:'manual', system: MARKET_SYSTEM, user: MARKET_USER, schema: MARKET_SCHEMA, effort:'low', max: 2000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'assistant', name:'Assistant', key:'assistant', fixed:true, about:'Answers questions about your jobs and drafts applications. It never changes or sends anything itself.', trigger:'manual', system: ASK_SYSTEM, user: ASK_USER, schema: ASK_SCHEMA, effort:'low', max: 5000, timeout: 60, retries: 1, reuse: false, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
@@ -115,6 +118,8 @@ export function jobValue(job, field){
 
 /** "Parse CV" and "Read Added Files" were saved without instructions before they worked. Those get ours, your own stay. The Reader has a new task since 28 December 2026: its old prompt is kept as a version. */
 const OLD_READER = []; // sentences of our earlier prompts
+/** Sentences of our earlier prompts and what they say since 29 December 2026. A saved prompt gets the new ones, his own words stay. */
+const SINCE_THEN = {};
 /** Saved settings may be from before a role existed. Those get our start for it. */
 export const withAllSteps = steps => [...steps.map(upgraded), ...LLM_START.steps.filter(s => !steps.some(x => x.key === s.key)).map(s => structuredClone(s))];
 export function upgraded(step){
@@ -126,8 +131,15 @@ export function upgraded(step){
     const {name, about, system, user, schema, max, effort, timeout, backup, backupModel} = LLM_START.steps.find(s => s.key === 'match');
     return {...step, name, about, system, user, schema, max, effort, timeout, backup: step.backup || backup, backupModel: step.backupModel || backupModel, versions: [{at: '2026-12-28T05:00:00Z', system: step.system, user: step.user, note: 'before the new Advisor'}, ...(step.versions || [])].slice(0, 20)};
   }
-  const age = {match: AGE_MATCH, shortlist: AGE_SHORT}[step.key];
-  if (age && !step.system.includes('days_online')) return {...step, system: step.system.includes('- preferred_board:') ? step.system.replace('- preferred_board:', () => age + '- preferred_board:') : `${step.system}\n\n${age.trim()}`};
+  if (SINCE_THEN[step.key]){
+    const {schema, max, timeout} = LLM_START.steps.find(s => s.key === step.key), {age, added, changed} = SINCE_THEN[step.key];
+    if (step.system.includes(added.trim())) return step;
+    let system = changed.reduce((text, [before, now]) => text.replace(before, () => now), step.system);
+    const before = (place, line) => { if (!system.includes(line.trim())) system = system.includes(place) ? system.replace(place, () => line + place) : `${system}\n\n${line.trim()}` };
+    before('- preferred_board:', age);
+    before(step.key === 'match' ? '- Write the way you would text a friend' : '- Use the numbers of the jobs.', added);
+    return {...step, system, schema, max: Math.max(step.max || 0, max), timeout: Math.max(step.timeout || 0, timeout), versions: [{at: '2026-12-29T18:30:00Z', system: step.system, user: step.user, note: 'before up to 15 Top Matches'}, ...(step.versions || [])].slice(0, 20)};
+  }
   if (!['cv', 'file'].includes(step.key) || step.schema) return step;
   const {system, user, schema, effort, max, timeout} = LLM_START.steps.find(s => s.key === step.key);
   return {...step, system, user, schema, effort, max, timeout};
