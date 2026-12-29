@@ -414,11 +414,14 @@ function passes(job, f){
   if (f.pay && !(hourly(job) >= +f.pay)) return false;
   return !(f.noqual && job.specialized) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
 }
+/** The day an ad went online. Some sites give an old ad a new date, so the day jobx first saw it counts too. */
+const since = job => [job.posted, job.first_seen?.slice(0, 10)].filter(Boolean).sort()[0] || '', daysOnline = job => since(job) ? daysSince(since(job)) : 0;
+const newer = (a, b) => since(b).localeCompare(since(a)) || (b.first_seen || '').localeCompare(a.first_seen || '') || (b.match?.score ?? 0) - (a.match?.score ?? 0) || a.title.localeCompare(b.title);
 const SORT = {
-  best: (a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1) || SORT.new(a, b),
-  new: (a, b) => (b.posted || '').localeCompare(a.posted || '') || a.title.localeCompare(b.title),
-  near: (a, b) => (a.dist ?? 1e4) - (b.dist ?? 1e4) || SORT.new(a, b),
-  pay: (a, b) => (hourly(b) ?? 0) - (hourly(a) ?? 0) || SORT.new(a, b)
+  best: (a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1) || newer(a, b), // fit and age together, see gold/rank.js
+  new: (a, b) => !!a.match?.sunk.length - !!b.match?.sunk.length || newer(a, b), // what breaks a rule comes after everything else
+  near: (a, b) => (a.dist ?? 1e4) - (b.dist ?? 1e4) || newer(a, b),
+  pay: (a, b) => (hourly(b) ?? 0) - (hourly(a) ?? 0) || newer(a, b)
 };
 
 // Icon outlines on a 24 by 24 grid.
@@ -633,14 +636,15 @@ function glance(d, job){
     })), missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
 }
 /** Everything about whether it is worth it, in one box like "At a Glance". What follows is only the ad. */
+const OLD_AD = 30, longTime = days => days < 60 ? `${days} days` : days < 730 ? `${Math.round(days / 30.4)} months` : `${Math.floor(days / 365)} years`;
 function shouldYou(job){
   const m = job.match, a = job.judge, uniq = list => [...new Set(list.filter(Boolean))];
   const alike = (list, seen = new Set()) => list.filter(t => { const start = t.slice(0, 40); return !seen.has(start) && seen.add(start) }); // the Advisor quotes the same catches
   const cell = (sign, name, list, none) => make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: list.length ? '' : 'na'}, list.length ? points(list) : none));
-  return make('section', {className:'glance'}, make('div', {}, make('h3', {}, make('span', {className:'sign green'}, icon('star')), 'Should You Apply?', make('small', {}, `${m.score} of 100`)),
+  return make('section', {className:'glance'}, make('div', {}, make('h3', {}, make('span', {className:'sign green'}, icon('star')), 'Should You Apply?', make('small', {}, `${job.fits ?? m.score} of 100`)),
     a ? make('p', {}, make('span', {className:'verdict'}, VERDICT[a.verdict]), a.why || '') : ''),
   make('dl', {className:'three'}, cell('check', 'Pros', m.good, 'Nothing stands out'), cell('close', 'Cons', uniq([...m.sunk, ...m.bad]), 'Nothing found'),
-    cell('bell', 'Check First', alike(uniq([a?.careful, ...(job.details?.checks || []), ...(a?.hints || [])])), 'Nothing special')),
+    cell('bell', 'Check First', alike(uniq([a?.careful, daysOnline(job) >= OLD_AD && !/still (?:open|free|available)/i.test(a?.careful || '') && `Online for ${longTime(daysOnline(job))}, so ask if it is still open`, ...(job.details?.checks || []), ...(a?.hints || [])])), 'Nothing special')),
   m.unknown.length ? make('p', {className:'missing'}, make('b', {}, 'Not in the ad: '), m.unknown.join(', ')) : '');
 }
 // ---- A card in English. The model is asked once per ad, and what it said stays on this device ----
@@ -848,7 +852,7 @@ box.addEventListener('close', () => {
 });
 function row(job, inBox){
   const state = stateOf(job);
-  const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(job.posted)), warning(job), facts(job), payEstimate(job));
+  const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(since(job))), warning(job), facts(job), payEstimate(job));
   if (!inBox && state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Further down because: '), job.match.sunk.join(' · ')));
   const acts = make('div', {className:'acts'}, adLink(job, true));
   for (const [key, off, on] of [['saved','Save','Saved'],['applied','Mark as Applied','Applied'],['hidden','Hide','Hidden']]){
@@ -974,8 +978,10 @@ const isOpen = job => stateOf(job) === 'new' && !job.gone;
 function picksOf(track){
   const all = jobs.filter(j => j.track === track && isOpen(j) && j.match && !j.match.sunk.length);
   const said = all.filter(j => ['first', 'good', 'maybe'].includes(j.judge?.verdict)).sort((a, b) => a.judge.place - b.judge.place);
-  const rest = all.filter(j => !j.judge).sort((a, b) => b.match.score - a.match.score || SORT.new(a, b));
-  return {all: all.length, picks: [...said, ...rest.slice(0, Math.max(0, 3 - said.length))].slice(0, PICKS)};
+  const rest = all.filter(j => !j.judge).sort((a, b) => b.match.score - a.match.score || newer(a, b));
+  // A new job that fits does not wait for the Advisor. It stands before what the Advisor only calls a maybe.
+  const fresh = rest.filter(j => daysOnline(j) <= 2 && j.match.score >= 50), sure = said.filter(j => j.judge.verdict !== 'maybe'), some = [...sure, ...fresh, ...said.filter(j => j.judge.verdict === 'maybe')];
+  return {all: all.length, picks: [...some, ...rest.filter(j => !fresh.includes(j)).slice(0, Math.max(0, 3 - some.length))].slice(0, PICKS)};
 }
 const reasonOf = job => job.judge?.why || job.match.good.slice(0, 3).join(' · ');
 const hide = job => { const b = make('button', {type:'button', className:'off', title:'Hide this job'}, icon('close')); b.setAttribute('aria-label', 'Hide ' + cleanTitle(job.title)); b.addEventListener('click', () => mark(job, 'hidden')); return b };

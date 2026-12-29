@@ -1366,7 +1366,7 @@ const TABLES = {
   jobs: {name:'Jobs', rows: () => (feedJobs || []).map(j => ({id: j.id, record: j, job: j})), columns: [
     ['Title', r => r.record.title], ['Company', r => r.record.company], ['Type', r => tagText(r.record, 'type')], ['Field', r => tagText(r.record, 'field')],
     ['Place', r => r.record.remote ? 'Remote' : r.record.place], ['km', r => r.record.km], ['German', r => r.record.german], ['Pay', r => r.record.pay?.max && `${r.record.pay.max} €/${r.record.pay.unit}`, r => r.record.pay?.unit === 'hour' ? r.record.pay.max : null],
-    ['Hours', r => r.record.hours?.max], ['Match', r => r.record.match?.score], ['Posted', r => r.record.posted], ['First seen', r => day(r.record.first_seen)], ['Gone', r => day(r.record.gone)]]},
+    ['Hours', r => r.record.hours?.max], ['Match', r => r.record.fits ?? r.record.match?.score], ['Posted', r => r.record.posted], ['First seen', r => day(r.record.first_seen)], ['Gone', r => day(r.record.gone)]]},
   imported: {name:'Imported', rows: () => importedJobs(), columns: [
     ['Title', r => r.record.title], ['Company', r => r.record.company], ['Place', r => r.record.place], ['Type', r => r.record.type], ['Pay', r => r.record.pay], ['Hours', r => r.record.hours], ['Posted', r => r.record.posted], ['File', r => r.record.file]]},
   mine: {name:'Saved and Applied', rows: () => Object.entries(readMine().marks).map(([id, m]) => { const job = m.job || known(id); return {id, record: m, job} }), columns: [
