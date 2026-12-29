@@ -30,13 +30,14 @@ h1{font-size:34px;line-height:1.05;margin:0}
 #status{margin:0;color:var(--soft)}
 .top{display:inline-flex;align-items:center;gap:7px;min-height:40px;color:inherit;text-decoration:none;font-weight:500}
 #status+.top{margin-left:auto}
-.top:hover{color:var(--blue)}
+.top:hover,.top[aria-current]{color:var(--blue)}
+@media(max-width:520px){header .wrap{column-gap:12px}#status{order:1;flex-basis:100%}.top{gap:5px;font-size:15px}}
 .top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
 nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;color:inherit;text-decoration:none;border-radius:8px 8px 0 0}
 nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 </style>
-<header><div class="wrap"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p><a class="top" href="/insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" id="manage" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
+<header><div class="wrap"><h1>jobx</h1><p id="status" role="status">Loading jobs…</p><a class="top" href="/" id="tojobs" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a><a class="top" href="/insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" id="manage" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
 <div class="wrap"><nav id="tabs" aria-label="Lists"></nav></div>
 
 <style>
@@ -172,7 +173,14 @@ a.self{color:inherit;text-decoration:none}
 .note button{min-height:32px;border:0;background:none;padding:0 4px;color:inherit;text-decoration:underline;font-size:14px}
 .noted{display:inline-flex;vertical-align:-3px;margin-left:8px;color:light-dark(#a87400,#ffcf66);cursor:help}
 #empty{background:var(--panel);padding:40px 16px;margin:0;text-align:center}
-#next{margin:16px auto 0;display:block}
+.pages{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:18px 0 0}
+.pages button{min-width:42px;min-height:42px;padding:0 8px;font-variant-numeric:tabular-nums}
+.pages button[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.pages button:disabled{opacity:.4}
+.pages span{min-width:16px;text-align:center;color:var(--soft)}
+.pages small{flex-basis:100%;text-align:center;font-size:14px;color:var(--soft)}
+@media(max-width:520px){.pages{gap:4px}.pages button{min-width:36px;padding:0 4px}.pages span{min-width:10px}}
+#list:focus{outline:0}#count{scroll-margin-top:12px}
 #toast{position:fixed;z-index:8;right:20px;top:20px;width:min(340px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;min-height:56px;font-weight:500;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
 #toast span{flex:1;overflow-wrap:anywhere}
 #toast svg{width:22px;height:22px;flex:none;fill:none;stroke:light-dark(#0f8a48,#6fdc9d);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
@@ -334,9 +342,9 @@ button:active,.acts a:active{transform:scale(.96)}
   <p id="legend"></p>
   <ul id="picked" class="jobs" hidden></ul>
 </div>
-<ul id="list" class="jobs"></ul>
+<ul id="list" class="jobs" tabindex="-1"></ul>
 <p id="empty" hidden></p>
-<button type="button" id="next" hidden>Show more</button>
+<div id="pages" class="pages" role="navigation" aria-label="Pages" hidden></div>
 <footer>
   <p>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Monthly pay and take-home are rough estimates. Check the ad before you apply. <span class="offline-only">Saved jobs and notes stay in this browser.</span></p>
   <p class="me"><span>© 2026 Mirza Meherab Hosen</span>
@@ -352,16 +360,16 @@ button:active,.acts a:active{transform:scale(.96)}
 <script src="/sync.js"></script>
 <script type="module">
 import {getHome} from '/home.js';
+import {PAGE, drawPages, onPage} from '/pager.js';
 import {startAssistant} from '/assistant.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
-const PAGE = 40;
 const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Gone']];
 const FIELDS = ['q','where','type','field','german','pay','sort','kind','noqual','nolic','nonight','noweekend'];
 const RANK = {none:0, basic:1, A1:1, A2:2, B1:3, good:3.5, B2:4, 'very good':4.5, C1:5, C2:6};
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
-let jobs = [], marks = {}, notes = {}, tab = 'new', shown = PAGE, undo = null, timer;
+let jobs = [], marks = {}, notes = {}, tab = 'new', page = 0, seen = [], undo = null, timer;
 let feedReady = false, updated = null, version = null;
 
 function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
@@ -1211,7 +1219,9 @@ function render(enter){
   if (!$('list').contains(document.activeElement) || !['INPUT','TEXTAREA'].includes(document.activeElement.tagName))
   {
     $('list').classList.toggle('enter', !!enter);
-    $('list').replaceChildren(...(TRACKED.includes(tab) ? applications(rows) : rows.slice(0, shown).map(job => row(job))));
+    page = onPage(page, rows.length);
+    seen = rows.slice(page * PAGE, (page + 1) * PAGE);
+    $('list').replaceChildren(...(TRACKED.includes(tab) ? applications(rows) : seen.map(job => row(job))));
   }
   drawMatches();
   drawBox();
@@ -1227,17 +1237,25 @@ function render(enter){
   $('kinds').hidden = tab !== 'new';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.kind === $('kind').value);
   $('reset').hidden = tab !== 'new' || FIELDS.every(id => id === 'kind' || read($(id)) === DEFAULTS[id]);
-  $('next').hidden = onMap || TRACKED.includes(tab) || rows.length <= shown;
+  drawPages($('pages'), page, onMap || TRACKED.includes(tab) ? 0 : rows.length, to => { page = to; render(true); $('count').scrollIntoView({block:'start'}); $('list').focus({preventScroll:true}) });
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? 'No jobs match these filters.' :
     {new:'Inbox zero. Every job has been reviewed.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “Mark as Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Long may it last. Applications that are turned down or never answered move here.', declined:'Nothing declined yet. Offers turned down move here.', hidden:'No hidden jobs.', gone:'No ads have gone offline yet.'}[tab];
+  loadTexts();
 }
 
 // Every tab has its own address, like /applied. New is the start page.
 function pathOf(key){ return key === 'new' ? '/' : '/' + key }
 const PAGE_NAME = document.title;
 function tabNow(){ return TABS.find(([key]) => pathOf(key) === location.pathname)?.[0] || 'new' }
-function go(key){ tab = key; shown = PAGE; render(true) }
+function go(key){ tab = key; page = 0; render(true) }
+$('tojobs').addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  if (tab !== 'new') window.history.pushState(null, '', '/');
+  go('new');
+  scrollTo(0, 0);
+});
 addEventListener('popstate', () => {
   const id = window.history.state?.job;
   if (id){ const job = jobOf(id); return job && show(job, false) } // forwards again
@@ -1286,7 +1304,7 @@ function toast(text, onUndo, bad = false){
 $('toast').lastElementChild.addEventListener('click', () => { $('toast').hidden = true; undo?.() });
 $('filters').addEventListener('submit', e => e.preventDefault());
 $('filters').addEventListener('input', () => {
-  shown = PAGE;
+  page = 0;
   render(true);
   try { localStorage.setItem('jobx-filters-4', JSON.stringify(Object.fromEntries(FIELDS.filter(i => i !== 'q').map(i => [i, read($(i))])))) } catch {}
 });
@@ -1310,7 +1328,7 @@ for (const type of ['mouseover', 'focusin', 'click']) document.addEventListener(
 });
 addEventListener('scroll', () => tipFor && showTip(null), {passive:true, capture:true}); // also inside the window
 addEventListener('keydown', event => event.key === 'Escape' && showTip(null));
-$('next').addEventListener('click', () => { shown += PAGE; render() });
+$('q').addEventListener('focus', () => { everyText = true; loadTexts() }); // so they are there when the first word is typed
 
 // Your choices live in this browser only.
 const KEY = 'jobx-mine';
@@ -1320,7 +1338,7 @@ function keep(kind, id, value){
   if (value) all[kind][id] = value; else delete all[kind][id];
   localStorage.setItem(KEY, JSON.stringify(all));
 }
-let feed = [];
+let feed = [], everyText = false, textsBusy = false;
 function loadMine(){
   const all = mine();
   marks = all.marks;
@@ -1334,7 +1352,7 @@ function loadMine(){
   measure();
 }
 
-let loading = false, textsOf = null;
+let loading = false;
 function showFeed(meta, list){
   feed = list;
   for (const job of feed) if (job.mark) job.adId = job.id; // the ID can become the one of a twin, see loadMine
@@ -1361,20 +1379,26 @@ async function openLinked(sure){
   if (job !== guest){ window.history.replaceState(null, '', pathOf(stateOf(job))); go(stateOf(job)) }
   show(job);
 }
-/** The list comes without the texts of the ads. They follow in the background, or at once for a job that is opened. */
+/** The list comes without the texts of the ads. They follow for what is on the screen, and at once for a job that is opened. */
 const waits = job => !!job.mark && !('sections' in job);
 function addTexts(found, list = feed){
   for (const job of list) if (found[job.adId]){ Object.assign(job, found[job.adId]); texts.delete(job) }
   if (box.open && $('jobinside').dataset.waits){ delete $('jobinside').dataset.waits; drawBox() }
 }
+/** Only for what is on the screen: this page of the list and the Top Matches. All of them only when somebody searches. */
 async function loadTexts(){
-  const list = feed;
-  if (!window.jobx || textsOf === list || !list.some(waits)) return;
-  textsOf = list;
-  try { await window.jobx.texts(list.map(j => [j.adId, j.mark]), found => { if (feed !== list) return; addTexts(found); if ($('q').value.trim()) render() }) }
-  catch { textsOf = null; return } // the next look at the list tries again
-  for (const job of list) if (waits(job)) job.sections = null; // gone in between
-  if (feed === list) render(); // the search is complete now
+  if (!window.jobx || textsBusy || !feedReady) return;
+  const list = feed, need = (everyText || $('q').value.trim() ? list : [...new Set([...seen, ...MATCH_GROUPS.flatMap(([track]) => tab === 'new' ? picksOf(track).picks : [])])]).filter(waits), here = new Set(list);
+  const now = need.filter(j => here.has(j));
+  if (!now.length) return;
+  textsBusy = true;
+  let fine = true;
+  try { await window.jobx.texts(now.map(j => [j.adId, j.mark]), found => { if (feed !== list) return; addTexts(found); if ($('q').value.trim()) render() }, list.map(j => [j.adId, j.mark])) }
+  catch { fine = false } // the next look at the list tries again
+  textsBusy = false;
+  if (!fine) return;
+  for (const job of now) if (waits(job)) job.sections = null; // gone in between
+  render(); // and whatever is on the screen by now
 }
 async function file(name){
   if (window.jobx) return window.jobx.file(name);

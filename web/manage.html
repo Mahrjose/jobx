@@ -134,7 +134,13 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .mapping small{display:block;font-size:13px;color:var(--soft);overflow-wrap:anywhere;margin-top:3px}
 .mapping .row{align-items:center;margin-top:8px}
 .mapping .row p{margin:0}
-#pager p{margin:0;align-self:center}
+.pages{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:18px 0 0}
+.pages button{min-width:42px;min-height:42px;padding:0 8px;font-variant-numeric:tabular-nums}
+.pages button[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.pages button:disabled{opacity:.4}
+.pages span{min-width:16px;text-align:center;color:var(--soft)}
+.pages small{flex-basis:100%;text-align:center;font-size:14px;color:var(--soft)}
+@media(max-width:520px){.pages{gap:4px}.pages button{min-width:36px;padding:0 4px}.pages span{min-width:10px}}
 .inline{display:flex;flex-wrap:wrap;gap:8px}
 .card>.inline{margin-top:14px}
 .inline .tick{position:relative;gap:8px;min-height:42px;padding:0 15px 0 13px;border:1px solid var(--rule);border-radius:21px;cursor:pointer;font-size:15px!important;transition:background-color .15s,border-color .15s,transform .15s}
@@ -502,7 +508,7 @@ h2{display:flex;align-items:center;gap:10px}
     <div class="row"><div class="levels" id="tables" role="radiogroup" aria-label="Table"></div><input type="search" id="dataq" aria-label="Search this table" placeholder="Search every field" autocomplete="off"><button type="button" id="datacsv">Download CSV</button></div>
     <p class="hint"><span id="datacount" role="status"></span></p>
     <div id="datawrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table id="datatable"></table></div>
-    <div class="row" id="pager"><button type="button" id="prev">Previous</button><button type="button" id="following">Next</button><p id="pagetext"></p></div>
+    <div id="pager" class="pages" role="navigation" aria-label="Pages" hidden></div>
   </div>
   <div class="card">
     <h2>Import</h2>
@@ -534,6 +540,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script type="module">
 import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
+import {PAGE, drawPages, onPage} from '/pager.js';
 import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, withAllSteps, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
@@ -1355,7 +1362,6 @@ function drawList(box, kind){
 }
 
 // ---- Data: look at everything jobx has stored, as a table ----
-const DATA_PAGE = 50;
 let feedJobs = null, table = 'jobs', sortBy = null, sortDown = false, dataPage = 0, openRow = null, dataRows = [];
 const readMine = () => { try { return {marks:{}, notes:{}, ...JSON.parse(localStorage.getItem('jobx-mine'))} } catch { return {marks:{}, notes:{}} } };
 const tagText = (job, icon) => job.tags?.find(t => t.icon === icon)?.text || '';
@@ -1380,16 +1386,33 @@ async function loadData(){
   $('datacount').textContent = 'Loading…';
   try {
     const meta = await file('meta');
-    const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)));
-    feedJobs = parts.flatMap(p => p.jobs);
+    if (window.jobx){ // the same list as on the board, often still on this device. The texts of the ads come when they are needed
+      const last = await window.jobx.cached();
+      feedJobs = last?.jobs && last.version === meta.version ? last.jobs : await window.jobx.list(meta);
+    } else feedJobs = (await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)))).flatMap(p => p.jobs);
     drawData();
   } catch { $('datacount').textContent = 'The jobs could not be loaded. Open this tab again to retry.' }
+}
+const textless = job => !!job?.mark && !('sections' in job);
+let fetching = false;
+/** Loads the texts of these jobs and then calls done(). */
+async function fillTexts(jobs, done){
+  const need = jobs.filter(textless);
+  if (fetching || !need.length) return;
+  fetching = true;
+  let fine = true;
+  try { await window.jobx.texts(need.map(j => [j.id, j.mark]), found => { for (const j of need) if (found[j.id]) Object.assign(j, found[j.id]) }, feedJobs.map(j => [j.id, j.mark])) } catch { fine = false }
+  fetching = false;
+  for (const j of need) if (fine && textless(j)) j.sections = null; // gone in between
+  if (fine) done();
 }
 const shownValue = v => v == null || v === false ? '' : v === true ? 'Yes' : String(v);
 function whole(row){
   const flat = v => v == null || v === '' ? '–' : typeof v === 'object' ? JSON.stringify(v, null, 1) : shownValue(v) || 'No';
   const record = {...row.record};
   delete record.job;
+  if (textless(row.record)){ record.text = 'Loading…'; fillTexts([row.record], drawData) }
+  delete record.mark;
   if (record.sections){ record.text = record.sections.flatMap(s => [`[${s.kind}]`, ...s.items.map(i => i[1])]).join('\n'); delete record.sections }
   const url = row.job?.url;
   return make('div', {className:'record'}, /^https?:\/\//.test(url || '') && make('a', {href:url, target:'_blank', rel:'noopener'}, 'Open Ad'),
@@ -1406,14 +1429,15 @@ function drawData(){
       return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'de')) * (sortDown ? -1 : 1);
     });
   }
-  const pages = Math.max(1, Math.ceil(dataRows.length / DATA_PAGE));
-  dataPage = Math.min(dataPage, pages - 1);
+  const partly = words.length && table === 'jobs' && (feedJobs || []).some(textless);
+  if (partly) fillTexts(feedJobs, drawData);
+  dataPage = onPage(dataPage, dataRows.length);
   $('tables').replaceChildren(...Object.entries(TABLES).map(([key, t]) => {
     const radio = make('input', {type:'radio', name:'table', checked: key === table});
     radio.addEventListener('change', () => { table = key; sortBy = null; sortDown = false; dataPage = 0; openRow = null; drawData(); $('tables').querySelector(':checked').focus() });
     return make('label', {}, radio, t.name);
   }));
-  $('datacount').textContent = dataRows.length === all.length ? `${all.length} rows` : `${dataRows.length} of ${all.length} rows`;
+  $('datacount').textContent = (dataRows.length === all.length ? `${all.length} rows` : `${dataRows.length} of ${all.length} rows`) + (partly ? ' · still searching the full texts…' : '');
   $('datacsv').disabled = !dataRows.length;
   const head = make('tr', {}, ...spec.columns.map(([name], i) => {
     const b = make('button', {type:'button'}, name + (sortBy === i ? (sortDown ? ' ↓' : ' ↑') : '')), th = make('th', {scope:'col'}, b);
@@ -1421,7 +1445,7 @@ function drawData(){
     b.addEventListener('click', () => { sortDown = sortBy === i && !sortDown; sortBy = i; dataPage = 0; drawData(); $('datatable').querySelectorAll('th button')[i].focus() });
     return th;
   }));
-  const body = dataRows.slice(dataPage * DATA_PAGE, (dataPage + 1) * DATA_PAGE).flatMap(r => {
+  const body = dataRows.slice(dataPage * PAGE, (dataPage + 1) * PAGE).flatMap(r => {
     const open = openRow === r.id, toggle = () => { openRow = open ? null : r.id; const {scrollLeft} = $('datawrap'); drawData(); $('datawrap').scrollLeft = scrollLeft; $('datatable').querySelector(`[data-row="${CSS.escape(r.id)}"] button`)?.focus() };
     const tr = make('tr', {className: open ? 'open' : ''}, ...spec.columns.map(([, value], i) => {
       const text = shownValue(value(r));
@@ -1436,14 +1460,9 @@ function drawData(){
   });
   $('datatable').replaceChildren(make('thead', {}, head), make('tbody', {}, ...body));
   $('datawrap').hidden = !dataRows.length;
-  $('pager').hidden = pages < 2;
-  $('pagetext').textContent = `Page ${dataPage + 1} of ${pages}`;
-  $('prev').disabled = !dataPage;
-  $('following').disabled = dataPage >= pages - 1;
+  drawPages($('pager'), dataPage, dataRows.length, to => { dataPage = to; openRow = null; drawData(); $('tables').scrollIntoView({block:'start'}); $('datawrap').focus({preventScroll:true}) });
 }
 $('dataq').addEventListener('input', () => { dataPage = 0; drawData() });
-$('prev').addEventListener('click', () => { dataPage--; drawData() });
-$('following').addEventListener('click', () => { dataPage++; drawData(); $('datawrap').scrollIntoView({block:'nearest'}) });
 $('datacsv').addEventListener('click', () => {
   const spec = TABLES[table];
   // Excel would run a text that starts like a formula, so it gets a ' in front.
@@ -1825,7 +1844,9 @@ function stepForm(s, describe){
     const jobs = [...(feedJobs || [])].sort((a, b) => (b.match?.score || 0) - (a.match?.score || 0)).slice(0, 40), choose = make('select', {}, ...jobs.map(j => new Option(`${j.title} · ${j.company}`.slice(0, 90), j.id)));
     const system = make('pre'), message = make('pre'), cost = make('p', {className:'full'});
     const show = () => {
-      const map = values(s, jobs.find(j => j.id === choose.value)), a = fill(s.system, map), b = fill(s.user, map), n = tokens(a + b + (s.format === 'json' ? s.schema : '')), dollars = price(s, n, s.max / 2);
+      const job = jobs.find(j => j.id === choose.value);
+      if (textless(job)) fillTexts([job], show);
+      const map = values(s, job), a = fill(s.system, map), b = fill(s.user, map), n = tokens(a + b + (s.format === 'json' ? s.schema : '')), dollars = price(s, n, s.max / 2);
       system.textContent = a; message.textContent = b;
       cost.textContent = `About ${n.toLocaleString('en')} tokens in` + (dollars == null ? '. Add prices to the model to see the cost.' : `, roughly $${dollars.toFixed(5)} per run, or $${(dollars * 15 * 30).toFixed(2)} a month with 15 ads a day. A rough guess that counts half of the longest answer.`);
     };
