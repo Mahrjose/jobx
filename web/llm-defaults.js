@@ -33,6 +33,8 @@ const ASK_SCHEMA = '{}';
 const MARKET_SYSTEM = 'Part of the private version.';
 const MARKET_USER = 'Part of the private version.';
 const MARKET_SCHEMA = '{}';
+const TRANSLATE_SYSTEM = 'Part of the private version.';
+const TRANSLATE_SCHEMA = '{}';
 // Reading is a lot of simple work, so a cheap model does it. Deciding is little work that has to be good.
 const CHEAP = 'qwen/qwen4-35b-a3b', SPARE = 'deepseek/deepseek-v4.1-flash-1214';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
@@ -41,7 +43,7 @@ export const ROLES = [
   ['Automatic', [['read','Reader','Reads each new ad: tasks, requirements, facts hidden in the text, and insights.', true], ['shortlist','Shortlister','Reviews the notes on the 60 best jobs and selects the ones worth comparing.', true],
     ['lookup','Fact Finder','Checks the ad for whatever the Shortlister still wants to know.', true], ['match','Advisor','Compares the shortlist side by side: where to apply first, why, and what to watch out for.', true],
     ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Summarises the market on the Insights page, once a day.', true]]],
-  ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
+  ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['translate','Translator','Puts a card into English when its Translate button is pressed.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
 ];
 export const LLM_START = {
   connections: [{id:'main', kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret:'OPENROUTER_API_KEY', models: [{id:'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5}, {id: CHEAP, in: 0.024, out: 0.144}, {id:'mistralai/mistral-5-flash', in: 0.084, out: 0.24}, {id:'deepseek/deepseek-v4.1-flash-1214', in: 0.02, out: 0.1}]}],
@@ -54,6 +56,7 @@ export const LLM_START = {
     stepOf({id:'watch', name:'Source Watcher', key:'watch', fixed:true, about:'Explains why a source stopped working. Code notices it, the model only explains.', system: WATCH_SYSTEM, user: WATCH_USER, schema: WATCH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'market', name:'Market Insights', key:'market', fixed:true, about:'Says on the Insights page what all ads together mean for you, once a day.', trigger:'manual', system: MARKET_SYSTEM, user: MARKET_USER, schema: MARKET_SCHEMA, effort:'low', max: 2000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'assistant', name:'Assistant', key:'assistant', fixed:true, about:'Answers questions about your jobs and drafts applications. It never changes or sends anything itself.', trigger:'manual', system: ASK_SYSTEM, user: ASK_USER, schema: ASK_SCHEMA, effort:'low', max: 5000, timeout: 60, retries: 1, reuse: false, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
+    stepOf({id:'translate', name:'Translator', key:'translate', fixed:true, about:'Puts a card into English, only when its button is pressed.', trigger:'manual', model: CHEAP, effort:'none', max: 8000, timeout: 60, retries: 1, backup:'main', backupModel: SPARE, system: TRANSLATE_SYSTEM, user: '{{texts}}', schema: TRANSLATE_SCHEMA}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
     stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
   ],

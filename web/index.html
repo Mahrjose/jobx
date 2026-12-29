@@ -113,6 +113,11 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .acts a,.acts button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;border-radius:8px;border:1px solid var(--rule);color:inherit;text-decoration:none;text-align:center;line-height:1.2}
 .acts svg,.do svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .do button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.turn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts .turn,.do .turn{flex:none;width:44px;padding:0;color:var(--blue)}
+.turn[aria-pressed=true]{background:var(--blue)!important;border-color:var(--blue)!important;color:var(--onblue)!important}
+.turn.busy svg{animation:turning .7s ease-in-out infinite alternate}
+@keyframes turning{from{opacity:.3}}
 .late{grid-column:1/-1;margin:14px 0 0;color:var(--soft)}
 .acts .main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
 .acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -168,6 +173,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 #toast{position:fixed;z-index:8;right:20px;top:20px;width:min(340px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;min-height:56px;font-weight:500;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
 #toast span{flex:1;overflow-wrap:anywhere}
 #toast svg{width:22px;height:22px;flex:none;fill:none;stroke:light-dark(#0f8a48,#6fdc9d);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#toast.bad svg{stroke:light-dark(#c4161c,#ff8f88)}
 #toast button{background:none;border:0;color:var(--blue);font-weight:700}
 #toast.leave{opacity:0;transform:translateX(40px);transition:opacity .2s,transform .2s}
 @keyframes arrive{from{opacity:0;transform:translateX(110%)}}
@@ -411,6 +417,7 @@ const SORT = {
 
 // Icon outlines on a 24 by 24 grid.
 const ICONS = {
+  translate: 'M3 5h10M8 3v2M11.500 5c-1 4.500-4 8-8 10M5 8.500c1.500 2.500 4 4.500 7 5.500M12 21l4.500-10.500L21 21M13.500 17.500h6',
   site: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M8 9h5M8 12h5M8 15h5', // a newspaper
   type: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
   field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
@@ -629,8 +636,55 @@ function shouldYou(job){
     cell('bell', 'Check First', uniq([a?.careful, ...(a?.hints || [])]), 'Nothing special')),
   m.unknown.length ? make('p', {className:'missing'}, make('b', {}, 'Not in the ad: '), m.unknown.join(', ')) : '');
 }
+// ---- A card in English. The model is asked once per ad, and what it said stays on this device ----
+const GERMAN = /[äöüß]|\b(?:und|der|die|das|für|mit|wir|du|sie|eine?|einen|im|zum|zur|bei|auf|als|oder|gesucht|aushilfe|mitarbeiter(?:in)?|werkstudent|verkäufer|lager\w*|helfer)\b/gi;
+let english = new Map(); // ID of the ad → {mark, on, map: {German: English}}
+const translating = new Set(), adOf = job => job.adId || job.id;
+const said = job => { const e = english.get(adOf(job)); return e && e.mark === (job.mark ?? null) ? e : null };
+const inEnglish = (job, text) => { const e = said(job); return e?.on && Object.hasOwn(e.map, text) ? e.map[text] : text };
+const titleOf = job => inEnglish(job, cleanTitle(job.title)), langOf = job => said(job)?.on ? 'en' : 'de';
+const ENGLISH = /\b(?:the|and|you|your|with|for|our|we|of|to|are|is|will)\b/gi;
+/** Everything that is not clearly English. An ad with a German title counts as German. */
+const isGerman = job => (job.title.match(GERMAN) || []).length > 0 || waits(job) || (wholeText(job).match(ENGLISH) || []).length <= (wholeText(job).match(GERMAN) || []).length * 2;
+/** Every text of the details that can be German goes through say(). */
+function spoken(d, say){
+  const all = list => list.map(say), some = text => typeof text === 'string' && text.search(GERMAN) >= 0 ? say(text) : text;
+  return {...d, summary: some(d.summary), glance: Object.fromEntries(Object.entries(d.glance).map(([key, facts]) => [key, key === 'place' ? facts : facts.map(some)])), must: all(d.must), nice: all(d.nice), skills: all(d.skills), papers: all(d.papers), tasks: all(d.tasks), know: all(d.know),
+    gets: d.gets.map(facts => facts.map(f => f && say(f))), other: all(d.other), apply: {...d.apply, send: some(d.apply.send), not_needed: some(d.apply.not_needed), next: some(d.apply.next)}, company: {...d.company, about: some(d.company.about)}};
+}
+const shownDetails = job => spoken(detailsOf(job), text => inEnglish(job, text));
+const redraw = () => { render(); if (box.open) drawBox() };
+async function translate(job){
+  const id = adOf(job), known = said(job);
+  if (translating.has(id)) return;
+  if (known){ known.on = !known.on; window.jobx.remember('english', english); return redraw() }
+  translating.add(id);
+  redraw();
+  try {
+    if (waits(job)) addTexts({[job.adId]: await window.jobx.text(job.adId) || {sections: null}}, [job]);
+    const texts = new Set([cleanTitle(job.title)]);
+    spoken(detailsOf(job), text => { if (text.trim()) texts.add(text); return text });
+    const list = [...texts], answer = await window.jobx.api('translate', {texts: list});
+    english.set(id, {mark: job.mark ?? null, on: true, map: Object.fromEntries(list.map((text, i) => [text, answer.texts[i]]))});
+    english = new Map([...english].slice(-400)); // the oldest ones make room
+    window.jobx.remember('english', english);
+  } catch (error){ toast(error.message || 'The translation did not work. Try again', null, true) }
+  translating.delete(id);
+  redraw();
+}
+/** The button for it, or nothing for an ad that is in English already. */
+function turnButton(job, look = ''){
+  if (!window.jobx || !(said(job) || isGerman(job))) return '';
+  const on = !!said(job)?.on, busy = translating.has(adOf(job)), name = busy ? 'Translating…' : on ? 'Show the German original' : 'Translate to English';
+  const b = make('button', {type:'button', className: `turn ${look}${busy ? ' busy' : ''}`}, icon('translate'));
+  b.setAttribute('aria-label', name);
+  b.setAttribute('aria-pressed', on);
+  b.dataset.why = name;
+  b.addEventListener('click', () => translate(job));
+  return b;
+}
 function detailView(job){
-  const d = detailsOf(job), {apply: a, company: c, ad} = d;
+  const d = shownDetails(job), {apply: a, company: c, ad} = d;
   const m = job.match, line = m ? ruled : e => e;
   return [glance(d, job), m && shouldYou(job), m && make('h3', {className:'starts'}, 'The Job Itself'),
     line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
@@ -685,7 +739,7 @@ const from = job => job.source ? make('span', {className:'from', title: 'Found o
 function head(job, extra){
   const where = job.remote ? 'Remote' : job.place ? job.place + distanceText(job) : distanceText(job).replace(/^ \((.*)\)$/, '$1 away');
   const rest = [where, extra].filter(Boolean).join(' · '), pin = directions(job);
-  return make('div', {className:'head'}, make('h2', {}, make('span', {lang:'de'}, cleanTitle(job.title)), noteIcon(job)),
+  return make('div', {className:'head'}, make('h2', {}, make('span', {lang: langOf(job)}, titleOf(job)), noteIcon(job)),
     make('p', {className:'by'}, job.company, pin, (job.company || pin) && rest ? (pin ? '· ' : ' · ') + rest : rest, job.source ? '\u2002' : '', from(job)));
 }
 // ---- The job in a window of its own, on top of the blurred board ----
@@ -698,7 +752,7 @@ function finish(li, acts, job, content, inBox){
   if (inBox){ li.append(content(job)); return li }
   const d = button('Details', () => show(job));
   d.setAttribute('aria-haspopup', 'dialog');
-  acts.append(d);
+  acts.append(d, turnButton(job));
   li.dataset.id = job.id;
   li.addEventListener('click', event => { if (!event.target.closest('a,button,input,textarea,label,[data-why]') && !String(getSelection())) show(job) });
   return li;
@@ -724,12 +778,13 @@ function drawBox(){
     ask.setAttribute('aria-label', 'Ask the Assistant about this job');
     ask.dataset.why = 'Ask about this job';
   }
+  if (said(job)?.on) card.querySelector('.head')?.after(make('p', {className:'late'}, 'Machine translation. The German original is what counts.'));
   if (waits(job)){
     const late = make('p', {className:'late', role:'status'}, 'Loading the ad…');
     card.append(late);
     if (inside.dataset.waits !== job.id){ inside.dataset.waits = job.id; window.jobx.text(job.adId).then(found => addTexts({[job.adId]: found || {sections: null}}, [job])).catch(() => { late.textContent = 'The ad could not be loaded. Close it and try again.'; delete inside.dataset.waits }) }
   } else delete inside.dataset.waits;
-  inside.replaceChildren(make('div', {className:'bar'}, ...[name, ask, opener, close, note].filter(Boolean)), make('ul', {className:'jobs'}, card));
+  inside.replaceChildren(make('div', {className:'bar'}, ...[name, turnButton(job, 'round'), ask, opener, close, note].filter(Boolean)), make('ul', {className:'jobs'}, card));
   openNote(noteOpen, true);
   box.scrollTop = same ? at : 0;
 }
@@ -912,18 +967,18 @@ const whereOf = job => [job.company, job.remote ? 'Remote' : job.place + distanc
 const reasonOf = job => job.judge?.why || job.match.good.slice(0, 3).join(' · ');
 const hide = job => { const b = make('button', {type:'button', className:'off', title:'Hide this job'}, icon('close')); b.setAttribute('aria-label', 'Hide ' + cleanTitle(job.title)); b.addEventListener('click', () => mark(job, 'hidden')); return b };
 function runner(job, n){
-  const b = make('button', {type:'button', className:'open'}, make('span', {className:'n'}, String(n)), make('b', {lang:'de'}, cleanTitle(job.title)), make('small', {}, whereOf(job)), make('span', {className:'why'}, reasonOf(job)));
+  const b = make('button', {type:'button', className:'open'}, make('span', {className:'n'}, String(n)), make('b', {lang: langOf(job)}, titleOf(job)), make('small', {}, whereOf(job)), make('span', {className:'why'}, reasonOf(job)));
   b.setAttribute('aria-haspopup', 'dialog');
   b.addEventListener('click', () => show(job));
-  return make('li', {}, b, hide(job));
+  return make('li', {}, b, turnButton(job, 'off'), hide(job));
 }
 function lead(job){
   const open = make('button', {type:'button'}, 'Open Job'), known = job.tags.filter(t => !t.unknown).slice(0, 5);
   open.setAttribute('aria-haspopup', 'dialog');
   open.addEventListener('click', () => show(job));
-  return make('div', {className:'lead'}, ...[job.judge && make('span', {className:'verdict'}, VERDICT[job.judge.verdict]), make('h4', {lang:'de'}, cleanTitle(job.title)), make('p', {className:'where'}, whereOf(job)),
+  return make('div', {className:'lead'}, ...[job.judge && make('span', {className:'verdict'}, VERDICT[job.judge.verdict]), make('h4', {lang: langOf(job)}, titleOf(job)), make('p', {className:'where'}, whereOf(job)),
     known.length && make('ul', {className:'know'}, ...known.map(t => make('li', {}, t.text))), make('p', {className:'why'}, reasonOf(job)), job.judge?.careful && make('p', {className:'ask'}, make('b', {}, 'Check first: '), job.judge.careful),
-    make('div', {className:'do'}, open, button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')))].filter(Boolean));
+    make('div', {className:'do'}, open, button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
 }
 function drawMatches(){
   const kind = $('kind').value, groups = tab === 'new' ? MATCH_GROUPS.filter(([track]) => !kind || track === kind).map(g => [...g, picksOf(g[0])]).filter(g => g[4].picks.length) : [];
@@ -1077,7 +1132,7 @@ async function setMark(job, value, text){
   const own = ++turn, before = marks[job.id];
   // A copy of the job stays with your saved jobs and applications, so they survive the ad going offline.
   try { keep('marks', job.id, value && (value.state === 'hidden' ? value : {...value, job})) }
-  catch { return toast('The browser blocked saving') }
+  catch { return toast('The browser blocked saving', null, true) }
   loadMine();
   if (text) toast(text, () => setMark(job, before, null));
   if (value?.state === 'hidden' && box.open) box.close();
@@ -1089,8 +1144,10 @@ async function setMark(job, value, text){
   }
   if (own === turn) render(); // a newer click draws the list itself
 }
-function toast(text, onUndo){
+function toast(text, onUndo, bad = false){
   const box = $('toast');
+  box.querySelector('path').setAttribute('d', bad ? 'M12 7v6M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' : 'M5 13l4 4L19 7');
+  box.classList.toggle('bad', bad);
   box.querySelector('span').textContent = text;
   undo = onUndo || null;
   box.lastElementChild.hidden = !undo;
@@ -1207,7 +1264,8 @@ async function loadJobs(){
 tab = tabNow();
 if (window.history.state?.job) window.history.replaceState(null, ''); // reloaded while a job was open
 loadMine();
-if (window.jobx) helper = startAssistant({make, icon, stateOf, show, mark, findJob: id => jobs.find(j => j.id === id), titleOf: job => cleanTitle(job.title)});
+if (window.jobx) window.jobx.recall('english').then(kept => { if (kept instanceof Map && kept.size){ english = kept; redraw() } });
+if (window.jobx) helper = startAssistant({make, icon, stateOf, show, mark, findJob: id => jobs.find(j => j.id === id), titleOf});
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
 addEventListener('jobx-changed', () => { loadMine(); render() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs() });

@@ -156,6 +156,16 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .facts{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 0}
 .facts dt{font-size:13px;color:var(--soft)}
 .facts dd{margin:0;font-weight:500}
+#progress{margin-top:14px;padding:12px 16px 14px;border:1px solid var(--rule);border-radius:12px;background:light-dark(#f6f8fc,#20242d)}
+#progress p{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;margin:0}
+#progress b{font-weight:500}#progress span{color:var(--soft);font-size:15px}
+#progress .bar{height:6px;margin-top:10px;border-radius:3px;overflow:hidden;background:var(--rule)}
+#progress .bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--blue);transition:width .5s}
+#progress.busy .bar i{animation:busy 1.4s ease-in-out infinite alternate}
+#progress:not(.busy) .bar{display:none}
+#progress:not(.busy) b::before{content:"✓ " / "";color:light-dark(#0a6a38,#8fe3b3);font-weight:700}
+#progress.bad b::before{content:"! " / "";color:light-dark(#a80f17,#ffb1ac)}
+@keyframes busy{to{opacity:.55}}
 #runs:not(:empty){margin-top:14px;border-top:1px solid var(--rule);max-height:290px;overflow-y:auto;overscroll-behavior:contain;padding-right:10px;scrollbar-width:thin}
 .run{border-bottom:1px solid var(--rule);font-size:15px}
 .run summary{display:grid;grid-template-columns:150px 1fr;gap:2px 12px;padding:9px 26px 9px 0;cursor:pointer;list-style:none;position:relative}
@@ -300,6 +310,7 @@ h2{display:flex;align-items:center;gap:10px}
     <dl class="facts"><div><dt>Last scan</dt><dd id="last">Loading…</dd></div><div class="online-only"><dt>Next scan</dt><dd id="next">Loading…</dd></div><div><dt>Jobs on the board</dt><dd id="total">Loading…</dd></div></dl>
     <div id="alarms" role="alert"></div>
     <div class="row"><label class="online-only">Scan<select id="runwhat"></select></label><button type="button" id="runnow" disabled>Run Now</button><p class="hint" id="runmsg" role="status"></p></div>
+    <div id="progress" class="online-only" hidden><p><b></b><span></span></p><div class="bar"><i></i></div></div>
     <div id="runs" class="online-only" role="region" aria-label="Last scans" tabindex="0"></div>
   </div>
 </section>
@@ -1601,7 +1612,7 @@ function freeName(base, taken){ let name = base, n = 2; while (taken.includes(na
 
 // Everything a prompt can use. Real values come from your profile and from a job on the board.
 function values(step, job){
-  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', jobs: '(the best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', applications: '(your applications, with dates)', notes: '(your notes)', looking_at: '(the job you have open)', ads: '(the full text of the ads it reads)', talk: '(your conversation)', questions: '1: Does it need a car?', market: '(the numbers of all ads)', today: new Date().toISOString().slice(0, 10)};
+  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', texts: '(the German texts of the card)', jobs: '(the best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', applications: '(your applications, with dates)', notes: '(your notes)', looking_at: '(the job you have open)', ads: '(the full text of the ads it reads)', talk: '(your conversation)', questions: '1: Does it need a car?', market: '(the numbers of all ads)', today: new Date().toISOString().slice(0, 10)};
   for (const f of JOB_FIELDS) out['job.' + f] = job ? jobValue(job, f) : `(${f} of the job)`;
   for (const b of llm().blocks) out['text.' + b.name] = b.text;
   for (const s of before(step)) out[s.key + '.output'] = `(result of “${s.name}”)`;
@@ -2012,20 +2023,56 @@ function drawRunWhat(){
   $('runwhat').replaceChildren(new Option('All sources', ''), ...on.map(s => new Option('Only ' + s.get().name, s.id)));
   $('runwhat').value = on.some(s => s.id === had) ? had : '';
 }
+// ---- One round: the scans that follow each other without a break ----
+const ONE_ROUND = 120000, ended = r => new Date(r.finished_at || Date.now());
+/** Groups the rows of the list, newest first. A row with something the models did stays alone. */
+function roundsOf(rows){
+  const out = [];
+  for (const row of rows){
+    const last = out.at(-1), before = last?.at(-1), single = p => p.scan && !p.llm && (p.scan.status === 'running' || p.scan.counts?.sources?.length === 1);
+    if (before && single(row) && single(before) && new Date(before.scan.started_at) - ended(row.scan) < ONE_ROUND) last.push(row); else out.push([row]);
+  }
+  return out;
+}
+const sumOf = (scans, key) => scans.reduce((n, r) => n + (r.counts?.[key] || 0), 0), big = n => n.toLocaleString('en-GB');
+const tookLong = ms => ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} s` : `${Math.floor(ms / 60000)} min ${Math.round(ms % 60000 / 1000)} s`;
+/** While it runs: what it is doing and how far it is. Afterwards: what the last round did and how long it took. */
+function drawProgress({runs, now, waiting = [], ranking}, busy){
+  const box = $('progress'), [bold, more] = box.querySelectorAll('b,span'), round = (roundsOf(runs.filter(r => r.kind === 'scan').map(r => ({id: r.id, scan: r})))[0] || []).map(p => p.scan), going = now && now.kind !== 'places' || waiting.length > 0 || busy;
+  const mine = going && round.length && Date.now() - ended(round[0]) > ONE_ROUND ? [] : round, over = mine.filter(r => r.status !== 'running'), from = mine.length && new Date(mine.at(-1).started_at), failed = over.filter(r => r.status === 'failed');
+  box.hidden = !going && !over.length;
+  box.classList.toggle('busy', going);
+  box.classList.toggle('bad', !going && failed.length > 0);
+  if (box.hidden) return;
+  const news = line([`${sumOf(over, 'new')} new`, sumOf(over, 'gone') && `${sumOf(over, 'gone')} gone`, failed.length && `${failed.length} failed`]);
+  if (going){
+    const all = over.length + waiting.length + (now?.kind === 'scan' ? 1 : 0), name = now?.source && sourceName(now.source);
+    bold.textContent = now?.kind === 'scan' ? `Scanning ${name}…` : now?.kind === 'gold' ? 'Ranking all jobs…' : now ? `Processing ${name || 'the ads'}…` : 'Starting…';
+    more.textContent = line([all > 0 && `${over.length} of ${all} sources done`, over.length && news, from && tookLong(Date.now() - from)]);
+    box.querySelector('i').style.width = `${now?.kind === 'gold' ? 100 : Math.max(4, all ? over.length / all * 100 : 0)}%`;
+  } else {
+    const ranked = ranking && new Date(ranking.started_at) >= from && new Date(ranking.started_at) - ended(over[0]) < ONE_ROUND, end = ranked ? new Date(ranking.finished_at) : ended(over[0]);
+    bold.textContent = `Last scan took ${tookLong(end - from)}`;
+    more.textContent = line([plural(over.length, 'source'), `${big(sumOf(over, 'active'))} ads checked`, news, ranking?.top != null && `${plural(ranking.top, 'top match').replace('matchs', 'matches')}`]);
+  }
+}
 async function openRuns(){
   clearTimeout(watching);
   drawRunWhat();
   if (!window.jobx){ $('runmsg').textContent = 'Available online only.'; return }
   try {
-    const {can, busy, runs, problems = []} = await window.jobx.api('scan'), running = busy || runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
+    const state = await window.jobx.api('scan'), {can, busy, runs, problems = []} = state, running = busy || runs.some(r => r.status === 'running' && Date.now() - new Date(r.started_at) < 36e5);
     const fresh = runs.some(r => new Date(r.started_at) > startedAt - 5000), coming = startedAt && !fresh && Date.now() - startedAt < 180000;
     const open = new Set([...document.querySelectorAll('.run[open]')].map(e => e.dataset.id)), scroll = $('runs').scrollTop;
-    $('runs').replaceChildren(...pairs(runs).map(pair => {
-      const [text, bad, idle] = runText(pair), row = make('details', {className: 'run' + (idle ? ' idle' : ''), open: open.has(String(pair.id))}, make('summary', {}, make('span', {}, when((pair.scan || pair.llm).started_at)), make('span', {className: bad ? 'bad' : ''}, text)), runParts(pair));
-      row.dataset.id = pair.id;
+    $('runs').replaceChildren(...roundsOf(pairs(runs)).map(round => {
+      const first = round.at(-1), scans = round.map(p => p.scan), failed = scans.filter(r => r?.status === 'failed').length, still = scans.some(r => r?.status === 'running');
+      const [text, bad, idle] = round.length === 1 ? runText(first) : [line([plural(round.length, 'source'), sumOf(scans, 'new') ? `${sumOf(scans, 'new')} new` : !still && 'Nothing new', sumOf(scans, 'gone') && `${sumOf(scans, 'gone')} gone`, failed && `${failed} failed`, still ? 'running…' : `took ${tookLong(ended(scans[0]) - new Date(first.scan.started_at))}`]), failed > 0, !failed && !sumOf(scans, 'new')];
+      const row = make('details', {className: 'run' + (idle ? ' idle' : ''), open: open.has(String(first.id))}, make('summary', {}, make('span', {}, when((first.scan || first.llm).started_at)), make('span', {className: bad ? 'bad' : ''}, text)), make('div', {className:'parts'}, ...[...round].reverse().flatMap(p => [...runParts(p).children])));
+      row.dataset.id = first.id;
       return row;
     }));
     $('runs').scrollTop = scroll;
+    drawProgress(state, running || !!coming);
     openProblems = problems;
     drawAlarms(runs);
     lastOf = {};
@@ -2035,7 +2082,7 @@ async function openRuns(){
     $('runnow').disabled = !can || running || coming;
     $('runmsg').textContent = running ? 'Running in the background.' : coming ? 'Starting…' : startedAt && fresh ? 'Done. The board is up to date.' : 'Runs immediately, in addition to the schedule.';
     if (startedAt && !running && fresh) refreshFacts();
-    if ((running || coming) && !$('scanning').hidden) watching = setTimeout(openRuns, 5000);
+    if ((running || coming) && !$('scanning').hidden) watching = setTimeout(openRuns, 2500);
   } catch (error){ $('runmsg').textContent = error.message }
 }
 $('runnow').addEventListener('click', async () => {
