@@ -139,10 +139,10 @@ function calendar(days){
 function you(y){
   const later = [];
   let cards = '';
-  if (y.n >= 5) cards += card('violet', 'send', 'Application Outcomes', 'All applications so far', flow(y), true); else later.push('Application outcomes: from 5 applications');
+  if (y.n) cards += card('violet', 'send', 'Application Outcomes', 'All applications so far', flow(y), true); else later.push('Application outcomes: from the first application');
   if (y.n >= 5 && y.weeks.length >= 2) cards += card('blue', 'chart', 'Applications per Week', 'This week in blue', columns(y.weeks.map(([day, n], i, all) => [(all.length - 1 - i) % 2 ? '' : short(day), n, i === all.length - 1, `Week of ${short(day)}: ${plural(n, 'application')}`, i === all.length - 1 || n === Math.max(...all.map(w => w[1]))]), 'Applications per week'));
   else later.push('Applications per week: from 5 applications in 2 weeks');
-  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'What Gets Answers', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('What gets you answers: from 10 applications');
+  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'What Gets Answers', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('What gets answers: from 10 applications');
   if (y.n) cards += card('violet', 'cal', 'Daily Activity', 'Darker means more: applications, follow-ups, interviews', calendar(y.days), true);
   return stats([['Applied', y.n, y.n ? `${y.thisWeek} this week` : 'none yet'], ['Got an answer', y.n ? share(y.answered, y.n) : '–', `${y.answered} of ${y.n}`], ['Interviews', y.interviews, y.n ? `${share(y.interviews, y.n)} of all` : 'none yet'], ['Usual wait', y.wait == null ? '–' : y.wait ? plural(y.wait, 'day') : 'Same day', 'until the first answer']]) +
     `<div class="grid">${cards}${later.length ? `<div class="empty wide"><b>${cards ? 'More charts unlock with more applications' : 'The charts start with the first application'}</b><ul>${later.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`;
