@@ -130,7 +130,7 @@ export function rank(job, me){
     if (value >= .6 && positive) good.push([value * weight, text]); else if (value < .4) bad.push([(1 - value) * weight, text]);
   }
   // Bad news is told even if this question counts nothing for him. It costs points only by its weight.
-  const free = !!job.proof?.unpaid, length = job.extra?.facts?.length;
+  const free = !!job.proof?.unpaid, length = job.proof?.length || job.extra?.facts?.length;
   if (free && !rules.weights.pay) bad.push([2, UNPAID]);
   if ((free || job.kinds.includes('internship')) && job.hours_min == null && !job.load && !length) bad.push([1, 'The time commitment is unclear: neither the hours nor the length are in the ad']);
   const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, job.posted_on || job.first_seen?.slice(0, 10) || me.today)), sunk = sinks(job, me, rules);
