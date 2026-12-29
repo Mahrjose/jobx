@@ -134,7 +134,7 @@ export function upgraded(step){
   if (SINCE_THEN[step.key]){
     const {schema, max, timeout} = LLM_START.steps.find(s => s.key === step.key), {age, added, changed} = SINCE_THEN[step.key];
     if (step.system.includes(added.trim())) return step;
-    let system = changed.reduce((text, [before, now]) => text.replace(before, () => now), step.system);
+    let system = changed.reduce((text, [before, now]) => text.replace(before, () => now), step.system.replace(/^- label_why:.*\n?/m, '')); // an earlier version of this line goes
     const before = (place, line) => { if (!system.includes(line.trim())) system = system.includes(place) ? system.replace(place, () => line + place) : `${system}\n\n${line.trim()}` };
     before('- preferred_board:', age);
     before(step.key === 'match' ? '- Write why and careful the way you would text a friend' : '- Use the numbers of the jobs.', added);
