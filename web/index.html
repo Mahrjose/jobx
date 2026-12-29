@@ -81,6 +81,8 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 .jobs>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:16px;border-bottom:1px solid var(--rule)}
 h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
+a.self{color:inherit;text-decoration:none}
+.since{white-space:nowrap}
 .by b,.where b,.runners small b{font-weight:700;color:var(--ink)}
 .from{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .from svg{width:15px;height:15px;margin-right:5px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -375,12 +377,16 @@ function cleanTitle(title){
   return title.replace(/\s*[([]?\s*\b(?:[mwdfxi]\s*[/|]\s*){2}[mwdfxi*]\b\s*[)\]]?/gi, ' ').replace(/\s+/g, ' ').replace(/\s+([,.!])/g, '$1').trim() || title;
 }
 function ago(iso){
-  const hours = (Date.now() - new Date(iso)) / 36e5;
-  if (hours < 1) return 'less than an hour ago';
-  if (hours < 24) return `${Math.floor(hours)} h ago`;
-  const days = Math.floor(hours / 24);
-  return days === 1 ? '1 day ago' : `${days} days ago`;
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 6e4)), days = Math.floor(minutes / 1440);
+  return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : days === 1 ? '1 day ago' : `${days} days ago`;
 }
+/** A text with a time in it, which keeps itself right while the page is open. No server is asked for that. */
+function ticking(at, say, props){
+  const e = make('time', {dateTime: new Date(at).toISOString(), ...props}, say());
+  e.say = say;
+  return e;
+}
+setInterval(() => { for (const e of document.querySelectorAll('time')) if (e.say && e.textContent !== e.say()) e.textContent = e.say() }, 20000);
 function day(text){
   const [y, m, d] = text.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', {day:'numeric', month:'short'});
@@ -415,8 +421,16 @@ function passes(job, f){
   return !(f.noqual && job.specialized) && !(f.nolic && job.licence) && !(f.nonight && job.night) && !(f.noweekend && job.weekend);
 }
 /** The day an ad went online. Some sites give an old ad a new date, so the day jobx first saw it counts too. */
-const since = job => [job.posted, job.first_seen?.slice(0, 10)].filter(Boolean).sort()[0] || '', daysOnline = job => since(job) ? daysSince(since(job)) : 0;
-const newer = (a, b) => since(b).localeCompare(since(a)) || (b.first_seen || '').localeCompare(a.first_seen || '') || (b.match?.score ?? 0) - (a.match?.score ?? 0) || a.title.localeCompare(b.title);
+const localDay = at => new Date(at).toLocaleDateString('sv-SE');
+const since = job => [job.posted, job.first_seen && localDay(job.first_seen)].filter(Boolean).sort()[0] || '', daysOnline = job => since(job) ? daysSince(since(job)) : 0;
+/** When an ad went online. exact: the site says the time. found: it only says the day, and jobx found the ad on that day. Otherwise only the day is known. */
+function online(job){
+  const day = since(job);
+  if (job.posted_at && localDay(job.posted_at) === day) return {at: job.posted_at, exact: true};
+  if (job.first_seen && localDay(job.first_seen) === day) return {at: job.first_seen, found: true};
+  return {at: `${day || '1970-01-01'}T12:00:00`};
+}
+const newer = (a, b) => new Date(online(b).at) - new Date(online(a).at) || (b.match?.score ?? 0) - (a.match?.score ?? 0) || a.title.localeCompare(b.title);
 const SORT = {
   best: (a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1) || newer(a, b), // fit and age together, see gold/rank.js
   new: (a, b) => !!a.match?.sunk.length - !!b.match?.sunk.length || newer(a, b), // what breaks a rule comes after everything else
@@ -577,7 +591,7 @@ function companyLink(address){
 const SOCIAL_LINKS = new RegExp(`(?<![\\w.@-])(?:https?://)?(?:[\\w-]+\\.)*(?:${Object.keys(SOCIAL).join('|').replaceAll('.', '\\.')})/[^\\s<>"')]*[^\\s<>"').,;:!?]`, 'gi');
 const isFull = v => Array.isArray(v) ? v.some(Boolean) : !!v;
 const amount = n => n.toLocaleString('de-DE', n % 1 ? {minimumFractionDigits: 2} : {}), range = (a, b) => a === b ? amount(a) : `${amount(a)}–${amount(b)}`;
-const fromDay = d => { const [y, m, n] = d.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, n) }, longDay = d => d.toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+const fromDay = d => { const [y, m, n] = d.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, n) }, longDay = d => d.toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'}), withTime = at => `${longDay(new Date(at))}, ${new Date(at).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}`;
 function detailsOf(job){
   const parts = job.sections || [], items = kind => parts.filter(p => p.kind === kind).flatMap(p => p.items).filter(([k]) => k !== 'h').map(([, text]) => text);
   const tagged = name => job.tags.find(t => t.icon === name && t.color !== 'empty')?.text || '', e = job.estimate, find = pattern => (items('contact').join('\n').match(pattern) || parts.flatMap(p => p.items).map(i => i[1]).join('\n').match(pattern))?.[0] || '';
@@ -607,7 +621,7 @@ function detailsOf(job){
     other: parts.some(p => ['tasks', 'wants'].includes(p.kind)) ? [] : [...items('about'), ...items('contact')], // an ad that could not be sorted
     apply: {via: [email && 'Email', phone && (email ? 'phone' : 'Phone')].filter(Boolean).join(' or '), email, phone},
     company: {name: job.company, website: site || '', links: social},
-    ad: {source: job.source, posted: job.posted && longDay(fromDay(job.posted)), first_seen: job.first_seen && longDay(new Date(job.first_seen))}
+    ad: {source: job.source, posted: job.posted_at ? withTime(job.posted_at) : job.posted && longDay(fromDay(job.posted)), first_seen: job.first_seen && withTime(job.first_seen)}
   };
   const pick = (empty, ...from) => Array.isArray(empty) || typeof empty === 'string' ? from.find(isFull) ?? from.at(-1) ?? empty : Object.fromEntries(Object.keys(empty).map(k => [k, pick(empty[k], ...from.map(f => f?.[k]))]));
   return pick(EMPTY, job.details, now);
@@ -725,7 +739,7 @@ function kmBetween(a, b){
 }
 function measure(){
   const home = getHome();
-  for (const job of jobs){
+  for (const job of guest ? [...jobs, guest] : jobs){
     job.fromHome = !!home && job.lat != null && !job.remote;
     job.dist = job.fromHome ? kmBetween(home, job) : job.km;
   }
@@ -755,13 +769,31 @@ function whereOf(job, short){
   return [...parts, far && (town ? ' · ' + far : far + ' away')];
 }
 // The site a job came from.
+/** "posted 25 min ago", "found 5 h ago", "posted yesterday", "posted 17 Dec". */
+function posted(job){
+  if (!since(job)) return '';
+  const {at, exact, found} = online(job), time = new Date(at).toLocaleString('en-GB', {day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
+  const say = () => { const days = daysOnline(job); return (exact || found) && Date.now() - new Date(at) < 864e5 ? `${exact ? 'posted' : 'found'} ${ago(at)}` : 'posted ' + (days < 1 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? `${days} days ago` : day(since(job))) };
+  const e = ticking(at, say, {className:'since'});
+  e.dataset.why = exact ? `Posted on ${time}` : found ? `Found on ${time}. The site only names the day.` : `Posted on ${longDay(fromDay(since(job)))}`;
+  return e;
+}
 const from = job => job.source ? make('span', {className:'from', title: 'Found on ' + job.source}, icon('site'), job.source) : '';
+/** Every job has an address of its own: /job/stellenwerk-281932. */
+const addressOf = id => '/job/' + encodeURIComponent(id);
+/** The title as a real link, so it can be copied or opened in a new tab. A normal click opens the window. */
+function linkTo(job){
+  const a = make('a', {className:'self', href: addressOf(job.id), lang: langOf(job)}, titleOf(job));
+  a.addEventListener('click', event => { if (event.ctrlKey || event.metaKey || event.shiftKey) return; event.preventDefault(); show(job) });
+  return a;
+}
 function head(job, extra){
-  return make('div', {className:'head'}, make('h2', {}, make('span', {lang: langOf(job)}, titleOf(job)), noteIcon(job)),
-    make('p', {className:'by'}, ...whereOf(job), extra ? ' · ' + extra : '', job.source ? '\u2002' : '', from(job)));
+  return make('div', {className:'head'}, make('h2', {}, linkTo(job), noteIcon(job)),
+    make('p', {className:'by'}, ...whereOf(job), job.source ? '\u2002' : '', from(job), extra ? ' · ' : '', extra));
 }
 // ---- The job in a window of its own, on top of the blurred board ----
-let boxJob = null, noteOpen = false;
+let boxJob = null, noteOpen = false, guest = null; // guest: opened by its address, but not in any list
+const jobOf = id => jobs.find(j => j.id === id) || (guest?.id === id ? guest : undefined);
 const box = $('jobbox');
 let helper = null; // the Assistant, only with the backend
 /** Finishes a card. In the list it opens the window, in the window it shows everything. */
@@ -777,7 +809,7 @@ function finish(li, acts, job, content, inBox){
 }
 function drawBox(){
   if (!boxJob || typingIn($('jobinside'))) return;
-  const job = jobs.find(j => j.id === boxJob);
+  const job = jobOf(boxJob);
   if (!job) return box.close();
   const inside = $('jobinside'), same = inside.dataset.id === job.id, at = box.scrollTop, card = (TRACKED.includes(stateOf(job)) ? application : row)(job, true), close = button('', () => box.close());
   close.append(icon('close'));
@@ -813,7 +845,7 @@ function openNote(open, quiet){
   noteOpen = open;
   note.hidden = !open;
   box.querySelector('.opennote').setAttribute('aria-expanded', open);
-  labelNote(box.querySelector('.opennote'), jobs.find(j => j.id === boxJob));
+  labelNote(box.querySelector('.opennote'), jobOf(boxJob));
   if (quiet) return;
   showTip(null);
   if (open){ area.focus(); area.setSelectionRange(area.value.length, area.value.length) }
@@ -825,22 +857,24 @@ document.addEventListener('keydown', event => { // the first Escape closes the n
   openNote(false);
   box.querySelector('.opennote').focus();
 });
-function show(job){
+function show(job, step = true){ // step: false if the browser is at its address already
   if (boxJob !== job.id) noteOpen = false;
   boxJob = job.id;
   drawBox();
-  if (box.open) return;
+  document.title = `${cleanTitle(job.title)} · jobx`;
+  if (box.open) return window.history.replaceState({job: job.id}, '', addressOf(job.id));
   const typing = helper?.panel.contains(document.activeElement);
   box.append($('tip'), $('toast'), ...helper ? [helper.panel] : []); // whatever is not in the window lies under the blur
   box.showModal();
   box.focus(); // not the close button, which would start with a ring around it
   helper?.moved(typing);
-  window.history.pushState({job: job.id}, ''); // so the back button of a phone closes the window, not the page
+  if (step) window.history.pushState({job: job.id}, '', addressOf(job.id)); // so the back button of a phone closes the window, not the page
 }
 box.addEventListener('click', event => { if (event.target === box) box.close() });
 box.addEventListener('close', () => {
   const id = boxJob;
   boxJob = null;
+  document.title = PAGE_NAME;
   noteOpen = false;
   delete $('jobinside').dataset.id;
   $('jobinside').replaceChildren();
@@ -852,7 +886,7 @@ box.addEventListener('close', () => {
 });
 function row(job, inBox){
   const state = stateOf(job);
-  const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : job.posted && 'posted ' + day(since(job))), warning(job), facts(job), payEstimate(job));
+  const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : posted(job)), warning(job), facts(job), payEstimate(job));
   if (!inBox && state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Further down because: '), job.match.sunk.join(' · ')));
   const acts = make('div', {className:'acts'}, adLink(job, true));
   for (const [key, off, on] of [['saved','Save','Saved'],['applied','Mark as Applied','Applied'],['hidden','Hide','Hidden']]){
@@ -996,7 +1030,7 @@ function lead(job){
   const open = make('button', {type:'button'}, 'Open Job'), known = job.tags.filter(t => !t.unknown).slice(0, 5);
   open.setAttribute('aria-haspopup', 'dialog');
   open.addEventListener('click', () => show(job));
-  return make('div', {className:'lead'}, ...[job.judge && make('span', {className:'verdict'}, VERDICT[job.judge.verdict]), make('h4', {lang: langOf(job)}, titleOf(job)), make('p', {className:'where'}, ...whereOf(job)),
+  return make('div', {className:'lead'}, ...[job.judge && make('span', {className:'verdict'}, VERDICT[job.judge.verdict]), make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job)),
     known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Check First', job.judge?.careful, 'ask'),
     make('div', {className:'do'}, open, button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
 }
@@ -1134,10 +1168,13 @@ function render(enter){
 
 // Every tab has its own address, like /applied. New is the start page.
 function pathOf(key){ return key === 'new' ? '/' : '/' + key }
+const PAGE_NAME = document.title;
 function tabNow(){ return TABS.find(([key]) => pathOf(key) === location.pathname)?.[0] || 'new' }
 function go(key){ tab = key; shown = PAGE; render(true) }
 addEventListener('popstate', () => {
-  if (box.open && !window.history.state?.job) return box.close();
+  const id = window.history.state?.job;
+  if (id){ const job = jobOf(id); return job && show(job, false) } // forwards again
+  if (box.open) box.close();
   if (tabNow() !== tab) go(tabNow());
 });
 
@@ -1242,6 +1279,20 @@ function showFeed(meta, list){
   loadMine();
   fillFields();
   render(first);
+  openLinked();
+}
+let wanted = decodeURIComponent(location.pathname.match(/^\/job\/([^/]+)$/)?.[1] || '');
+/** The page was opened with the address of a job. It can also be one that is offline, hidden or a double. sure: the list is the newest one, so what is missing is asked for. */
+async function openLinked(sure){
+  if (!wanted || !feedReady) return;
+  const id = wanted;
+  let job = jobOf(id) || jobs.find(j => j.twins?.includes(id));
+  if (!job && !sure) return;
+  wanted = '';
+  if (!job && window.jobx) { job = guest = await window.jobx.one(id).catch(() => null); measure() }
+  if (!job) return toast('This job is not on the board anymore', null, true);
+  if (job !== guest){ window.history.replaceState(null, '', pathOf(stateOf(job))); go(stateOf(job)) }
+  show(job);
 }
 /** The list comes without the texts of the ads. They follow in the background, or at once for a job that is opened. */
 const waits = job => !!job.mark && !('sections' in job);
@@ -1260,7 +1311,7 @@ async function loadTexts(){
 }
 async function file(name){
   if (window.jobx) return window.jobx.file(name);
-  const answer = await fetch(`board-data/${name}.json`, {cache:'no-cache'});
+  const answer = await fetch(`/board-data/${name}.json`, {cache:'no-cache'});
   if (!answer.ok) throw new Error(name + ' ' + answer.status);
   return answer.json();
 }
@@ -1274,7 +1325,8 @@ async function loadJobs(){
       showFeed(meta, window.jobx ? await window.jobx.list(meta) : (await Promise.all(Array.from({length: meta.parts}, (_, i) => file('p' + i)))).flatMap(p => p.jobs));
     updated = meta.updated;
     loadTexts();
-    $('status').textContent = updated ? `Jobs checked ${ago(updated)}` : 'No scan yet';
+    $('status').replaceChildren(updated ? ticking(updated, () => `Last scanned ${ago(meta.updated)}`, {ariaLive:'off'}) : 'No scan yet');
+    openLinked(true);
   } catch {
     $('status').textContent = feedReady ? 'Can’t check for new jobs right now.' + (updated ? ` Showing jobs from ${ago(updated)}.` : '') : 'Can’t load the jobs. Reload the page to try again.';
     if (feedReady) loadTexts(); // the ones this device kept
@@ -1282,14 +1334,14 @@ async function loadJobs(){
   loading = false;
 }
 tab = tabNow();
-if (window.history.state?.job) window.history.replaceState(null, ''); // reloaded while a job was open
+if (wanted) window.history.replaceState(null, '', '/'); // the job opens on top of the board, so closing it leads there
 loadMine();
 if (window.jobx) window.jobx.recall('english').then(kept => { if (kept instanceof Map && kept.size){ english = kept; redraw() } });
 if (window.jobx) helper = startAssistant({make, icon, stateOf, show, mark, findJob: id => jobs.find(j => j.id === id), titleOf});
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
 addEventListener('jobx-changed', () => { loadMine(); render() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs() });
-setInterval(loadJobs, 10 * 60 * 1000);
+setInterval(loadJobs, 5 * 60 * 1000);
 render();
 loadJobs();
 }

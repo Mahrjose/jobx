@@ -6,6 +6,7 @@
 /declined / 200
 /hidden / 200
 /gone / 200
+/job/* / 200
 /manage/matching /manage 200
 /manage/scanning /manage 200
 /manage/sources /manage 200
