@@ -221,7 +221,14 @@ a.self{color:inherit;text-decoration:none}
 .pickers .sign.side{background:light-dark(#ffecc2,#4a3508);color:light-dark(#7a4d00,#ffcf66)}
 .pickers .sign svg{width:28px;height:28px;padding:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lead{padding:12px 18px 18px;border-bottom:1px solid var(--rule)}
-.lead .verdict{display:inline-block;margin:0 0 6px;padding:1px 9px;border-radius:6px;font-size:14px;font-weight:700;background:var(--blue);color:var(--bg)}
+.verdict{display:inline-block;flex:none;margin-right:8px;padding:1px 9px;border-radius:6px;font-size:14px;font-weight:700;cursor:help;background:light-dark(#e6e9ef,#2a3040);color:var(--ink)}
+.lead .verdict,.runners .verdict{margin:0}
+.verdict.first{background:var(--blue);color:var(--bg)}
+.verdict.good{background:light-dark(#d9f2e2,#17382a);color:light-dark(#0a5a30,#8fe3b3)}
+.verdict.maybe{background:light-dark(#ffecc2,#43330f);color:light-dark(#6f4600,#ffd47d)}
+.lead .top{display:flex;gap:10px;align-items:center;margin-bottom:6px;font-size:14px;color:var(--soft)}
+.lead .top .n{font-weight:700;font-variant-numeric:tabular-nums}
+.lead .top .since{margin-left:auto}
 .lead h4{margin:0;font-size:20px;line-height:1.25;text-wrap:balance;overflow-wrap:anywhere}
 .lead .where{margin:4px 0 0;color:var(--soft)}
 .lead .facts{margin-top:12px}
@@ -235,7 +242,13 @@ a.self{color:inherit;text-decoration:none}
 .box p{grid-column:2;margin:0;max-width:60ch}
 .lead .do{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .lead .do button:first-child{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.runners{margin:0;padding:0;list-style:none}
+.runners{position:relative;margin:0;padding:0;list-style:none;overflow-y:auto;scrollbar-width:thin}
+.runners.goeson{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),#0000);mask-image:linear-gradient(#000 calc(100% - 44px),#0000)}
+.runners .line{display:flex;gap:4px 10px;align-items:baseline;min-width:0}
+.runners .line b{flex:1;min-width:0}.runners .line small{min-width:0}
+.runners .since{flex:none;font-size:14px;color:var(--soft)}
+.runners .verdict{padding:0 7px;font-size:12px;line-height:1.6}
+.pickers.none>h3{padding-bottom:14px}#matchcards.one .none{color:var(--soft)}
 .runners li{display:flex;align-items:stretch}
 .runners li+li{border-top:1px solid var(--rule)}
 .runners button{border:0;background:none;border-radius:0;color:inherit}
@@ -253,7 +266,7 @@ a.self{color:inherit;text-decoration:none}
 #looks .runners .n{display:none}#looks .runners .open{grid-template-columns:minmax(0,1fr)}
 #matchcards.one .runners{display:grid;grid-template-columns:1fr 1fr}
 #matchcards.one .runners li+li{border-top:0}#matchcards.one .runners li:nth-child(n+3){border-top:1px solid var(--rule)}
-@media(max-width:820px){#matchcards,#matchcards.one .runners{grid-template-columns:minmax(0,1fr)}#matchcards.one .runners li+li{border-top:1px solid var(--rule)}.runners b{white-space:normal}}
+@media(max-width:820px){#matchcards,#matchcards.one .runners{grid-template-columns:minmax(0,1fr)}#matchcards.one .runners li+li{border-top:1px solid var(--rule)}.runners b{white-space:normal}.runners .line{flex-wrap:wrap}.runners .line:first-of-type{flex-wrap:nowrap}.runners .line small{white-space:normal}}
 #picked>li:last-child{border-bottom:0}
 #jobbox{width:min(980px,100vw - 32px);max-width:none;max-height:calc(100dvh - 56px);margin:auto;padding:0;border:0;border-radius:14px;background:var(--panel);color:var(--ink);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 80px #0007;outline:0}
 #jobbox::backdrop{background:light-dark(#10182a59,#000000a6);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
@@ -273,7 +286,6 @@ html:has(#jobbox[open]){overflow:hidden;scrollbar-gutter:stable}
 #jobbox .jobs>li{padding:14px 22px 26px;border:0;cursor:auto;background:none}
 #jobbox .more{animation:none}
 #jobinside:not(.still){animation:enter .2s ease-out}
-.verdict{display:inline-block;margin-right:8px;padding:2px 10px;border-radius:6px;font-weight:700;background:light-dark(#dfe9ff,#1d3157);color:light-dark(#12439f,#b3ccff)}
 .glance h3 small{margin-left:auto;font-size:14px;font-weight:400;color:var(--soft)}
 .glance dl.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:none}
 .glance .three div+div{border-left:1px solid var(--rule)}
@@ -656,7 +668,7 @@ function shouldYou(job){
   const alike = (list, seen = new Set()) => list.filter(t => { const start = t.slice(0, 40); return !seen.has(start) && seen.add(start) }); // the Advisor quotes the same catches
   const cell = (sign, name, list, none) => make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: list.length ? '' : 'na'}, list.length ? points(list) : none));
   return make('section', {className:'glance'}, make('div', {}, make('h3', {}, make('span', {className:'sign green'}, icon('star')), 'Should You Apply?', make('small', {}, `${job.fits ?? m.score} of 100`)),
-    a ? make('p', {}, make('span', {className:'verdict'}, VERDICT[a.verdict]), a.why || '') : ''),
+    a ? make('p', {}, label(job), a.why || '') : ''),
   make('dl', {className:'three'}, cell('check', 'Pros', m.good, 'Nothing stands out'), cell('close', 'Cons', uniq([...m.sunk, ...m.bad]), 'Nothing found'),
     cell('bell', 'Check First', alike(uniq([a?.careful, daysOnline(job) >= OLD_AD && !/still (?:open|free|available)/i.test(a?.careful || '') && `Online for ${longTime(daysOnline(job))}, so ask if it is still open`, ...(job.details?.checks || []), ...(a?.hints || [])])), 'Nothing special')),
   m.unknown.length ? make('p', {className:'missing'}, make('b', {}, 'Not in the ad: '), m.unknown.join(', ')) : '');
@@ -1002,52 +1014,96 @@ function applications(rows){
 }
 
 // ---- Top matches: the jobs the collector gave a "match", best first ----
-const PICKS = 5;
+const PICKS = 15, RECENT = 30, ROWS = 4; // jobs in one list, days online, and rows you see without scrolling
 let matchNote = '';
 const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
 const VERDICT = {first: 'Apply First', good: 'Worth Applying', maybe: 'Maybe', skip: 'Skip It', look: 'Worth a Look'};
+const MEANS = {first: 'The best chance in this list right now.', good: 'A real chance, and nothing speaks clearly against it.', maybe: 'Possible, but with one real doubt.', skip: 'Little chance, or it does not work out.', look: 'It breaks a rule, but it could still be worth it.'};
 const MATCH_GROUPS = [['tech', 'In Your Field', 'code', 'M8 7l-5 5 5 5M16 7l5 5-5 5'], ['service', 'Side Jobs', 'side', 'M4 8h16v12H4zM9 8V5h6v3M4 13h16']];
-const isOpen = job => stateOf(job) === 'new' && !job.gone;
-/** The best of one group. What the Advisor recommends comes first, in its order. What it would skip never gets in. Only if it named fewer than three, the calculated score fills up. */
+const isOpen = job => stateOf(job) === 'new' && !job.gone, recent = job => daysOnline(job) <= RECENT;
+/** The best of one group, nothing older than a month and nothing to fill it up. What the Advisor recommends comes first, in its order. What it or the selection before it turned down never gets in. */
 function picksOf(track){
-  const all = jobs.filter(j => j.track === track && isOpen(j) && j.match && !j.match.sunk.length);
+  const all = jobs.filter(j => j.track === track && isOpen(j) && j.match && !j.match.sunk.length && recent(j));
   const said = all.filter(j => ['first', 'good', 'maybe'].includes(j.judge?.verdict)).sort((a, b) => a.judge.place - b.judge.place);
-  const rest = all.filter(j => !j.judge).sort((a, b) => b.match.score - a.match.score || newer(a, b));
-  // A new job that fits does not wait for the Advisor. It stands before what the Advisor only calls a maybe.
-  const fresh = rest.filter(j => daysOnline(j) <= 2 && j.match.score >= 50), sure = said.filter(j => j.judge.verdict !== 'maybe'), some = [...sure, ...fresh, ...said.filter(j => j.judge.verdict === 'maybe')];
-  return {all: all.length, picks: [...some, ...rest.filter(j => !fresh.includes(j)).slice(0, Math.max(0, 3 - some.length))].slice(0, PICKS)};
+  // Not compared yet, or the Advisor is off: only a good fit. A new one stands before what the Advisor only calls a maybe.
+  const rest = all.filter(j => !j.judge && !j.passed && j.match.verdict === 'top').sort((a, b) => b.match.score - a.match.score || newer(a, b)), fresh = rest.filter(j => daysOnline(j) <= 2);
+  return {all: all.length, picks: [...said.filter(j => j.judge.verdict !== 'maybe'), ...fresh, ...said.filter(j => j.judge.verdict === 'maybe'), ...jobs.some(j => j.judge) ? [] : rest.filter(j => !fresh.includes(j))].slice(0, PICKS)};
 }
 const reasonOf = job => job.judge?.why || job.match.good.slice(0, 3).join(' · ');
 const hide = job => { const b = make('button', {type:'button', className:'off', title:'Hide this job'}, icon('close')); b.setAttribute('aria-label', 'Hide ' + cleanTitle(job.title)); b.addEventListener('click', () => mark(job, 'hidden')); return b };
-function runner(job, n){
-  const b = make('button', {type:'button', className:'open'}, make('span', {className:'n'}, String(n)), make('b', {lang: langOf(job)}, titleOf(job)), make('small', {}, ...whereOf(job, true)), make('span', {className:'why'}, reasonOf(job)));
-  b.setAttribute('aria-haspopup', 'dialog');
-  b.addEventListener('click', () => show(job));
-  return make('li', {}, b, turnButton(job, 'off'), hide(job));
+/** "Apply First" and so on. Hovering says what it means and why this job got it. */
+function label(job, inButton){
+  const v = job.judge?.verdict;
+  if (!VERDICT[v]) return null;
+  const e = make('span', {className: 'verdict ' + v}, VERDICT[v]);
+  e.dataset.why = [MEANS[v], job.judge.label_why].filter(Boolean).join('\n');
+  if (!inButton){ e.tabIndex = 0; e.setAttribute('aria-description', e.dataset.why) }
+  return e;
+}
+/** A job in one or two lines. open: what a click does, otherwise the window opens. */
+function runner(job, n, open){
+  const b = make('button', {type:'button', className:'open'}, ...[make('span', {className:'n'}, String(n)), make('span', {className:'line'}, make('b', {lang: langOf(job)}, titleOf(job)), posted(job)), make('span', {className:'line'}, label(job, true) || '', make('small', {}, ...whereOf(job, true))), make('span', {className:'why'}, reasonOf(job))]);
+  if (!open) b.setAttribute('aria-haspopup', 'dialog');
+  b.addEventListener('click', () => open ? open() : show(job));
+  const li = make('li', {}, b, turnButton(job, 'off'), hide(job));
+  li.dataset.job = job.id;
+  return li;
 }
 const reasonBox = (look, sign, name, text, className) => text && make('div', {className: 'box ' + look}, make('h5', {}, icon(sign), name), make('p', {className}, text));
-function lead(job){
+function lead(job, n){
   const open = make('button', {type:'button'}, 'Open Job'), known = job.tags.filter(t => !t.unknown).slice(0, 5);
   open.setAttribute('aria-haspopup', 'dialog');
   open.addEventListener('click', () => show(job));
-  return make('div', {className:'lead'}, ...[job.judge && make('span', {className:'verdict'}, VERDICT[job.judge.verdict]), make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job)),
+  return make('div', {className:'lead'}, ...[make('div', {className:'top'}, make('span', {className:'n'}, String(n)), label(job) || '', posted(job)), make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job)),
     known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Check First', job.judge?.careful, 'ask'),
     make('div', {className:'do'}, open, button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
 }
+const opened = {}; // group -> the job that is shown in full, the first one unless another was clicked
+const listOf = track => $('matchcards').querySelector(`[data-track="${track}"] .runners`);
+/** Shows another job of the list in full. The one before goes back to its place, and the list does not jump. */
+function openPick(track, job){
+  const list = listOf(track), at = list.scrollTop, still = [...list.children].find(li => li.dataset.job !== job.id && li.offsetTop >= at), gap = still && still.offsetTop - at;
+  opened[track] = job.id;
+  drawMatches();
+  const same = still && [...listOf(track).children].find(li => li.dataset.job === still.dataset.job), card = $('matchcards').querySelector(`[data-track="${track}"]`);
+  if (same) listOf(track).scrollTop = same.offsetTop - gap;
+  if (card.getBoundingClientRect().top < 0) card.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  card.querySelector('h4 a').focus({preventScroll:true});
+}
+/** The list is as high as its first rows, the others are scrolled to. */
+function fitLists(){
+  for (const list of $('matchcards').querySelectorAll('.runners')){
+    const next = list.children[ROWS];
+    list.style.maxHeight = next ? `${next.offsetTop + 34}px` : ''; // the next one peeks out
+    list.classList.toggle('goeson', !!next && list.scrollTop + list.clientHeight < list.scrollHeight - 4);
+  }
+}
+addEventListener('resize', fitLists);
+document.fonts?.ready.then(fitLists);
+function groupHead(name, sign, path, count){
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); line.setAttribute('d', path); svg.append(line);
+  return make('h3', {}, make('span', {className: 'sign ' + sign}, svg), name, make('small', {}, count));
+}
 function drawMatches(){
-  const kind = $('kind').value, groups = tab === 'new' ? MATCH_GROUPS.filter(([track]) => !kind || track === kind).map(g => [...g, picksOf(g[0])]).filter(g => g[4].picks.length) : [];
+  const kind = $('kind').value, all = tab === 'new' && jobs.some(j => j.match) ? MATCH_GROUPS.filter(([track]) => !kind || track === kind).map(g => [...g, picksOf(g[0])]) : [], groups = all.filter(g => g[4].picks.length), empty = all.filter(g => !g[4].picks.length);
   // Jobs that sank, but that the Advisor would still look at.
-  const looks = groups.length ? jobs.filter(j => j.judge?.verdict === 'look' && isOpen(j) && (!kind || j.track === kind)).sort((a, b) => a.judge.place - b.judge.place) : [];
-  $('matches').hidden = !groups.length;
-  if (!groups.length) return;
-  const picked = groups.reduce((n, g) => n + g[4].picks.length, 0), all = groups.reduce((n, g) => n + g[4].all, 0);
-  $('matchnote').textContent = `The best ${picked} of ${all} jobs that break none of your rules` + (matchNote ? ' · ' + matchNote : '');
+  const looks = all.length ? jobs.filter(j => j.judge?.verdict === 'look' && isOpen(j) && recent(j) && (!kind || j.track === kind)).sort((a, b) => a.judge.place - b.judge.place) : [];
+  $('matches').hidden = !all.length;
+  if (!all.length) return;
+  const picked = groups.reduce((n, g) => n + g[4].picks.length, 0), of = all.reduce((n, g) => n + g[4].all, 0);
+  $('matchnote').textContent = (picked ? `The best ${picked} of ${of} jobs from the last ${RECENT} days that break none of your rules` : 'Nothing stands out right now. New ads are compared as they come in.') + (matchNote ? ' · ' + matchNote : '');
   $('matchcards').classList.toggle('one', groups.length === 1);
-  $('matchcards').replaceChildren(...groups.map(([, name, sign, path, {picks, all}]) => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); line.setAttribute('d', path); svg.append(line);
-    return make('div', {className:'pickers'}, make('h3', {}, make('span', {className: 'sign ' + sign}, svg), name, make('small', {}, `${picks.length} of ${all}`)), lead(picks[0]), picks.length > 1 ? make('ol', {className:'runners'}, ...picks.slice(1).map((j, i) => runner(j, i + 2))) : '');
-  }));
+  const before = Object.fromEntries(all.map(([track]) => [track, listOf(track)?.scrollTop || 0]));
+  $('matchcards').replaceChildren(...groups.map(([track, name, sign, path, {picks, all}]) => {
+    const now = Math.max(0, picks.findIndex(j => j.id === opened[track])), list = picks.length > 1 && make('ol', {className:'runners'}, ...picks.map((j, i) => i === now ? '' : runner(j, i + 1, () => openPick(track, j))));
+    if (list) list.addEventListener('scroll', fitLists, {passive:true});
+    const card = make('div', {className:'pickers'}, groupHead(name, sign, path, `${picks.length} of ${all}`), lead(picks[now], now + 1), list || '');
+    card.dataset.track = track;
+    return card;
+  }), ...groups.length ? empty.map(([, name, sign, path]) => make('div', {className:'pickers none'}, groupHead(name, sign, path, 'Nothing stands out right now'))) : []);
+  fitLists();
+  for (const [track] of groups) if (before[track] && listOf(track)) listOf(track).scrollTop = before[track];
   $('looks').hidden = !looks.length;
   $('looks').replaceChildren(...looks.length ? [make('div', {className:'pickers'}, make('h3', {}, 'Break a Rule, but Worth a Look'), make('ol', {className:'runners'}, ...looks.map((j, i) => runner(j, i + 1))))] : []);
 }
