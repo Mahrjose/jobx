@@ -1,5 +1,6 @@
 // Gold -> board: what the board shows about a job, ready to draw. Nothing personal is in here, that is the ranking.
 // A tag is {icon, text, color}, plus "why" with the sentence of the ad it comes from.
+import {howToApply} from '../../../web/apply.js';
 import {rx, timeOf} from '../silver/text.js';
 import {cefr} from '../silver/levels.js';
 import {companyOf} from './company.js';
@@ -109,7 +110,7 @@ export function toCard(job, others, year = new Date().getUTCFullYear()){
     pay: monthly, hours, german: job.german, licence: !!(job.licence || job.own_car), night, weekend, specialized: warn.some(a => !/Licence|Car/.test(a.text)), posted: job.posted_on, posted_at: timeOf(job.posted_raw), ends: job.apply_until, start: job.starts_on, contract: null,
     tags, alerts: warn, estimate: estimate({pay: monthly, hours, mini: (job.kinds || []).includes('mini')}, year), sections: parted,
     details: {
-      ...extra, checks: checksOf(job),
+      ...extra, checks: checksOf(job), way: howToApply([job.text, job.url].filter(Boolean).join('\n')), // from the whole ad: the sections leave out headings like "Ansprechpartner"
       glance: {when: [parts.map(p => names[p]).join(', ') || (job.flexible ? 'Flexible' : ''), parts.length && job.flexible ? 'Flexible hours' : ''], ...(job.starts_now && !job.starts_on && {start: ['Right away']}), ...(job.proof?.unpaid && {pay: ['Unpaid']}), ...(!pay && job.tariff && {pay: ['By tariff', job.tariff]}),
         papers: [[(job.licence || job.own_car) && 'Driving licence', ...(job.papers || [])].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase())], ...more},
       papers: [job.licence && 'Driving licence', job.own_car && 'Own car', ...(job.papers || []).map(p => p.replace(/^./, c => c.toUpperCase()))].filter(Boolean),

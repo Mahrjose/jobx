@@ -45,7 +45,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   const onPhone = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   /** What the ad says, with what the reading of the ad found where the text itself has nothing. */
   function wayOf(which){
-    const found = howToApply([jobValue(which, 'text'), which.url].join('\n')), a = apply(which);
+    const found = which.details?.way || howToApply([jobValue(which, 'text'), which.url].join('\n')), a = apply(which);
     return {...found, email: found.email || a.email || '', phone: found.phone || (a.phone !== found.whatsapp && a.phone) || '', person: found.person || (a.person ? {name: a.person, form: '', email: ''} : null)};
   }
   const plainName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
