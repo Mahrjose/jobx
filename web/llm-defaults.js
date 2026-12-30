@@ -48,7 +48,7 @@ export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: 
 export const ROLES = [
   ['Automatic', [['read','Reader','Reads each new ad: tasks, requirements, facts hidden in the text, and insights.', true], ['shortlist','Shortlister','Reviews the notes on the 60 best jobs and selects the ones worth comparing.', true],
     ['lookup','Fact Finder','Checks the ad for whatever the Shortlister still wants to know.', true], ['match','Advisor','Compares the shortlist side by side: where to apply first, why, and what to watch out for.', true],
-    ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Summarises the market on the Insights page, once a day.', true]]],
+    ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Writes the key takeaways on the Insights page, at most once an hour.', true]]],
   ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['translate','Translator','Puts a card into English when its Translate button is pressed.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
 ];
 export const LLM_START = {
@@ -60,7 +60,7 @@ export const LLM_START = {
     stepOf({id:'lookup', name:'Fact Finder', key:'lookup', fixed:true, about:'Looks up in the ad what the Shortlister wants to know.', after:'shortlist', model: CHEAP, effort:'none', max: 1500, backup:'main', backupModel: SPARE, system: LOOKUP_SYSTEM, user: LOOKUP_USER, schema: LOOKUP_SCHEMA}),
     stepOf({id:'match', name:'Advisor', key:'match', fixed:true, about:'Compares the picked jobs with each other and with your profile.', after:'lookup', effort:'medium', timeout: 120, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 16000}),
     stepOf({id:'watch', name:'Source Watcher', key:'watch', fixed:true, about:'Explains why a source stopped working. Code notices it, the model only explains.', system: WATCH_SYSTEM, user: WATCH_USER, schema: WATCH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
-    stepOf({id:'market', name:'Market Insights', key:'market', fixed:true, about:'Says on the Insights page what all ads together mean for you, once a day.', trigger:'manual', system: MARKET_SYSTEM, user: MARKET_USER, schema: MARKET_SCHEMA, effort:'low', max: 2000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
+    stepOf({id:'market', name:'Market Insights', key:'market', fixed:true, about:'Writes the key takeaways on the Insights page, at most once an hour.', trigger:'manual', system: MARKET_SYSTEM, user: MARKET_USER, schema: MARKET_SCHEMA, effort:'low', max: 2000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'assistant', name:'Assistant', key:'assistant', fixed:true, about:'Answers questions about your jobs and drafts applications. It never changes or sends anything itself.', trigger:'manual', system: ASK_SYSTEM, user: ASK_USER, schema: ASK_SCHEMA, effort:'low', max: 5000, timeout: 60, retries: 1, reuse: false, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'translate', name:'Translator', key:'translate', fixed:true, about:'Puts a card into English, only when its button is pressed.', trigger:'manual', model: CHEAP, effort:'none', max: 8000, timeout: 60, retries: 1, backup:'main', backupModel: SPARE, system: TRANSLATE_SYSTEM, user: '{{texts}}', schema: TRANSLATE_SCHEMA}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
@@ -123,6 +123,8 @@ const SINCE_THEN = {};
 /** Saved settings may be from before a role existed. Those get our start for it. */
 export const withAllSteps = steps => [...steps.map(upgraded), ...LLM_START.steps.filter(s => !steps.some(x => x.key === s.key)).map(s => structuredClone(s))];
 export function upgraded(step){
+  // Until 30 December 2026 the takeaways talked like a friend and told him to add skills he may not have.
+  if (step.key === 'market' && step.system.includes('Write like a friend who knows numbers')) return {...step, system: MARKET_SYSTEM, versions: [{at: '2026-12-30T05:00:00Z', system: step.system, user: step.user, note: 'before the report style'}, ...(step.versions || [])].slice(0, 20)};
   if (step.key === 'read' && (!step.schema?.includes('"insights"') || OLD_READER.some(t => step.system.includes(t)))){
     const {system, user, schema, max} = LLM_START.steps.find(s => s.key === 'read');
     return {...step, system, user, schema, max, versions: [{at: '2026-12-28T03:00:00Z', system: step.system, user: step.user, note: 'before the new Reader'}, ...(step.versions || [])].slice(0, 20)};
