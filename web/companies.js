@@ -18,7 +18,7 @@ export function overview(list, now = Date.now()){
   if (old[0]) facts.push(['Longest in business', old[0], `Since ${old[0].since}, according to its website.`]);
   if (boards[0]) facts.push(['On the most job boards', [...boards].sort((a, b) => b.boards.length - a.boards.length)[0], '']);
   for (const f of facts) if (f[0].startsWith('On the most')) f[2] = `${f[1].boards.join(', ')}. ${plural(boards.length, 'company advertises', 'companies advertise')} on more than one board.`;
-  return {all: list.length, open: open.length, fresh: fresh.length, boards: boards.length, careers, both: both.length, industries: [...industries].map(([name, [n, jobs]]) => [name, n, jobs]).sort((a, b) => b[1] - a[1]), facts};
+  return {all: list.length, open: open.length, since: list.reduce((min, c) => c.since_ad < min ? c.since_ad : min, new Date(now).toISOString()), fresh: fresh.length, boards: boards.length, careers, both: both.length, industries: [...industries].map(([name, [n, jobs]]) => [name, n, jobs]).sort((a, b) => b[1] - a[1]), facts};
 }
 const SORTS = {jobs: ['Most open jobs', (a, b) => b.open - a.open || b.ads - a.ads], fresh: ['Newest first', (a, b) => new Date(b.since_ad) - new Date(a.since_ad)], name: ['Name', (a, b) => a.name.localeCompare(b.name, 'de')], staff: ['Largest first', (a, b) => (b.staff || 0) - (a.staff || 0)]};
 const plain = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
@@ -50,7 +50,7 @@ const row = (c, esc) => `<details class="company" data-company="${esc(c.id)}"><s
 export function companiesPage({companies: list, waiting}, want, {esc, card, stats, bars}){
   const o = overview(list), found = filtered(list, want), shown = found.slice(0, want.most), described = list.filter(c => c.profile).length;
   const option = (value, text, now) => `<option value="${esc(value)}"${value === now ? ' selected' : ''}>${esc(text)}</option>`;
-  return stats([['Companies', o.all, `${o.open} with open jobs`], ['New this week', o.fresh, 'first ad in 7 days'], ['On several boards', o.boards, 'with open jobs'], ['Own careers page', o.careers, `of ${o.open} hiring`]]) + '<div class="grid">' +
+  return stats([['Companies', o.all, `${o.open} with open jobs`], Date.now() - new Date(o.since) > 9 * DAY ? ['New this week', o.fresh, 'first ad in 7 days'] : ['New this week', '–', `counting since ${short(o.since)}`], ['On several boards', o.boards, 'with open jobs'], ['Own careers page', o.careers, `of ${o.open} hiring`]]) + '<div class="grid">' +
     (o.facts.length ? card('amber', 'star', 'Worth Knowing', 'From the ads and the websites of the companies', `<ul class="cfacts">${o.facts.map(([what, c, text]) => `<li>${tile(c, esc)}<div><small>${what}</small><b>${esc(c.name)}</b><span>${esc(text)}</span></div></li>`).join('')}</ul>`) : '') +
     (o.industries.length ? card('violet', 'field', 'Industries', `Companies with open jobs, by industry${described < list.length ? `. ${described} of ${list.length} are classified` : ''}`, bars(o.industries.slice(0, 12).map(([name, n]) => [name, n, name === want.industry || !want.industry]))) : '') +
     card('blue', 'search', 'All Companies', waiting ? `${plural(waiting, 'company', 'companies')} still to be read` : 'Checked automatically. New companies are added within 6 hours',

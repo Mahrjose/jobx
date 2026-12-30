@@ -48,6 +48,9 @@ const TAILOR_SCHEMA = '{}';
 const WRITE_SYSTEM = 'Part of the private version.';
 const WRITE_USER = 'Part of the private version.';
 const WRITE_SCHEMA = '{}';
+const GROWTH_SYSTEM = 'Part of the private version.';
+const GROWTH_USER = 'Part of the private version.';
+const GROWTH_SCHEMA = '{}';
 /** The models one can pick in the Application Kit, besides those of the LLM tab: id, name, dollars for a million tokens in and out (OpenRouter, 30 December 2026). Only for the estimate, the real cost comes with each answer. */
 export const WRITERS = [['anthropic/claude-sonnet-5.6', 'Claude Sonnet 5.6', 2, 10], ['anthropic/claude-haiku-5.5', 'Claude Haiku 5.5', 0.1, 0.5], ['anthropic/claude-opus-5.6', 'Claude Opus 5.6', 4, 20], ['google/gemini-4-neon', 'Gemini 4 Neon', 3, 15], ['openai/gpt-6.3-astra', 'GPT-6.3 Astra', 8, 40], ['mistralai/mistral-5-flash', 'Mistral 5 Flash', 0.084, 0.24], ['deepseek/deepseek-v4.1-flash-1214', 'DeepSeek 4.1 Flash', 0.015, 0.06]];
 // Reading is a lot of simple work, so a cheap model does it. Deciding is little work that has to be good.
@@ -57,7 +60,7 @@ export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: 
 export const ROLES = [
   ['Automatic', [['read','Reader','Reads each new ad: tasks, requirements, facts hidden in the text, and insights.', true], ['shortlist','Shortlister','Reviews the notes on the 60 best jobs and selects the ones worth comparing.', true],
     ['lookup','Fact Finder','Checks the ad for whatever the Shortlister still wants to know.', true], ['match','Advisor','Compares the shortlist side by side: where to apply first, why, and what to watch out for.', true],
-    ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Writes the key takeaways on the Insights page, at most once an hour.', true]]],
+    ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Writes the key takeaways on the Insights page, at most once an hour.', true], ['growth','Career Coach','Writes the Growth Plan on the Insights page, once a week.', true]]],
   ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['translate','Translator','Puts a card into English when its Translate button is pressed.', true], ['tailor','CV Tailor','Adapts a CV to one job in the Application Kit.', true], ['write','Application Writer','Writes cover letters, emails and messages in the Application Kit.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
 ];
 export const LLM_START = {
@@ -70,6 +73,7 @@ export const LLM_START = {
     stepOf({id:'match', name:'Advisor', key:'match', fixed:true, about:'Compares the picked jobs with each other and with your profile.', after:'lookup', effort:'medium', timeout: 120, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 16000}),
     stepOf({id:'watch', name:'Source Watcher', key:'watch', fixed:true, about:'Explains why a source stopped working. Code notices it, the model only explains.', system: WATCH_SYSTEM, user: WATCH_USER, schema: WATCH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'market', name:'Market Insights', key:'market', fixed:true, about:'Writes the key takeaways on the Insights page, at most once an hour.', trigger:'manual', system: MARKET_SYSTEM, user: MARKET_USER, schema: MARKET_SCHEMA, effort:'low', max: 2000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
+    stepOf({id:'growth', name:'Career Coach', key:'growth', fixed:true, about:'Writes the Growth Plan on the Insights page, once a week.', trigger:'manual', system: GROWTH_SYSTEM, user: GROWTH_USER, schema: GROWTH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'assistant', name:'Assistant', key:'assistant', fixed:true, about:'Answers questions about your jobs and drafts applications. It never changes or sends anything itself.', trigger:'manual', system: ASK_SYSTEM, user: ASK_USER, schema: ASK_SCHEMA, effort:'low', max: 5000, timeout: 60, retries: 1, reuse: false, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'translate', name:'Translator', key:'translate', fixed:true, about:'Puts a card into English, only when its button is pressed.', trigger:'manual', model: CHEAP, effort:'none', max: 8000, timeout: 60, retries: 1, backup:'main', backupModel: SPARE, system: TRANSLATE_SYSTEM, user: '{{texts}}', schema: TRANSLATE_SCHEMA}),
     stepOf({id:'tailor', name:'CV Tailor', key:'tailor', fixed:true, about:'Adapts a CV to one job, only when its button is pressed.', trigger:'manual', system: TAILOR_SYSTEM, user: TAILOR_USER, schema: TAILOR_SCHEMA, effort:'low', max: 9000, timeout: 90, retries: 1, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),

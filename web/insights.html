@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/busy.css">
+<link rel="stylesheet" href="/companies.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -85,13 +86,14 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 <body>
 <header><div class="wrap"><h1><a href="/">jobx</a></h1><p id="status" role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Loading</span></p><a class="top" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a><a class="top" href="/insights" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
 <main class="wrap">
-<nav id="switch" aria-label="Which insights"><a href="/insights/you">Applications</a><a href="/insights">Market</a></nav>
+<nav id="switch" aria-label="Which insights"><a href="/insights/you">Applications</a><a href="/insights">Market</a><a href="/insights/companies">Companies</a></nav>
 <div id="page"></div>
 </main>
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
 <script type="module">
-import {marketOf, youOf} from '/insights.js';
+import {has, marketOf, youOf} from '/insights.js';
+import {companiesPage, details, growthCard, growthOf} from '/companies.js';
 const ICONS = {star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', lang: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5', check: 'M5 13l4 4L19 7', pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10', field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', stop: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', bell: 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'};
 const BLUE = 'var(--blue)', MUTE = 'var(--mute)';
@@ -170,9 +172,10 @@ function nextSteps(list){
   const time = s => s.what === 'Interview' ? [days(s.left), new Date(s.when).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})].join(', ') : s.what === 'Follow up' ? (s.left ? `${plural(-s.left, 'day')} overdue` : 'Due today') : s.ends != null ? (s.ends ? `Deadline ${days(s.ends).toLowerCase()}` : 'Deadline today') : s.waited ? `Saved ${plural(s.waited, 'day')} ago` : 'Saved today';
   return `<ul class="steps">${list.slice(0, 8).map(s => `<li><span class="what ${LOOK[s.what]}">${s.what}</span><div><a href="/job/${encodeURIComponent(s.id)}">${esc(s.title)}</a><small>${esc(s.company)}${s.waited && s.what === 'Follow up' ? ` · no response for ${plural(s.waited, 'day')}` : ''}</small></div><time class="${s.left < 0 || s.ends === 0 ? 'late' : ''}">${time(s)}</time></li>`).join('')}</ul>${list.length > 8 ? `<p class="legend">${list.length - 8} more on the board</p>` : ''}`;
 }
-function you(y){
+function you(y, plan = ''){
   const later = [];
   let cards = y.steps.length ? card('amber', 'bell', 'Next Steps', 'Interviews, follow-ups and saved jobs without an application', nextSteps(y.steps), true) : '';
+  cards += plan;
   if (y.n) cards += card('violet', 'send', 'Application Outcomes', 'All applications so far', flow(y), true); else later.push('Application outcomes, speed and sources: from the first application');
   if (y.age != null) cards += card('green', 'chart', 'Application Speed', `Age of the ad at the time of the application. Median: ${plural(y.age, 'day')}`, bars(y.ages.map(([name, n], i) => [name, n, i < 2])) + legend('Early', 'Late'));
   if (y.where.length) cards += card('blue', 'search', 'Applications by Source', 'Where the applications came from', split(y.where, 'Answered', 'No answer yet'));
@@ -189,7 +192,44 @@ const file = async (name, group) => { if (window.jobx) return window.jobx.file(n
 const box = document.getElementById('page'), status = document.getElementById('status');
 let group = '', counted = {}, said = null, asking = false;
 const clock = at => { const d = new Date(at), time = d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === new Date().toDateString() ? `at ${time}` : `on ${short(d)} at ${time}` };
-const onYours = () => location.pathname.replace(/\/$/, '').endsWith('/you');
+const TABS = ['/you', '/companies'], tabNow = () => TABS.find(t => location.pathname.replace(/\/$/, '').endsWith(t)) || '', onYours = () => tabNow() === '/you';
+const parts = {esc, card, stats, bars};
+let firms = null, coach = null, coaching = false, growing = false;
+const want = {q: '', industry: '', only: '', sort: 'jobs', most: 40};
+/** The companies are loaded once, they change a few times a day. */
+async function companies(){
+  if (!firms){
+    box.innerHTML = '<p role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Loading the companies</span></p>';
+    try { firms = {...await file('companies'), at: Date.now()} } catch { status.textContent = 'The companies could not be loaded. Reload the page to try again.'; box.innerHTML = ''; return }
+    if (tabNow() !== '/companies') return;
+  }
+  status.textContent = `Updated ${clock(firms.at)}`;
+  const at = document.activeElement?.name, from = at === 'q' ? document.activeElement.selectionStart : null, open = [...box.querySelectorAll('.company[open]')].map(d => d.dataset.company);
+  box.innerHTML = companiesPage(firms, want, parts);
+  for (const id of open){ const d = box.querySelector(`[data-company="${CSS.escape(id)}"]`); if (d) d.open = true }
+  if (at){ const e = box.querySelector(`.cfind [name="${CSS.escape(at)}"]`); e?.focus(); if (from != null) e?.setSelectionRange(from, from) }
+}
+box.addEventListener('toggle', event => { const d = event.target, body = d.open && d.matches?.('.company') && d.querySelector('.cbody'); if (body && !body.innerHTML) body.innerHTML = details(firms.companies.find(c => c.id === d.dataset.company), esc) }, true);
+box.addEventListener('error', event => { const image = event.target; if (image.matches?.('.clogo img')) image.closest('.clogo').replaceChildren() }, true);
+let typing;
+box.addEventListener('input', event => { const e = event.target; if (!e.closest('.cfind')) return; want[e.name] = e.value; want.most = 40; clearTimeout(typing); typing = setTimeout(companies, e.name === 'q' ? 180 : 0) });
+box.addEventListener('submit', event => event.preventDefault());
+box.addEventListener('click', event => { if (event.target.id === 'cmore'){ want.most += 40; companies() } });
+/** What would help most: counted from the same numbers as the page Market, with advice of the Career Coach once a week. */
+function plan(){
+  const m = counted[''];
+  return m?.ads ? growthCard(growthOf(m, saved('jobx-settings').profile, has), coach, coaching, parts) : '';
+}
+async function grow(){
+  if (growing) return;
+  growing = true;
+  if (!counted['']) try { counted[''] = {...await file('market', ''), at: Date.now()} } catch { growing = false; return }
+  if (onYours()) draw();
+  if (!window.jobx) return;
+  coaching = true; if (onYours()) draw();
+  try { coach = await window.jobx.api('growth') } catch { coach = {steps: []} } // the numbers are there without it
+  coaching = false; if (onYours()) draw();
+}
 /** The takeaways come after the charts, because writing them takes a few seconds. They are about all jobs. */
 function says(){
   const place = document.getElementById('says');
@@ -206,15 +246,16 @@ async function ask(){
 }
 /** fresh: counts again, even if there are numbers already. Until they are here, the old ones stay. */
 async function draw(fresh = false){
-  const mine = onYours();
-  for (const a of document.querySelectorAll('#switch a')) if (a.pathname.endsWith('/you') === mine) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  const mine = onYours(), tab = tabNow();
+  for (const a of document.querySelectorAll('#switch a')) if (a.pathname === '/insights' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  if (tab === '/companies') return companies();
   const y = youOf(saved('jobx-mine').marks);
-  if (mine){ status.textContent = 'Always up to date'; box.innerHTML = you(y); return }
+  if (mine){ status.textContent = 'Always up to date'; box.innerHTML = you(y, plan()); grow(); return }
   const asked = group;
   if (!counted[asked]) box.innerHTML = switcher(asked) + '<p role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Counting</span></p>';
   if (!counted[asked] || fresh === true){
     try { counted[asked] = {...await file('market', asked), at: Date.now()} } catch { if (!counted[asked]) return void (status.textContent = 'The numbers could not be loaded. Reload the page to try again.') }
-    if (onYours() || group !== asked) return;
+    if (tabNow() || group !== asked) return;
   }
   const m = counted[asked], focus = document.activeElement?.dataset?.group;
   status.textContent = `Updated ${clock(m.at)}${m.scanned ? ` · Last scan ${clock(m.scanned)}` : ''}`;
@@ -224,7 +265,7 @@ async function draw(fresh = false){
 }
 box.addEventListener('click', event => { const b = event.target.closest('[data-group]'); if (b){ group = b.dataset.group; draw() } });
 // The numbers are counted again every five minutes, and when somebody comes back to the page.
-const again = () => { if (document.hidden) return; if (onYours()) draw(); else if (Date.now() - (counted[group]?.at || 0) > 6e4) draw(true) };
+const again = () => { if (document.hidden) return; if (tabNow() === '/companies') return; if (onYours()) draw(); else if (Date.now() - (counted[group]?.at || 0) > 6e4) draw(true) };
 setInterval(again, 3e5);
 document.addEventListener('visibilitychange', again);
 document.getElementById('switch').addEventListener('click', event => {
