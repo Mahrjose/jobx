@@ -27,12 +27,12 @@ export function contactPerson(text){
   return {name: name.replace(/ +/g, ' '), form: named ? (/^Fr|^Mr?s/.test(named[0]) ? 'Ms' : 'Mr') : '', email: (clean.match(MAIL) || []).find(m => { const at = m.split('@')[0].toLowerCase(); return at.includes(last) || at.includes(alt) }) || ''};
 }
 
-/** {ways: ['whatsapp', 'email', 'online', 'phone', 'post', 'visit'] in the order of the ad, only, refused, said: its own words, questions: where it takes questions, email, whatsapp, phone, person, links} */
+/** {ways: ['whatsapp', 'email', 'online', 'phone', 'post', 'visit'] in the order of the ad, only, refused, said: its own words, questions: where it takes questions, byMail: it asks for an email, even if it names no address, email, whatsapp, phone, person, links} */
 export function howToApply(text){
-  const raw = String(text ?? ''), clean = plain(raw), said = [], ways = [], questions = [], numbers = s => s?.match(new RegExp(PHONE, 'g'))?.map(n => n.trim()) || [], number = s => numbers(s)[0] || '';
+  const raw = String(text ?? ''), clean = plain(raw).replace(/https?:\/\/[^\s)\]>"'<]+/gi, address => { const chat = address.match(/(?:wa\.me\/|whatsapp\.com\/send\/?\?phone=)\+?(\d+)/i)?.[1]; return chat ? `WhatsApp +${chat}` : address.replace(/\d/g, '') }) /* the number of an ad in its address is no phone number */, said = [], ways = [], questions = [], numbers = s => s?.match(new RegExp(PHONE, 'g'))?.map(n => n.trim()).map(n => n.includes(')') ? n : n.replace(/^\(/, '')) || [], number = s => numbers(s)[0] || '';
   const add = (way, sentence) => { if (!ways.includes(way)) ways.push(way); if (sentence && !said.includes(sentence)) said.push(sentence) };
   const first = s => { if (said.includes(s)) said.splice(said.indexOf(s), 1); said.unshift(s) }; // the strict sentences stand on top
-  let whatsapp = '', only = '', noMail = false;
+  let whatsapp = '', only = '', noMail = false, byMail = false;
   const lines = sentences(clean);
   for (const [i, s] of lines.entries()){
     const applies = APPLY.test(s), asks = /(?:rück|\b)fragen\b|auskünfte|auskunft|questions/i.test(s) && !/(?:bewerbung|unterlagen|lebenslauf)[^.!?]{0,60}(?:\ban\b|per |unter |sende|schick)|(?:sende|schick)[^.!?]{0,60}(?:bewerbung|unterlagen|lebenslauf)/i.test(s.replace(/(?:fragen|questions)[^,.:]{0,30}(?:bewerbung|application)\w*/i, ''));
@@ -44,7 +44,8 @@ export function howToApply(text){
       if (found || REACH.test(s)){ whatsapp ||= found; add('whatsapp', s) }
     }
     if (applies && ONLINE.test(s) && !/https?:\/\/\S*(?:datenschutz|privacy)/i.test(s)) add('online', s);
-    if (applies && /per post\b|postalisch|postweg|schriftliche bewerbung/i.test(s) && !/(?:nicht|keine)/i.test(s)) add('post', s);
+    if (applies && /(?:per|via|by)\s+(?:e-?)?mail\b/i.test(s) && !noMail){ byMail = true; if (!only && !said.includes(s)) said.push(s) }
+    if (applies && /per post\b|postalisch|postweg|schriftliche bewerbung(?![^.!?]{0,40}mail)/i.test(s) && !/(?:nicht|keine)/i.test(s)) add('post', s);
     if (/(?:komm|kommen sie)[^.!?]{0,30}\bvorbei\b|persönlich (?:vorbei|vorstellen|abgeben)|vor ort ab(?:geben|zugeben)|im markt ab/i.test(s)) add('visit', s);
     if (asks){ if (MAIL.test(s) || number(s)) questions.push(s); MAIL.lastIndex = 0; continue }
     if ((s.match(MAIL) || []).some(m => !NOBODY.test(m)) && (applies || REACH.test(s) || s.length < 90)) add('email', s);
@@ -56,7 +57,7 @@ export function howToApply(text){
   if (whatsapp && !international(whatsapp)) whatsapp = '';
   if (ways.includes('whatsapp') && !whatsapp) whatsapp = phones.find(isMobile) || '';
   const refused = noMail ? ['email'] : [], links = [...new Set(raw.match(/https?:\/\/(?:[a-z]{2,3}\.)?(?:linkedin\.com\/(?:in|company|school)|xing\.com\/(?:profile|pages|companies))\/[^\s)\]>"'<*]+/gi) || [])];
-  return {ways: ways.filter(w => !refused.includes(w)), only, refused, said: said.map(s => s.length > 240 ? s.slice(0, 237).replace(/\s\S*$/, '') + '…' : s).slice(0, 4), email, whatsapp, phone: phones.find(p => p !== whatsapp) || '', person, links, questions: questions.slice(0, 2)};
+  return {ways: ways.filter(w => !refused.includes(w)), only, refused, said: said.map(s => s.length > 240 ? s.slice(0, 237).replace(/\s\S*$/, '') + '…' : s).slice(0, 4), email, whatsapp, phone: phones.find(p => p !== whatsapp) || '', person, links, questions: questions.slice(0, 2), byMail: byMail && !noMail};
 }
 
 // ---- Where to go ----
@@ -69,12 +70,15 @@ export const CHANNELS = [['whatsapp', 'WhatsApp'], ['linkedin', 'LinkedIn'], ['x
 
 /** What to do for this job, best first. go: ad, email, message or call. */
 export function nextSteps(how){
-  const {ways, only, email, whatsapp, phone, person} = how, has = w => ways.includes(w) && (!only || only === w || w === 'whatsapp'), steps = [];
+  const {ways, only, email, whatsapp, phone, person, byMail} = how, has = w => ways.includes(w) && (!only || only === w || w === 'whatsapp'), steps = [];
   const online = {go: 'ad', title: 'Apply Through the Ad', text: only === 'online' ? 'The ad only accepts applications through its online form.' : 'The ad asks for applications through its online form.'};
   if (only === 'online') steps.push(online);
   if (has('email') && email) steps.push({go: 'email', title: 'Send the CV by Email', text: only === 'email' ? `The ad only accepts applications by email, to ${email}.` : `To ${email}, as named in the ad.`});
-  if (has('whatsapp')) steps.push({go: 'message', channel: 'whatsapp', title: 'Send a WhatsApp Message', text: whatsapp ? `To ${whatsapp}, as named in the ad.` : 'The ad offers WhatsApp, but its text contains no number.'});
-  if (only !== 'online' && has('online')) steps.push(online);
+  if (!email && (byMail || only === 'email')) steps.push({go: 'ad', title: 'Apply Through the Ad', text: `The ad ${only === 'email' ? 'only accepts' : 'asks for'} applications by email, but its text contains no address.`});
+  const chat = {go: 'message', channel: 'whatsapp', title: 'Send a WhatsApp Message', text: whatsapp ? `To ${whatsapp}, as named in the ad.` : 'The ad offers WhatsApp, but its text contains no number.'};
+  if (has('whatsapp') && whatsapp) steps.push(chat);
+  if (only !== 'online' && has('online') && !steps.some(s => s.go === 'ad')) steps.push(online);
+  if (has('whatsapp') && !whatsapp) steps.push(chat);
   if (has('phone') && phone) steps.push({go: 'call', title: 'Call the Employer', text: `${phone}${person ? `, ${person.name} is named as the contact` : ''}.`});
   if (has('post')) steps.push({title: 'Send the Documents by Post', text: 'The ad also accepts applications by post.'});
   if (has('visit')) steps.push({title: 'Apply in Person', text: 'The ad invites applicants to come by.'});
