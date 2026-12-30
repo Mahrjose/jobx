@@ -239,6 +239,7 @@ h3{font-size:15px;margin:18px 0 0}
 .source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
 #connected .source:first-child{border:0}#others{margin-top:10px}.source.plain{grid-template-columns:auto 1fr auto}.found ul{list-style:none;margin:0;padding:0}.found li{padding:8px 0;border-top:1px solid var(--rule)}.found li small{display:block;color:var(--soft);font-size:14px}.found details{margin:10px 0}.found details .edit{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-left:0}.source .edit>button{justify-self:start}
 #deleted summary{cursor:pointer;color:var(--soft);font-size:15px;padding:14px 0 4px}#deleted .line{padding:6px 0;border-top:1px solid var(--rule)}
+.employers h3{margin:6px 0 2px;font-size:16px}.employers ul{list-style:none;margin:8px 0 0;padding:0}.employers li{display:grid;grid-template-columns:1fr 110px 130px;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--rule)}.employers b{font-weight:500}.employers small:last-child{text-align:right}@media(max-width:520px){.employers li{grid-template-columns:1fr auto}.employers small:nth-child(2){display:none}}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
 .source .end{display:flex;align-items:center;gap:4px;margin:-3px -6px 0 0}.source .end>button:not(.quiet){min-height:38px;font-size:15px;font-weight:500}
 .source .edit{grid-column:1/-1;padding:4px 0 0;grid-template-columns:1fr 2fr}.source .edit .hint:empty{display:none}.source .edit .wide,.source .edit .hint{grid-column:1/-1}
@@ -673,6 +674,7 @@ const BUILT_IN = [
   {id: 'getinit', name: 'get in IT: Debeka', url: 'https://www.get-in-it.de/jobsuche?company=137', about: 'IT jobs of the Debeka in Koblenz. Only the ones for students.', type: 'page'},
   {id: 'wolt-office', name: 'Wolt Jobs', url: 'https://careers.wolt.com/en/jobs', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
   {id: 'lieferando-office', name: 'Lieferando Jobs', url: 'https://careers.justeattakeaway.com/de/de/germany', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
+  {id: 'careers', name: 'Company Career Pages', url: 'https://jobs.meherabhosen.com/insights/companies', about: 'Student jobs, internships and theses from the career pages of selected employers, and side jobs around Koblenz.', type: 'page'},
   {id: 'zenjob', name: 'Zenjob', url: 'https://www.zenjob.com/de/jobs/koblenz/', about: 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.', type: 'hand'},
   {id: 'studierendenwerk', name: 'Studierendenwerk Koblenz', url: 'https://www.arbeiten-beim-studierendenwerk.de/studierendenwerk-vor-ort/studierendenwerk-koblenz', about: 'One employer. Jobs in the canteens, dorms and offices on campus.'},
   {id: 'asta', name: 'AStA Newsletter', url: 'https://www.uni-koblenz.de/asta-newsletter', about: 'The newsletter of the student council, with student assistant jobs of the university. The university only lets known networks in, so its jobs have to be imported.', type: 'hand'},
@@ -756,8 +758,8 @@ function sourceRow(source){
   };
   const leave = connected && !source.fixed && quiet('Disconnect', () => { const {name} = source.get(), back = () => { source.set({connected: true}); source.turn(on); save(); drawSources() }; openSource = null; source.set({connected: false}); save(); drawSources(); say(`“${name}” disconnected`, false, back) });
   row.classList.add('editing');
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
-    connected && takeForm(source)), foot(toggle, trash, leave));
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id === 'careers' ? [] : id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
+    connected && id !== 'careers' && takeForm(source), id === 'careers' && employersOf(id)), foot(toggle, trash, leave));
   if (id === 'arbeitsagentur'){ $('searchbox').hidden = false; row.querySelector('.edit').append($('searchbox')) }
   return row;
 }
@@ -768,12 +770,21 @@ async function loadIntake(){
   if (!window.jobx) return;
   try { intake = await window.jobx.api('sources') } catch { return }
   for (const e of document.querySelectorAll('.intake')) e.replaceWith(intakeOf(e.dataset.source));
+  for (const e of document.querySelectorAll('.employers')) e.replaceWith(employersOf(e.dataset.source));
 }
 function intakeOf(id){
   const now = intake[id], left = now?.left || [], box = make('details', {className:'intake'});
   box.dataset.source = id;
   if (!now){ const p = make('p', {className:'hint intake'}, 'Excluded ads appear here within a few minutes.'); p.dataset.source = id; return p }
   box.append(make('summary', {}, `${plural(now.online, 'ad')} read, ${left.length} left out${now.unread ? `. ${now.unread} more were not even opened` : ''}`), make('ul', {}, ...left.map(l => make('li', {}, l.title || 'No title', make('small', {}, l.why)))));
+  return box;
+}
+/** The employers behind a source that reads many career pages. */
+const SYSTEM_NAMES = {greenhouse: 'Greenhouse', lever: 'Lever', 'lever-eu': 'Lever', ashby: 'Ashby', personio: 'Personio'};
+function employersOf(id){
+  const list = intake[id]?.employers || [], box = make('div', {className:'employers wide'}, make('h3', {}, 'Employers'), make('p', {className:'hint'}, list.length ? 'Employers are added automatically when their career page runs on a supported system.' : 'Employers appear here after the first scan.'),
+    list.length && make('ul', {}, ...list.map(e => make('li', {}, make('b', {}, e.name), make('small', {}, SYSTEM_NAMES[e.system] || e.system), make('small', {}, `${e.taken} of ${plural(e.listed, 'ad')}`)))));
+  box.dataset.source = id;
   return box;
 }
 function takeForm(source){
