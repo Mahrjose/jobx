@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/busy.css">
+<link rel="stylesheet" href="/notifications.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220);--pale:light-dark(#dfe9ff,#1d3157)}
 *{box-sizing:border-box;min-width:0}
@@ -508,6 +509,15 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
 </section>
 
+<section id="notifications" hidden>
+  <div class="card"><div class="top"><div><h2>Notifications</h2><p class="hint" id="nstate" role="status"></p></div><select id="npause" aria-label="Pause messages"></select></div></div>
+  <div class="card"><h2>Channels</h2><p class="hint">Where messages are sent.</p><div class="entries" id="nchannels"></div></div>
+  <div class="card"><h2>Messages</h2><p class="hint">What is sent, when, and how often.</p><div class="entries" id="nmessages"></div></div>
+  <div class="card"><div class="top"><div><h2>Quiet Hours</h2><p class="hint">Messages wait until they are over. Interview reminders are always sent on time.</p></div><div id="nquiet"></div></div><div class="nfields" id="nquiethours" style="max-width:480px"></div></div>
+  <div class="card"><h2>History</h2><p class="hint">Messages of the last 30 days.</p><div id="nhistory" style="margin-top:10px"></div></div>
+  <dialog id="mailbox" aria-label="Preview"></dialog>
+</section>
+
 <section id="data" hidden>
   <div class="card">
     <h2>Stored Data</h2>
@@ -547,13 +557,14 @@ h2{display:flex;align-items:center;gap:10px}
 import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
 import {press, ring, waiting, working} from '/busy.js';
+import {notifications} from '/notifications.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
 import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, withAllSteps, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', 'jobx-imports', KEY];
-const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['llm','LLM'],['data','Data'],['backup','Backup']];
+const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['llm','LLM'],['notifications','Notifications'],['data','Data'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const START = {
   active: false, searches: [], sources: {}, details: {}, own: [], // nothing is scanned until you switch it on
@@ -1929,7 +1940,7 @@ function draw(){
     const e = $(id), value = group(part)[id];
     if (e.type === 'checkbox') e.checked = value; else e.value = value;
   }
-  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawHome(); drawMatching();
+  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawHome(); drawMatching(); notices.draw();
 }
 
 let undo = null;
@@ -1977,6 +1988,7 @@ const BADGES = {
   'Mobility': [18, 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01'],
   'Deal-Breakers': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'Priorities': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
   'Additional Preferences': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
+  'Notifications': [215, 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'], 'Channels': [200, 'M21 4L3 11l6 2 2 6 3-4 5 4z'], 'Messages': [255, 'M3 6h18v13H3zM3 7l9 7 9-7'], 'Quiet Hours': [265, 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z'], 'History': [160, 'M12 7v5l3 2M4 12a8 8 0 1 0 3-6M4 4v4h4'],
   'Collection': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   'Connected': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Available': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
   'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Import': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Intelligence': [268, 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700zM19 3v4M17 5h4'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Budget': [145, 'M4 7h15v12H4zM4 7l11-3v3M15 13h1'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Reset': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
@@ -2160,6 +2172,7 @@ function show(tab){
   const active = $('tabs').querySelector('[aria-current]');
   $('tabs').scrollLeft = active.offsetLeft - $('tabs').offsetLeft - 40;
   if (tab === 'data') loadData();
+  if (tab === 'notifications') notices.load();
   if (tab === 'llm' && window.jobx){ checkKey(); loadModels() }
   if (tab === 'scanning') openRuns();
   if (tab === 'sources') loadIntake();
@@ -2187,6 +2200,7 @@ function start(){
   settings.searches = settings.searches.map(({found: old, ...s}) => found.get(same(s)) == null ? s : {...s, found: found.get(same(s))});
   draw();
 }
+const notices = notifications({$, make, sketch, say, foot, closed, get: () => settings.notify, set: value => { settings.notify = value; save() }, api: window.jobx?.api});
 // Every tab has its own address, like /manage/llm. The first one is /manage.
 function pathOf(key){ return key === TABS[0][0] ? '/manage' : '/manage/' + key }
 function tabNow(){ return TABS.find(([key]) => pathOf(key) === location.pathname)?.[0] || TABS[0][0] }

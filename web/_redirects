@@ -11,6 +11,7 @@
 /manage/scanning /manage 200
 /manage/sources /manage 200
 /manage/llm /manage 200
+/manage/notifications /manage 200
 /manage/data /manage 200
 /manage/backup /manage 200
 /insights/you /insights 200
