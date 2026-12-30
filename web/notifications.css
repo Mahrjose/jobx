@@ -5,7 +5,6 @@
 .nrow small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 .nrow .acts{display:flex;gap:8px;flex:none}
 .nrow .acts button{min-height:40px;font-size:15px}
-.nrow.later :is(.sign,.who){opacity:.75}
 .sign{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:light-dark(hsl(var(--h) 60% 93%),hsl(var(--h) 25% 22%));color:light-dark(hsl(var(--h) 55% 36%),hsl(var(--h) 70% 78%))}
 .sign svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .npanel{border:1px solid var(--rule);border-radius:12px;background:var(--bg);padding:16px 16px 0;margin:12px 0 6px}
@@ -64,3 +63,10 @@
   .mview{padding:12px}
   .nhist{grid-template-columns:minmax(0,1fr) auto}.nhist>time{grid-column:1/-1}
 }
+#nmore{margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}
+.tiles button{display:flex;gap:12px;align-items:center;min-height:62px;padding:10px 12px;text-align:left}
+.tiles b,.tiles small{display:block}
+.tiles small{font-size:14px;color:var(--soft)}
+.tiles button[aria-pressed=true]{border-color:var(--blue);background:var(--pale)}
+.setup{border-top:1px solid var(--rule);margin-top:16px;padding-top:12px}
