@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/busy.css">
+<link rel="stylesheet" href="/kit.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -353,6 +354,7 @@ button:active,.acts a:active{transform:scale(.96)}
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
 </footer>
 </main>
+<dialog id="kit" aria-label="Application Kit"></dialog>
 <dialog id="jobbox" aria-label="Job" tabindex="-1"><div id="jobinside"></div></dialog>
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
@@ -365,6 +367,7 @@ import {PAGE, drawPages, onPage} from '/pager.js';
 import {ring, waiting} from '/busy.js';
 import {entry, search} from '/search.js';
 import {startAssistant} from '/assistant.js';
+import {applicationKit} from '/kit.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -507,6 +510,7 @@ const ICONS = {
   weekend: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   note: 'M5 3h14v12l-6 6H5zM13 21v-6h6M8 8h8M8 12h4',
   pin: 'M12 21c-4-5-7-8-7-11.500a7 7 0 0 1 14 0C19 13 16 16 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+  kit: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   check: 'M5 13l4 4L19 7',
   close: 'M6 6l12 12M18 6L6 18',
@@ -778,7 +782,7 @@ function detailView(job){
 }
 const more = job => make('div', {className:'more'}, ...detailView(job));
 // The picture on each button. A button that is not in the list has none.
-const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Got Interview': 'weekend', 'Got Offer': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
+const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Prepare Application': 'kit', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Got Interview': 'weekend', 'Got Offer': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
 function button(text, onClick, main){
   const b = make('button', {type:'button', className: main ? 'main' : ''}, ...(SIGNS[text] ? [icon(SIGNS[text])] : []), text);
   b.addEventListener('click', onClick);
@@ -850,9 +854,18 @@ function head(job, extra){
 let boxJob = null, noteOpen = false, guest = null; // guest: opened by its address, but not in any list
 const jobOf = id => jobs.find(j => j.id === id) || (guest?.id === id ? guest : undefined);
 const box = $('jobbox');
+const prepare = applicationKit({make, dialog: $('kit'), title: job => cleanTitle(job.title), apply: job => detailsOf(job).apply, language: job => isGerman(job) ? 'de' : 'en'});
 let helper = null; // the Assistant, only with the backend
+/** Opens the Application Kit for this job. Only with the backend. */
+function prepareButton(job){
+  if (!window.jobx) return '';
+  const b = button('Prepare Application', () => prepare(job));
+  b.setAttribute('aria-haspopup', 'dialog');
+  return b;
+}
 /** Finishes a card. In the list it opens the window, in the window it shows everything. */
 function finish(li, acts, job, content, inBox){
+  acts.append(prepareButton(job));
   li.append(acts);
   if (inBox){ li.append(content(job)); return li }
   const d = button('Details', () => show(job));
@@ -1099,7 +1112,7 @@ function lead(job, n){
   open.addEventListener('click', () => show(job));
   return make('div', {className:'lead'}, ...[make('div', {className:'top'}, make('span', {className:'n'}, String(n)), label(job) || '', posted(job)), make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job)),
     known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Check First', job.judge?.careful, 'ask'),
-    make('div', {className:'do'}, open, button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
+    make('div', {className:'do'}, open, prepareButton(job), button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
 }
 const full = (job, n) => { const li = make('li', {className:'full'}, lead(job, n)); li.dataset.job = job.id; return li };
 const opened = {}, tall = {}; // group -> the job that is shown in full (the first one unless another was clicked), and how high its card is then

@@ -41,6 +41,15 @@ const MARKET_USER = 'Part of the private version.';
 const MARKET_SCHEMA = '{}';
 const TRANSLATE_SYSTEM = 'Part of the private version.';
 const TRANSLATE_SCHEMA = '{}';
+const TAILOR_SYSTEM = 'Part of the private version.';
+const TAILOR_USER = 'Part of the private version.';
+const T_ = {type: 'string'}, LIST_ = {type: 'array', items: T_}, OBJ_ = props => ({type: 'object', properties: props, required: Object.keys(props)}), ROWS_ = props => ({type: 'array', items: OBJ_(props)});
+const TAILOR_SCHEMA = '{}';
+const WRITE_SYSTEM = 'Part of the private version.';
+const WRITE_USER = 'Part of the private version.';
+const WRITE_SCHEMA = '{}';
+/** The models one can pick in the Application Kit, besides those of the LLM tab. */
+export const WRITERS = [['anthropic/claude-sonnet-5.6', 'Claude Sonnet 5.6'], ['anthropic/claude-haiku-5.5', 'Claude Haiku 5.5'], ['anthropic/claude-opus-5.6', 'Claude Opus 5.6'], ['google/gemini-4-neon', 'Gemini 4 Neon'], ['openai/gpt-6.3-astra', 'GPT-6.3 Astra'], ['mistralai/mistral-5-flash', 'Mistral 5 Flash'], ['deepseek/deepseek-v4.1-flash-1214', 'DeepSeek 4.1 Flash']];
 // Reading is a lot of simple work, so a cheap model does it. Deciding is little work that has to be good.
 const CHEAP = 'qwen/qwen4-35b-a3b', SPARE = 'deepseek/deepseek-v4.1-flash-1214';
 export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: '', op: '>=', value: ''}, connection: 'main', model: 'anthropic/claude-haiku-5.5', backup: '', backupModel: '', system: '', user: '', format: 'json', schema: '', max: 2000, temperature: '', effort: '', retries: 2, timeout: 60, parallel: 4, reuse: true, batch: false, versions: [], ...o});
@@ -49,7 +58,7 @@ export const ROLES = [
   ['Automatic', [['read','Reader','Reads each new ad: tasks, requirements, facts hidden in the text, and insights.', true], ['shortlist','Shortlister','Reviews the notes on the 60 best jobs and selects the ones worth comparing.', true],
     ['lookup','Fact Finder','Checks the ad for whatever the Shortlister still wants to know.', true], ['match','Advisor','Compares the shortlist side by side: where to apply first, why, and what to watch out for.', true],
     ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Writes the key takeaways on the Insights page, at most once an hour.', true]]],
-  ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['translate','Translator','Puts a card into English when its Translate button is pressed.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
+  ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['translate','Translator','Puts a card into English when its Translate button is pressed.', true], ['tailor','CV Tailor','Adapts a CV to one job in the Application Kit.', true], ['write','Application Writer','Writes cover letters, emails and WhatsApp messages in the Application Kit.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
 ];
 export const LLM_START = {
   connections: [{id:'main', kind:'openrouter', name:'OpenRouter', url: KINDS_LLM.openrouter.url, secret:'OPENROUTER_API_KEY', models: [{id:'anthropic/claude-haiku-5.5', in: 0.1, out: 0.5}, {id: CHEAP, in: 0.024, out: 0.144}, {id:'mistralai/mistral-5-flash', in: 0.084, out: 0.24}, {id:'deepseek/deepseek-v4.1-flash-1214', in: 0.02, out: 0.1}]}],
@@ -63,6 +72,8 @@ export const LLM_START = {
     stepOf({id:'market', name:'Market Insights', key:'market', fixed:true, about:'Writes the key takeaways on the Insights page, at most once an hour.', trigger:'manual', system: MARKET_SYSTEM, user: MARKET_USER, schema: MARKET_SCHEMA, effort:'low', max: 2000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'assistant', name:'Assistant', key:'assistant', fixed:true, about:'Answers questions about your jobs and drafts applications. It never changes or sends anything itself.', trigger:'manual', system: ASK_SYSTEM, user: ASK_USER, schema: ASK_SCHEMA, effort:'low', max: 5000, timeout: 60, retries: 1, reuse: false, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'translate', name:'Translator', key:'translate', fixed:true, about:'Puts a card into English, only when its button is pressed.', trigger:'manual', model: CHEAP, effort:'none', max: 8000, timeout: 60, retries: 1, backup:'main', backupModel: SPARE, system: TRANSLATE_SYSTEM, user: '{{texts}}', schema: TRANSLATE_SCHEMA}),
+    stepOf({id:'tailor', name:'CV Tailor', key:'tailor', fixed:true, about:'Adapts a CV to one job, only when its button is pressed.', trigger:'manual', system: TAILOR_SYSTEM, user: TAILOR_USER, schema: TAILOR_SCHEMA, effort:'low', max: 9000, timeout: 90, retries: 1, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
+    stepOf({id:'write', name:'Application Writer', key:'write', fixed:true, about:'Writes cover letters, emails and messages, only when its button is pressed.', trigger:'manual', model:'anthropic/claude-sonnet-5.6', system: WRITE_SYSTEM, user: WRITE_USER, schema: WRITE_SCHEMA, effort:'low', max: 5000, timeout: 90, retries: 1, backup:'main', backupModel:'anthropic/claude-haiku-5.5'}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
     stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
   ],
