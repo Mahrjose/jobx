@@ -1,6 +1,7 @@
 // What to take from a source: the filter that is set for it on the Manage page. {kinds, students, groups, german, km, only, never, abroad}, all optional.
 // abroad: false is for companies that list their jobs of all countries. The page connector writes the country behind a town that is not in Germany.
 // What an ad doesn't say is no reason to leave it out. Only "for students" needs a clear sign.
+import {reach} from './gold/reach.js';
 import {LEVELS} from './silver/levels.js';
 
 const KIND = {werkstudent: 'werkstudent', internship: 'internship', mini: 'mini', part: 'part', full: 'full', shifts: 'shifts', short: 'holiday'};
@@ -25,6 +26,6 @@ export function leftOut(job, take){
   if (take.groups?.length && job.track && !take.groups.includes(job.track)) return `Is ${GROUP[job.track]}`;
   if (take.abroad === false && /, \p{Lu}/u.test(job.town || '')) return `Is in ${job.town}`;
   if (take.german && level(job.german) > level(take.german)) return `German above ${take.german}: ${job.german}`;
-  if (+take.km && job.workplace !== 'remote' && job.km != null && +job.km > +take.km) return `Farther than ${take.km} km`;
+  if (reach(job, take.km).far) return `Farther than ${take.km} km`;
   return null;
 }

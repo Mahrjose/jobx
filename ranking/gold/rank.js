@@ -2,13 +2,14 @@
 // Every question ("factor") gets a value from 0 to 1, or null if the ad doesn't say. The weights of the Matching tab decide how much each one counts.
 // Nothing is ever left out: what breaks a rule of "Never Suggest" or "Looking For" sinks to the bottom, with the reason.
 import {germanOf} from './german.js';
+import {reach} from './reach.js';
 import {filled} from './same.js';
 import {skillsIn} from '../silver/skills.js';
 import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 14;
+export const RANKING = 15;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, PRIORITY = [0, 10, 20]; // the fit of a top match, what is left of a sunk one, what an unknown answer counts, and what a job from a board with a high or the highest priority gets on top in the order
 /** What is left of a job in the order after so many days. Two days are free, in between it is a straight line. Early applications have the best chances. */
 const AGE = [[2, 1], [7, .75], [14, .5], [30, .25], [90, .15]];
@@ -53,7 +54,8 @@ export const PEOPLE = 'You deal with customers or visitors, so you need real Ger
 const UNPAID = 'Unpaid';
 const FACTORS = {
   near(job, me, rules){
-    if (job.workplace === 'remote') return [1, 'Fully remote'];
+    if (reach(job, rules.km).few) return [.5, null]; // told below, whatever the weight
+    if (job.workplace === 'remote' && !job.proof?.office) return [1, 'Fully remote'];
     if (job.km == null) return [null, 'where it is'];
     const v = between(1 - .7 * Math.max(0, job.km - 1) / (+rules.km || 50));
     return [v, `${job.near === 'town' ? 'About ' : ''}${job.km < 10 && job.near !== 'town' ? job.km.toFixed(1) : Math.round(job.km)} km from home`]; // "about": only the town is known
@@ -107,7 +109,7 @@ export function sinks(job, me, rules){
   add(me.kinds.length && names.length && (job.kinds.includes('phd') || !names.some(([id]) => me.kinds.includes(id))), `You are not looking for: ${names.map(n => n[1]).join(', ')}`);
   add(job.workplace === 'remote' && !me.remote, 'You are not looking for remote jobs');
   add(rules.german && level(job.german) > level(rules.german), `Needs German ${cefr(job.german)}`);
-  add(+rules.km && job.workplace !== 'remote' && job.km > +rules.km, `${job.km < +rules.km + 1 ? (+job.km).toFixed(1) : Math.round(job.km)} km away, your limit is ${rules.km}`);
+  add(reach(job, rules.km).far, reach(job, rules.km).why);
   add(+rules.pay && job.pay_unit === 'hour' && job.pay_max < +rules.pay, `Pays less than ${rules.pay} €`);
   add(rules.notraining && job.degree?.length, 'Needs an Ausbildung or a degree');
   add(rules.nolicence && (job.licence || job.own_car), 'Needs a driving licence');
@@ -121,7 +123,7 @@ export function sinks(job, me, rules){
 
 /** Not every broken rule is equally bad: 12 km instead of 10 is little, 84 km is not. The same for German. 1: only just broken. */
 const TOO_MUCH = {A2: .9, B1: .75, good: .5, B2: .5, 'very good': .35, C1: .35, C2: .3};
-const badness = (job, rules) => (+rules.km && job.workplace !== 'remote' && job.km > +rules.km ? Math.max(.15, rules.km / job.km) : 1) * (rules.german && level(job.german) > level(rules.german) ? TOO_MUCH[job.german] ?? 1 : 1);
+const badness = (job, rules) => (reach(job, rules.km).far ? Math.max(.15, rules.km / job.km) : 1) * (rules.german && level(job.german) > level(rules.german) ? TOO_MUCH[job.german] ?? 1 : 1);
 
 /** One job of silver, ranked. fit: how well it matches (0–100), however old it is. shown: the same, but low if it breaks a rule, this is the number on the page. score: only the order. There the fit counts less with every day, and boards he prefers a little more. */
 export function rank(job, me){
@@ -138,6 +140,8 @@ export function rank(job, me){
     known += weight;
     if (value >= .6 && positive) good.push([value * weight, text]); else if (value < .4) bad.push([(1 - value) * weight, text]);
   }
+  const {few} = reach(job, rules.km);
+  if (few) good.push([1, few]);
   // Bad news is told even if this question counts nothing for him. It costs points only by its weight.
   const free = !!job.proof?.unpaid, length = job.proof?.length || job.extra?.facts?.length;
   if (free && !rules.weights.pay) bad.push([2, UNPAID]);
