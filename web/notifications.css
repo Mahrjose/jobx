@@ -10,7 +10,6 @@
 .sign svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .npanel{border:1px solid var(--rule);border-radius:12px;background:var(--bg);padding:16px 16px 0;margin:12px 0 6px}
 .npanel h3{font-size:16px;margin:0}
-.npanel .part+.part{border-top:1px solid var(--rule);margin-top:16px;padding-top:14px}
 .npanel .foot{background:var(--panel)}
 .nfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 14px;margin-top:10px}
 .nfields label,.nedit label{display:block;font-size:14px;color:var(--soft)}
@@ -19,6 +18,7 @@
 .addr:first-child{border:0}
 .addr b{flex:1;min-width:200px;font-weight:500;overflow-wrap:anywhere}
 .addr button{min-height:40px;font-size:15px}
+.addr .hint{flex-basis:100%;margin:0}
 .nhist{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--rule);font-size:15px}
 .nhist>time{color:var(--soft)}
 .nhist b{font-weight:500;overflow-wrap:anywhere}

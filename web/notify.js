@@ -1,6 +1,6 @@
 // The notifications: which there are, their start values, and how each email looks.
 // The page and the Worker that sends use the same file, so a preview is exactly what arrives.
-export const FROM = 'notify@jobs.meherabhosen.com', SITE = 'https://jobs.meherabhosen.com';
+export const SENDER = 'jobx', FROM = 'notify@jobs.meherabhosen.com', SITE = 'https://jobs.meherabhosen.com';
 
 const LIMITS = [1, 2, 3, 5, 8].map(n => [n, `${n} Message${n > 1 ? 's' : ''} / Day`]).concat([[0, 'No Limit']]);
 const EVERY = [['now', 'Right Away'], ...[8, 12, 19].map(h => [String(h), `Daily, ${h}:00`]), ['mon', 'Weekly, Monday 8:00']];
@@ -75,7 +75,7 @@ const known = (list, value) => list.some(([v]) => v === value), line = (v, max) 
 /** The saved settings, with the start values for everything that is missing or not allowed. */
 export function notifyOf(saved){
   const s = saved || {}, hour = (v, start) => Number.isInteger(v) && v >= 0 && v < 24 ? v : start;
-  return {on: s.on !== false, until: isNaN(Date.parse(s.until)) ? null : s.until, name: line(s.name || 'jobx', 60) || 'jobx', to: Array.isArray(s.to) ? s.to.filter(a => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(a)).slice(0, 5) : null,
+  return {on: s.on !== false, until: isNaN(Date.parse(s.until)) ? null : s.until, to: Array.isArray(s.to) ? s.to.filter(a => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(a)).slice(0, 5) : [],
     quiet: {on: s.quiet?.on !== false, from: hour(s.quiet?.from, 22), to: hour(s.quiet?.to, 7)},
     messages: Object.fromEntries(Object.entries(MAILS).map(([key, m]) => { const own = s.messages?.[key] || {}; return [key, {...m.start, on: typeof own.on === 'boolean' ? own.on : m.start.on, ...Object.fromEntries(m.fields.filter(([f, , list]) => known(list, own[f])).map(([f]) => [f, own[f]]))}] })),
     mails: Object.fromEntries(Object.entries(MAILS).map(([key, m]) => { const own = s.mails?.[key] || {}; return [key, {...Object.fromEntries(['subject', 'heading', 'text'].map(f => [f, typeof own[f] === 'string' ? own[f].slice(0, 1000) : m[f]])), hide: Array.isArray(own.hide) ? own.hide.filter(p => known(m.parts, p)) : []}] }))};
