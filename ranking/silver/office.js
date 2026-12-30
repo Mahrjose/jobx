@@ -3,13 +3,13 @@ import {quote} from './text.js';
 
 const NUMBER = {a: 1, an: 1, one: 1, once: 1, ein: 1, eine: 1, einen: 1, einem: 1, einmal: 1, two: 2, twice: 2, zwei: 2, zweimal: 2, three: 3, drei: 3, dreimal: 3, four: 4, vier: 4, five: 5, fünf: 5}, N = `\\d{1,2}|${Object.keys(NUMBER).filter(w => w.length > 2).join('|')}`;
 const DAYS = new RegExp(`(?<![\\p{L}\\d])(?:(${N})\\s*(?:-|–|to|bis|or|oder)\\s*)?(${N})[\\s-]*(x\\s|mal|times|\\p{L}*(?:tage?n?|days?)(?!\\p{L}))?[^.,;\\d\\n]{0,45}?(?:(?:\\b(?:a|per|each|every)|(?<!\\p{L})(?:pro|die|im|in der|jede[nr]?))\\s+|/\\s?)(week|woche|month|monat)`, 'giu');
-const OFFICE = /office|büro|präsenz|vor[\s-]ort|on-?\s?site|in person|in-person|attendance|standort/i, HOME = /home[\s-]?office|mobile office|(?:from|at) home|zu hause|remote|mobil\p{L}*\s+(?:arbeit|work)\p{L}*/giu;
+const OFFICE = /office|büro|präsenz|vor[\s-]ort|on-?\s?site|in person|in-person|attendance/i, HOME = /home[\s-]?office|mobile office|(?:from|at) home|zu hause|remote|mobil\p{L}*\s+(?:arbeit|work)\p{L}*/giu;
 const SELDOM = /(?<!\p{L})(?:occasional|gelegentlich|sporadi|selten|rare)\p{L}*\s[^.;\n]{0,40}/giu, SHARE = /(\d{2,3})\s*%[\s-]*(?:home[\s-]?office|remote|mobil)/giu;
 const number = w => /^\d/.test(w) ? +w : NUMBER[w.toLowerCase()];
 
-/** {days, quote}: the days a month in the office, or null if the ad doesn't say. If it says so more than once, the most counts. */
+/** {days, share, quote}: the days a month in the office, share if it only names a part of the time ("80 % remote", then the days are those of a full week), or null if the ad doesn't say. If it says so more than once, the most counts. */
 export function officeDays(text){
-  const found = [], add = (days, m) => found.push({days, quote: quote(text, m)});
+  const found = [], add = (days, m, share = false) => found.push({days, share, quote: quote(text, m)});
   for (const m of (text || '').matchAll(DAYS)){
     if (!m[3] && !/^(?:once|twice|\p{L}+mal)$/iu.test(m[2])) continue; // "20 hours in the office a week" are no days
     // Only the part of the sentence with the number: "3 days in the office & 2 days at home".
@@ -18,6 +18,6 @@ export function officeDays(text){
     add(number(m[2]) * (/week|woche/i.test(m[4]) ? 4.35 : 1), m);
   }
   for (const m of (text || '').matchAll(SELDOM)) if (OFFICE.test(m[0].replace(HOME, ' '))) add(2, m);
-  for (const m of (text || '').matchAll(SHARE)) if (+m[1] < 100) add((100 - m[1]) / 100 * 21.75, m);
+  for (const m of (text || '').matchAll(SHARE)) if (+m[1] < 100) add((100 - m[1]) / 100 * 21.75, m, true);
   return found.sort((a, b) => b.days - a.days)[0] || null;
 }

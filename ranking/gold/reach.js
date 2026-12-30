@@ -13,9 +13,9 @@ export function trainHours({town, city, km}){
 const hours = h => `${Math.max(.5, Math.round(h * 2) / 2)} h by train`, often = days => days >= 4 ? 'about 1 day a week' : days < 2 ? 'about 1 day a month' : `about ${Math.round(days)} days a month`;
 /** {far, why, few}. far: he would never get there as often as needed. few: far, but only on a few days, so it works. Only for work that is done at home for the rest: a job of one day a week in a shop is not worth three hours. */
 export function reach(job, limit){
-  const {workplace: at, km} = job, office = ['hybrid', 'remote'].includes(at) ? officeDays(job.office || job.proof?.office) : null;
+  const {workplace: at, km} = job, office = ['hybrid', 'remote'].includes(at) ? officeDays(job.office || job.proof?.office) : null, days = office && office.days * (office.share && job.kinds?.includes('werkstudent') ? .5 : 1); // a Werkstudent works half a week
   if (!+limit || km == null || +km <= +limit || (at === 'remote' && !office)) return {far: false};
-  if (!office || office.days > FEW) return {far: true, why: `${km < +limit + 1 ? (+km).toFixed(1) : Math.round(km)} km away, your limit is ${limit}`};
+  if (!office || days > FEW) return {far: true, why: `${km < +limit + 1 ? (+km).toFixed(1) : Math.round(km)} km away, your limit is ${limit}`};
   const h = trainHours(job);
-  return h <= HOURS ? {far: false, few: `Office only ${often(office.days)}, about ${hours(h)}`} : {far: true, why: `${Math.round(km)} km away, your limit is ${HOURS} h by train`};
+  return h <= HOURS ? {far: false, few: `Office only ${often(days)}, about ${hours(h)}`} : {far: true, why: `${Math.round(km)} km away, your limit is ${HOURS} h by train`};
 }
