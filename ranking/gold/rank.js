@@ -9,7 +9,7 @@ import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 16;
+export const RANKING = 17;
 const TOP = 50, SUNK = .2, UNKNOWN = .4, PRIORITY = [0, 10, 20]; // the fit of a top match, what is left of a sunk one, what an unknown answer counts, and what a job from a board with a high or the highest priority gets on top in the order
 /** What is left of a job in the order after so many days. Two days are free, in between it is a straight line. Early applications have the best chances. */
 const AGE = [[2, 1], [7, .75], [14, .5], [30, .25], [90, .15]];

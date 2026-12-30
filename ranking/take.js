@@ -17,6 +17,7 @@ export function byWords({title, company}, take){
 }
 /** Why a job is not taken, or null. job: a job of silver with km. */
 export function leftOut(job, take){
+  if (job.unseen) return 'Offline before its source was shown';
   if (!take) return null;
   const words = byWords(job, take), kinds = job.kinds || [], level = l => LEVELS.indexOf(l);
   if (words) return words;
