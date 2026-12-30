@@ -622,7 +622,8 @@ function labelNote(opener, job){
 }
 
 // Turns mail addresses, web addresses and phone numbers into links. The text itself stays plain text.
-function linked(text){
+function linked(value){
+  const text = [value].flat().filter(Boolean).join(' '); // a list becomes one text
   const out = [], find = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|((?:https?:\/\/|www\.)[^\s<>"')]+[^\s<>"').,;:!?])|((?:\+49|0)[\d\s/()-]{7,}\d)/g;
   let at = 0;
   for (const m of text.matchAll(find)){
