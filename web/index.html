@@ -103,11 +103,9 @@ a.self{color:inherit;text-decoration:none}
 .pin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .facts,.must{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font-size:14px;font-weight:500}
 .facts{grid-column:1/-1;margin-top:6px}
-.pay~.acts{grid-column:1;grid-row:3}
-.pay~.more{grid-row:4}
 .must{align-self:start;justify-self:end;flex-direction:column;align-items:flex-end}
-.pay{grid-column:2;grid-row:3;align-self:end;margin:0;text-align:right;line-height:1.35;font-size:15px;color:var(--soft);cursor:help}
-.pay b{display:block;font-size:17px;color:var(--ink)}
+.pay{grid-column:1/-1;justify-self:start;margin:6px 0 0;font-size:14px;color:var(--soft);cursor:help}
+.pay b{font-weight:700;color:var(--ink)}
 .tag{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:3px 10px 3px 8px;white-space:nowrap;background:light-dark(#e9ecf1,#2a2f39)}
 .tag svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tag[data-why]{cursor:help}
@@ -225,7 +223,6 @@ button.turn .ring{margin:0;font-size:18px}
 #kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .low{grid-column:1/-1;margin:6px 0 0;font-size:14px;color:var(--soft)}
 .low b{font-weight:500;color:var(--ink)}
-.pay~.low{grid-row:3}.low~.acts,.jobs .pay:has(~.low){grid-row:4}.pay~.low~.more{grid-row:5}
 #matches{padding:20px 0 22px;border-bottom:1px solid var(--rule)}
 .matchhead{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;margin-bottom:12px}
 .matchhead h2{margin:0;font-size:24px;line-height:1.2}
@@ -337,7 +334,7 @@ footer p{margin:0 0 20px;max-width:70ch}
 .me a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);text-decoration:none}
 .me a:hover{color:var(--blue);text-decoration:underline}
 .me svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:520px){.jobs>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.pay{grid-column:1;grid-row:auto;text-align:start;margin-top:6px}.pay~.acts,.pay~.more,.pay~.low,.low~.acts,.jobs .pay:has(~.low),.pay~.low~.more{grid-row:auto}.must{order:-1;justify-self:start;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
+@media(max-width:520px){.jobs>li{padding:14px 12px;grid-template-columns:minmax(0,1fr)}.must{order:-1;justify-self:start;flex-direction:row;align-items:flex-start}.acts>*{flex:1 1 auto}#toast{right:16px;top:12px}}
 button,.acts a,.jobs>li{transition:background-color .15s,border-color .15s,box-shadow .15s,transform .15s}
 button:hover,.acts a:hover{border-color:var(--blue)}
 .acts .main:hover{background:light-dark(#0f49bb,#8fb5ff);border-color:transparent;box-shadow:0 3px 12px light-dark(#1c5bd966,#6d9eff55);transform:translateY(-1px)}
@@ -562,7 +559,7 @@ function payEstimate(job){
   if (!e) return null;
   const amount = ([low, high]) => (low === high ? low.toLocaleString('de-DE') : `${low.toLocaleString('de-DE')}–${high.toLocaleString('de-DE')}`) + ' €';
   const box = make('p', {className:'pay', tabIndex: 0},
-    make('b', {}, e.gross ? `${e.stated ? '' : '≈ '}${amount(e.gross)}/Month ` : `≈ ${amount(e.net)}/Month Net `),
+    make('b', {}, e.gross ? `${e.stated ? '' : '≈ '}${amount(e.gross)}/Month` : `≈ ${amount(e.net)}/Month Net`), ' · ',
     e.gross ? `Take Home ≈ ${amount(e.net)} (Tax Class 1)` : 'The ad states net pay');
   box.dataset.why = e.why;
   return box;
