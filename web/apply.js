@@ -1,0 +1,83 @@
+// How an ad wants to be answered: read from its text, without a model. Text in, data out. Used by the Application Kit and by the backend.
+const PHONE = String.raw`(?:\+\s?49|0049|\(?0(?=[\d\s/()-]*\d))[\d \t\u00a0/()–-]{6,}\d`, MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
+const ONLINE = /online|formular|button|karriere-?(?:seite|web|portal)|web-?seite|website|homepage|\bportal|(?:bewerb\w*|job)-?portal|\bform\b|\blink\b|careers? (?:page|site)|jetzt bewerben|apply now/i, APPLY = /bewerb|bewirb|appl(?:y|ication)|lebenslauf|unterlagen|upload|lade |fülle/i;
+const REACH = /bewerb|bewirb|appl(?:y|ication)|lebenslauf|melde|kontakt|contact|schreib|nachricht|message|send|schick|informier|erreich|gern|interesse|unter\b/i;
+const NOBODY = /^(?:datenschutz|privacy|dsgvo|gdpr|support|noreply|no-reply|webmaster|presse|press)/i;
+
+/** Without the marks of Markdown. Words that grew together get their space back: "Frau DiehlE-Mail: a@b.deTelefon". */
+const plain = text => String(text ?? '').replace(/&amp;/g, '&').replace(/\[([^\]]*)\]\((?:[^()\s]|\([^)]*\))*\)/g, '$1').replace(/[*_#⭐]{2,}|\u200b/g, '').replace(/[\u00a0\u202f]/g, ' ').replace(/(?<=[a-zäöüß\d])(?=(?:E-Mail|Telefon|Tel\.|WhatsApp|Mobil)\b)/g, '\n');
+const sentences = text => text.split(/\n+|(?<=[.!?])\s+(?=[\p{Lu}*])/u).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+/** 0151 503-90 as 4915150390, the way WhatsApp and SMS want it. '' if it is no phone number. */
+export function international(phone){
+  const n = String(phone || '').replace(/\(0\)/, '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49');
+  return /^[1-9]\d{8,14}$/.test(n) ? n : '';
+}
+export const isMobile = phone => /^491[567]\d{7,9}$/.test(international(phone));
+
+// ---- The person to write to ----
+const WORD = String.raw`\p{Lu}[\p{Ll}’']+(?:-(?:\p{Lu}[\p{Ll}’']+|\p{Lu}\.))?`, TITLE = String.raw`(?:(?:Prof|Dr|Dipl|Ing|jur|med)\.[ -]*)*`, NAME = String.raw`${WORD}(?: \p{Lu}\.)?(?: (?:von|van|de|der|zu)){0,2}(?: +${WORD}){1,2}`;
+const ROLE = String.raw`(?:Ansprech(?:partner|person)(?:\*?in|:in|/in)?|Kontaktperson|Contact person|Your contact|Hiring Manager|Recruiter(?:in)?)`;
+const NO_NAME = /^(?:(?:Unsere?|Ihre?|Deine?|Das|Die|Der|Wir|Bei|Für|Mit|Auf|Your|Our|The|What|Haben)$|Weiter|Über|Jetzt|Telefon|Personal|Abteilung|Team|Human|Resources|Recruiting|Online|Bitte|Bewerbung|Fragen|Individuell|Flexib|Attraktiv|Kontakt|Email|Mail|Senden|Mobil|Zentral|Filial|Standort|Kollege|Kundin|Kunde|Stadt|Kaufland|Edeka|Rewe)/i;
+export function contactPerson(text){
+  const clean = plain(text), named = clean.match(new RegExp(String.raw`(?<![\p{L}/])(?:Frau|Herrn?|Mrs?\.?|Ms\.?)\s+${TITLE}(${NAME}|${WORD})(?![\p{L}])`, 'u'));
+  const listed = [...clean.matchAll(new RegExp(String.raw`(?<!\p{L})${ROLE}(?:[ ]?(?:ist|is|:|\*+))*\s*\n?\s*(${NAME})(?=\s*(?:$|[\n,.(|–-]|(?:freut|und|steht|Tel|E-Mail|gerne)))`, 'gmu'))].find(m => !m[1].split(' ').some(w => NO_NAME.test(w) || /(?:ung|heit|keit|schaft|ungen|keiten|zeiten)$/.test(w)));
+  const name = named && !NO_NAME.test(named[1]) ? named[1].split(' ').filter((w, i) => !i || !NO_NAME.test(w)).join(' ') : listed?.[1];
+  if (!name) return null;
+  const last = name.split(' ').at(-1).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace('ß', 'ss'), alt = name.split(' ').at(-1).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+  return {name: name.replace(/ +/g, ' '), form: named ? (/^Fr|^Mr?s/.test(named[0]) ? 'Ms' : 'Mr') : '', email: (clean.match(MAIL) || []).find(m => { const at = m.split('@')[0].toLowerCase(); return at.includes(last) || at.includes(alt) }) || ''};
+}
+
+/** {ways: ['whatsapp', 'email', 'online', 'phone', 'post', 'visit'] in the order of the ad, only, refused, said: its own words, questions: where it takes questions, email, whatsapp, phone, person, links} */
+export function howToApply(text){
+  const raw = String(text ?? ''), clean = plain(raw), said = [], ways = [], questions = [], numbers = s => s?.match(new RegExp(PHONE, 'g'))?.map(n => n.trim()) || [], number = s => numbers(s)[0] || '';
+  const add = (way, sentence) => { if (!ways.includes(way)) ways.push(way); if (sentence && !said.includes(sentence)) said.push(sentence) };
+  const first = s => { if (said.includes(s)) said.splice(said.indexOf(s), 1); said.unshift(s) }; // the strict sentences stand on top
+  let whatsapp = '', only = '', noMail = false;
+  const lines = sentences(clean);
+  for (const [i, s] of lines.entries()){
+    const applies = APPLY.test(s), asks = /(?:rück|\b)fragen\b|auskünfte|auskunft|questions/i.test(s) && !/(?:bewerbung|unterlagen|lebenslauf)[^.!?]{0,60}(?:\ban\b|per |unter |sende|schick)|(?:sende|schick)[^.!?]{0,60}(?:bewerbung|unterlagen|lebenslauf)/i.test(s.replace(/(?:fragen|questions)[^,.:]{0,30}(?:bewerbung|application)\w*/i, ''));
+    if (/keine\s+Bewerbung\w*\s+(?:per|via|über)\s+E-?Mail|(?:e-?mail)[^.!?]{0,90}(?:nicht (?:berücksichtigt|angenommen|akzeptiert|bearbeitet)|rejected|not (?:be )?(?:accepted|considered))|(?:nicht|not|no applications)[^.!?]{0,30}(?:per|by|via)\s+e-?mail/i.test(s)){ noMail = true; first(s) }
+    if (applies && /(?:ausschließlich|ausschliesslich|(?<!\bin )\bnur(?! \d)|only|exclusively)[^.!?]{0,45}(?:online|formular|\bform\b|karriere|\bportal|website|webseite)/i.test(s)) { only = 'online'; noMail = true; first(s) }
+    else if (applies && /(?:ausschließlich|ausschliesslich|\bnur|only|exclusively)[^.!?]{0,30}\b(?:per|by|via|als)\s+(?:PDF[^.!?]{0,20})?e-?mail/i.test(s)) { only = 'email'; first(s) }
+    if (/whats\s?-?app/i.test(s) && !/kontaktiert|conversational|chatbots? (?:für|for)|marketing|kampagne|campaign/i.test(s)){
+      const after = s.replace(/^.*?whats\s?-?app/i, ''), found = number(after.slice(0, 80)) || (after.length < 45 && number(lines[i + 1]?.slice(0, 60))) || numbers(s).find(isMobile) || number(s);
+      if (found || REACH.test(s)){ whatsapp ||= found; add('whatsapp', s) }
+    }
+    if (applies && ONLINE.test(s) && !/https?:\/\/\S*(?:datenschutz|privacy)/i.test(s)) add('online', s);
+    if (applies && /per post\b|postalisch|postweg|schriftliche bewerbung/i.test(s) && !/(?:nicht|keine)/i.test(s)) add('post', s);
+    if (/(?:komm|kommen sie)[^.!?]{0,30}\bvorbei\b|persönlich (?:vorbei|vorstellen|abgeben)|vor ort ab(?:geben|zugeben)|im markt ab/i.test(s)) add('visit', s);
+    if (asks){ if (MAIL.test(s) || number(s)) questions.push(s); MAIL.lastIndex = 0; continue }
+    if ((s.match(MAIL) || []).some(m => !NOBODY.test(m)) && (applies || REACH.test(s) || s.length < 90)) add('email', s);
+    if (number(s) && number(s) !== whatsapp && !/whats\s?-?app/i.test(s) && (/tel|mobil|anruf|\bruf|call|phone|☎|📞|handy|erreich|unter\b/i.test(s) || s.length < 30)) add('phone', s);
+  }
+  // With several addresses, the one for applications, then one in a sentence about applying.
+  const mails = [...new Set(clean.match(MAIL) || [])].filter(m => !NOBODY.test(m)), about = m => APPLY.test(lines.find(s => s.includes(m)) || '');
+  const email = mails.find(m => /^(?:bewerb|job|karriere|career|recruit|hr\b|personal)/i.test(m)) || mails.find(about) || mails[0] || '', phones = lines.filter(s => !/fax/i.test(s)).map(number).filter(p => p && p !== whatsapp && international(p)), person = contactPerson(raw);
+  if (whatsapp && !international(whatsapp)) whatsapp = '';
+  if (ways.includes('whatsapp') && !whatsapp) whatsapp = phones.find(isMobile) || '';
+  const refused = noMail ? ['email'] : [], links = [...new Set(raw.match(/https?:\/\/(?:[a-z]{2,3}\.)?(?:linkedin\.com\/(?:in|company|school)|xing\.com\/(?:profile|pages|companies))\/[^\s)\]>"'<*]+/gi) || [])];
+  return {ways: ways.filter(w => !refused.includes(w)), only, refused, said: said.map(s => s.length > 240 ? s.slice(0, 237).replace(/\s\S*$/, '') + '…' : s).slice(0, 4), email, whatsapp, phone: phones.find(p => p !== whatsapp) || '', person, links, questions: questions.slice(0, 2)};
+}
+
+// ---- Where to go ----
+const LEGAL = /\s*(?:(?:GmbH|AG|SE|KGaA|KG|oHG|OHG|UG|mbH|gGmbH|e\.\s?V\.|e\.\s?K\.|Ltd\.?|Inc\.?|B\.V\.|\(haftungsbeschränkt\)|&\s*Co\.?|Co\.)(?=[\s,.]|$)[\s,.]*)+.*$/;
+export const shortCompany = name => String(name || '').replace(LEGAL, '').trim() || String(name || '').trim();
+const search = {linkedin: words => `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(words)}`, xing: words => `https://www.xing.com/search/members?keywords=${encodeURIComponent(words)}`};
+/** Finds the named person, or recruiters of the company. It is only a search: nobody checked whether it finds the right one. */
+export const peopleSearch = (where, person, company) => search[where]([person?.name || 'Recruiter', shortCompany(company)].filter(Boolean).join(' '));
+export const CHANNELS = [['whatsapp', 'WhatsApp'], ['linkedin', 'LinkedIn'], ['xing', 'XING'], ['sms', 'SMS'], ['other', 'Other']];
+
+/** What to do for this job, best first. go: ad, email, message or call. */
+export function nextSteps(how){
+  const {ways, only, email, whatsapp, phone, person} = how, has = w => ways.includes(w) && (!only || only === w || w === 'whatsapp'), steps = [];
+  const online = {go: 'ad', title: 'Apply Through the Ad', text: only === 'online' ? 'The ad only accepts applications through its online form.' : 'The ad asks for applications through its online form.'};
+  if (only === 'online') steps.push(online);
+  if (has('email') && email) steps.push({go: 'email', title: 'Send the CV by Email', text: only === 'email' ? `The ad only accepts applications by email, to ${email}.` : `To ${email}, as named in the ad.`});
+  if (has('whatsapp')) steps.push({go: 'message', channel: 'whatsapp', title: 'Send a WhatsApp Message', text: whatsapp ? `To ${whatsapp}, as named in the ad.` : 'The ad offers WhatsApp, but its text contains no number.'});
+  if (only !== 'online' && has('online')) steps.push(online);
+  if (has('phone') && phone) steps.push({go: 'call', title: 'Call the Employer', text: `${phone}${person ? `, ${person.name} is named as the contact` : ''}.`});
+  if (has('post')) steps.push({title: 'Send the Documents by Post', text: 'The ad also accepts applications by post.'});
+  if (has('visit')) steps.push({title: 'Apply in Person', text: 'The ad invites applicants to come by.'});
+  if (!steps.length) steps.push({go: 'ad', title: 'Apply Through the Ad', text: 'The ad does not say how to apply. The page of the ad is the usual way.'});
+  return steps;
+}

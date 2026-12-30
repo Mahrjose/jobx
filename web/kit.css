@@ -49,7 +49,47 @@
 .sheet p{margin:0 0 10px;white-space:pre-line}
 .sheet .new{background:#dcf5e5}
 .sheet .unsure{background:#ffe9ac}
-.kbubble{max-width:460px;margin:20px auto;padding:13px 16px;border-radius:14px 14px 4px 14px;background:light-dark(#dcf8c6,#1f4a2c);white-space:pre-line;overflow-wrap:anywhere}
+.kbody.whole{grid-template-columns:minmax(0,1fr)}
+.kapply{max-width:820px;margin:auto}
+.kapply h3{margin:22px 0 8px;font-size:16px}
+.kapply h3:first-child{margin-top:2px}
+.kstep{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 14px;margin-bottom:8px;background:var(--panel);border:1px solid var(--rule);border-radius:10px}
+.kstep>div:nth-child(2){flex:1 1 260px;min-width:0}
+.kstep b{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:16px}
+.kstep b i{padding:1px 9px;border-radius:6px;background:light-dark(#dcf5e5,#173d29);color:light-dark(#0c5c31,#9be8bb);font-size:13px;font-style:normal;font-weight:600}
+.kstep p{margin:2px 0 0;font-size:15px;color:var(--soft);overflow-wrap:anywhere}
+.kicon{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:light-dark(#e4ecfd,#1d2c4d);color:light-dark(#1c4fc0,#a9c4ff)}
+.kacts{display:flex;flex-wrap:wrap;gap:8px}
+.kacts :is(button,a){display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border:1px solid var(--rule);border-radius:8px;background:none;color:inherit;text-decoration:none;font-size:15px}
+.kacts :is(button,a):hover{background:var(--bg)}
+.kapply blockquote{margin:0 0 8px;padding:8px 14px;border-left:3px solid light-dark(#9db8f2,#3f5f9e);font-size:15px;overflow-wrap:anywhere}
+.kto{max-width:460px;margin:20px auto 10px}
+.kto span,.sheet .kfirst span{border-radius:3px;outline-offset:3px}
+.kto span:empty::before{content:attr(data-hint);color:var(--soft)}
+.kbubble p{margin:0 0 10px}.kbubble p:last-child{margin:0}
+.kbubble{max-width:460px;margin:0 auto 20px;padding:13px 16px;border-radius:14px 14px 4px 14px;background:light-dark(#dcf8c6,#1f4a2c);white-space:pre-line;overflow-wrap:anywhere}
+.kmaking{display:grid;justify-items:center;gap:6px;min-height:100%;align-content:center}
+.kmaking p{display:flex;gap:9px;align-items:center;margin:10px 0 0;font-size:17px}
+.kmaking p svg{color:light-dark(#1c5bd9,#8fb4ff);animation:kpulse 1.800s ease-in-out infinite}
+.kmaking p span{color:var(--soft);font-variant-numeric:tabular-nums}
+.kmaking .ksmall{margin:0;font-size:14px;color:var(--soft);text-align:center}
+.kgen{position:relative;overflow:hidden;width:min(480px,100%);aspect-ratio:1/1.150;max-height:calc(100dvh - 330px);min-height:240px;border-radius:16px;background:light-dark(#f4f7ff,#141a29);border:1px solid light-dark(#d5dff5,#2b3550);box-shadow:0 14px 44px light-dark(#1c5bd92e,#0008)}
+.kgen.whatsapp{aspect-ratio:2.100/1;min-height:200px;border-radius:22px 22px 6px 22px}
+.kglow{position:absolute;inset:-25%;filter:blur(46px);opacity:.7}
+.kglow i{position:absolute;width:62%;aspect-ratio:1;border-radius:50%;animation:kdrift 9s ease-in-out infinite alternate}
+.kglow i:nth-child(1){left:0;top:2%;background:light-dark(#a9c5ff,#2c53b8)}
+.kglow i:nth-child(2){right:0;top:24%;background:light-dark(#d6c4ff,#5a3f9e);animation-duration:11s;animation-delay:-4s}
+.kglow i:nth-child(3){left:20%;bottom:0;background:light-dark(#b5efe0,#1f6e64);animation-duration:13s;animation-delay:-7s}
+.klines{position:absolute;inset:0;display:flex;flex-direction:column;gap:3.200%;padding:9% 10%}
+.klines i{flex:0 1 11px;width:var(--w);border-radius:6px;background:linear-gradient(90deg,light-dark(#1c3f8f66,#d5e2ff70),light-dark(#1c3f8f38,#d5e2ff38));transform-origin:left;animation:kwrite calc(var(--all)*.260s + 1.600s) cubic-bezier(.3,.1,.2,1) infinite both;animation-delay:calc(var(--n)*.260s)}
+.klines i.khead1{background:light-dark(#1c5bd9b3,#8fb4ffb3)}
+.klines i.gap{visibility:hidden;flex-basis:7px}
+.kscan{position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,light-dark(#ffffffb8,#ffffff1f) 50%,transparent 62%);animation:kshine 2.600s ease-in-out infinite}
+@keyframes kdrift{to{transform:translate(24%,18%) scale(1.180)}}
+@keyframes kwrite{0%{transform:scaleX(0);opacity:0}14%{transform:scaleX(1);opacity:1}78%{transform:scaleX(1);opacity:1}94%,100%{transform:scaleX(1);opacity:0}}
+@keyframes kshine{from{transform:translateX(-90%)}to{transform:translateX(90%)}}
+@keyframes kpulse{50%{transform:scale(1.250) rotate(12deg);opacity:.6}}
+@media(prefers-reduced-motion:reduce){.kmaking *{animation:none!important}.kscan{display:none}}
 @media(max-width:820px){
   #kit{width:100vw;height:100dvh;border-radius:0;margin:0}
   .kbody{display:block;overflow:auto}.kside{border-right:0;border-bottom:1px solid var(--rule);overflow:visible;grid-template-columns:1fr 1fr}.kside>:is(.wide,div){grid-column:1/-1}.kview{overflow:visible;padding:12px}

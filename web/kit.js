@@ -1,14 +1,15 @@
-// The Application Kit: a CV, a cover letter, an email and a WhatsApp message for one job. The backend writes them (server/kit.js), here they are shown, changed, saved and downloaded.
-// It never sends anything. "Open in Email" only opens the mail program with the text in it.
+// The Application Kit: how to apply for one job, and a CV, a cover letter, an email and a message for it. The backend writes them (server/kit.js), here they are shown, changed, saved and downloaded.
+// It never sends anything. The buttons only open Gmail, the mail app or the messenger with the text in it.
+import {CHANNELS, howToApply, international, isMobile, nextSteps, peopleSearch, shortCompany} from '/apply.js';
 import {ring, working} from '/busy.js';
 import {pdfText} from '/parse.js';
-import {LLM_START, WRITERS} from '/llm-defaults.js';
+import {LLM_START, WRITERS, jobValue} from '/llm-defaults.js';
 import {TITLES, cvPdf, headOf, letterPdf, span} from '/write-pdf.js';
 
-const TABS = [['cv', 'CV', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['letter', 'Cover Letter', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h4'], ['email', 'Email', 'M3 6h18v13H3zM3 7l9 7 9-7'], ['whatsapp', 'WhatsApp', 'M4 5h16v11H9l-5 4z']];
-const PATHS = {close: 'M6 6l12 12M18 6L6 18', make: 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700z', again: 'M5 12a7 7 0 1 0 2-5M4 4v5h5', load: 'M12 4v11M7 10l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'};
-const WHAT = {cv: ['CV for This Job', 'Create CV'], letter: ['Cover Letter', 'Create Cover Letter'], email: ['Application Email', 'Create Email'], whatsapp: ['WhatsApp Message', 'Create Message']};
-const ABOUT = {cv: 'Reorders and rewords the selected CV for this ad. Nothing is invented.', letter: 'Written from the CV, the profile and the ad. No input is required.', email: 'A short email that accompanies the CV.', whatsapp: 'A brief first message for informal employers.'};
+const TABS = [['apply', 'How to Apply', 'M4 11l17-7-7 17-3-7zM11 14L21 4'], ['cv', 'CV', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['letter', 'Cover Letter', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h4'], ['email', 'Email', 'M3 6h18v13H3zM3 7l9 7 9-7'], ['whatsapp', 'Message', 'M4 5h16v11H9l-5 4z']];
+const PATHS = {close: 'M6 6l12 12M18 6L6 18', make: 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700z', again: 'M5 12a7 7 0 1 0 2-5M4 4v5h5', load: 'M12 4v11M7 10l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', call: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6 8-6s8 2 8 6', post: 'M3 6h18v13H3zM3 7l9 7 9-7', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'};
+const WHAT = {cv: ['CV for This Job', 'Create CV'], letter: ['Cover Letter', 'Create Cover Letter'], email: ['Application Email', 'Create Email'], whatsapp: ['Message', 'Create Message']};
+const ABOUT = {cv: 'Reorders and rewords the selected CV for this ad. Nothing is invented.', letter: 'Written from the CV, the profile and the ad. No input is required.', email: 'A short email that accompanies the CV.', whatsapp: 'A brief message to the employer or the recruiter.'};
 const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } };
 const EMPTY = {name: '', email: '', phone: '', town: '', links: []};
 
@@ -18,15 +19,19 @@ export function contactOf(text, more = ''){
   const links = [...new Set(`${text}\n${more}`.match(/(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com\/in|github\.com)\/[\w%.-]+/gi)?.map(l => l.replace(/^(?:https?:\/\/)?(?:www\.)?/i, '').replace(/[.,]$/, '')) || [])];
   return {name, email: text.match(/[\w.+-]+@[\w-]+\.[\w.-]*\w/)?.[0] || '', phone: text.match(/\+\d[\d\s()/-]{7,}\d|\b0\d{2,5}[\s/-]?\d[\d\s-]{4,}\d/)?.[0].trim() || '', town: text.match(/\b(?:\d{5}\s+)?(Koblenz)\b/)?.[1] || '', links: links.filter((l, i) => links.findIndex(x => x.toLowerCase() === l.toLowerCase()) === i).slice(0, 3)};
 }
-/** German mobile numbers as WhatsApp wants them, or '' for a landline, where nobody would read it. */
-export function mobileOf(phone){
-  const n = String(phone || '').replace(/\(0\)/, '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49');
-  return /^491[567]\d{7,9}$/.test(n) ? n : '';
+/** An address that opens a new email with everything filled in: the mail app on a phone, Gmail in the browser elsewhere. */
+export function mailLink({to = '', subject = '', body = ''}, phone){
+  const e = encodeURIComponent;
+  return phone ? `mailto:${e(to).replace(/%40/g, '@')}?subject=${e(subject)}&body=${e(body.replace(/\r?\n/g, '\r\n'))}` : `https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(subject)}&body=${e(body)}`;
 }
+/** Opens the chat with the text typed in. Without a number, WhatsApp asks for the recipient. */
+export const chatLink = (channel, to, text) => channel === 'sms' ? `sms:${international(to) && '+' + international(to)}?&body=${encodeURIComponent(text)}` : `https://wa.me/${international(to)}?text=${encodeURIComponent(text)}`;
+/** What one text costs about, from what a CV and a letter usually need. */
+const about = (kind, a, b) => { const cost = kind === 'cv' ? (5500 * a + 4500 * b) / 1e6 : (7000 * a + 2200 * b) / 1e6; return cost < 0.01 ? '< $0.01' : `$${cost.toFixed(2)}` };
 
-/** tools: {make, dialog, title(job), apply(job): {email, phone}, language(job)}. Returns open(job). */
+/** tools: {make, dialog, title(job), apply(job): {email, phone, person}, language(job)}. Returns open(job). */
 export function applicationKit({make, dialog, title, apply, language}){
-  let job = null, tab = 'cv', drafts = {}, contact = {...EMPTY}, options = {}, busy = null, message = '', wrong = false, loading = false;
+  let job = null, how = null, tab = 'apply', drafts = {}, contact = {...EMPTY}, options = {}, busy = null, started = 0, message = '', wrong = false, loading = false;
   const texts = new Map(), waits = {}; // the text of each CV, and what is about to be saved
   const pic = d => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); e.append(p); return e };
   const button = (text, icon, run, props) => { const b = make('button', {type: 'button', ...props}, icon && pic(PATHS[icon]), text); b.addEventListener('click', run); return b };
@@ -34,9 +39,20 @@ export function applicationKit({make, dialog, title, apply, language}){
   const cvs = () => read('jobx-cvs') || [];
   /** The CV made for this kind of job: tech for tech, service for the rest. */
   const suited = () => { const all = cvs(), use = job.track === 'tech' ? 'field' : 'odd'; return (all.find(c => c.use === use) || all.find(c => c.use === 'all') || all[0])?.id || '' };
-  const models = () => [...new Map([...WRITERS, ...((read('jobx-settings')?.llm || LLM_START).connections || []).flatMap(c => (c.models || []).map(m => [m.id, m.name || m.id.split('/').pop()]))].map(([id, name]) => [id, name]).reverse()).entries()].reverse();
+  /** [id, name, price in, price out]. A model that is in both lists keeps the name and the price from here. */
+  const models = () => { const more = ((read('jobx-settings')?.llm || LLM_START).connections || []).flatMap(c => (c.models || []).map(m => [m.id, m.name || m.id.split('/').pop(), m.in, m.out])); return [...WRITERS, ...more.filter((m, i) => !WRITERS.some(w => w[0] === m[0]) && more.findIndex(x => x[0] === m[0]) === i)] };
+  const priced = ([id, name, a, b]) => [id, a > 0 && b > 0 ? `${name} · ${about(tab, a, b)}` : name];
+  const onPhone = () => /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  /** What the ad says, with what the reading of the ad found where the text itself has nothing. */
+  function wayOf(which){
+    const found = howToApply([jobValue(which, 'text'), which.url].join('\n')), a = apply(which);
+    return {...found, email: found.email || a.email || '', phone: found.phone || (a.phone !== found.whatsapp && a.phone) || '', person: found.person || (a.person ? {name: a.person, form: '', email: ''} : null)};
+  }
+  /** The channel to start with: what the ad offers, else LinkedIn for tech and larger places, WhatsApp only if there is a mobile number. */
+  const firstChannel = () => how.ways.includes('whatsapp') || isMobile(how.phone) ? 'whatsapp' : 'linkedin';
+  const numberFor = channel => channel === 'whatsapp' ? how.whatsapp || (isMobile(how.phone) ? how.phone : '') : how.whatsapp && isMobile(how.whatsapp) ? how.whatsapp : isMobile(how.phone) ? how.phone : '';
   const start = kind => (read('jobx-settings')?.llm?.steps || LLM_START.steps).find(s => s.key === (kind === 'cv' ? 'tailor' : 'write'))?.model || LLM_START.steps.find(s => s.key === (kind === 'cv' ? 'tailor' : 'write')).model;
-  const opt = kind => options[kind] ||= {language: language(job), model: read('jobx-kit-models')?.[kind] || start(kind), tone: 'natural', length: kind === 'letter' ? 'medium' : 'short', points: '', cv: suited(), turn: 0, ...drafts[kind]?.options};
+  const opt = kind => options[kind] ||= {language: language(job), model: read('jobx-kit-models')?.[kind] || start(kind), tone: 'natural', length: kind === 'letter' ? 'medium' : 'short', points: '', cv: suited(), turn: 0, ...(kind === 'whatsapp' && {channel: drafts[kind] ? 'whatsapp' : firstChannel()}), ...drafts[kind]?.options};
 
   async function textOf(id){
     const cv = cvs().find(c => c.id === id);
@@ -49,21 +65,23 @@ export function applicationKit({make, dialog, title, apply, language}){
     clearTimeout(waits[id + kind]);
     waits[id + kind] = setTimeout(() => window.jobx.drafts.keep(id, kind, content).catch(() => tell('Changes could not be saved. Check the connection.', true)), 900);
   }
+  /** On a phone the options stand above the page, so it goes down to what is being made. */
+  const show = () => { if (matchMedia('(max-width:820px)').matches) dialog.querySelector('.kview')?.scrollIntoView({block: 'start'}) };
   async function create(){
     const kind = tab, about = job, o = opt(kind);
-    busy = kind; tell(''); draw();
+    busy = kind; started = Date.now(); tell(''); draw(); show();
     try {
       if (!o.cv && kind === 'cv') throw new Error('Add a CV under Manage → Profile first.');
       const cv = await textOf(o.cv);
       if (cv.length < 80 && kind === 'cv') throw new Error('The selected CV contains no readable text. Export it as a PDF from Word or Google Docs.');
       if (!contact.name && !contact.email){ contact = {...contactOf(cv, read('jobx-settings')?.profile?.links || '')}; keep('contact', contact, '') }
-      const turn = o.turn + 1, {doc, changes, missing, unsure, removed, model, cost} = await window.jobx.api('kit', {kind, job: about.id, cv, language: o.language, model: o.model, tone: o.tone, length: o.length, points: o.points, turn});
-      const made = {doc, changes, missing, unsure, removed, model, cost, at: new Date().toISOString(), source: kind === 'cv' ? cv : undefined, options: {...o, turn}};
+      const turn = o.turn + 1, {doc, changes, missing, unsure, removed, model, cost} = await window.jobx.api('kit', {kind, job: about.id, cv, language: o.language, model: o.model, tone: o.tone, length: o.length, points: o.points, channel: o.channel, turn});
+      const made = {doc, changes, missing, unsure, removed, model, cost, ...(kind === 'email' && {to: drafts.email?.to ?? how.email}), ...(kind === 'whatsapp' && {to: o.channel === drafts.whatsapp?.options.channel && drafts.whatsapp.to || numberFor(o.channel)}), at: new Date().toISOString(), source: kind === 'cv' ? cv : undefined, options: {...o, turn}};
       if (job !== about) await window.jobx.drafts.keep(about.id, kind, made); // the window shows another job by now
-      else { drafts[kind] = made; options[kind] = made.options; keep(kind) }
+      else { drafts[kind] = made; options[kind] = {...made.options}; keep(kind) }
     } catch (error){ if (job === about) tell(error.message, true) }
     busy = null;
-    if (job === about && dialog.open) draw();
+    if (job === about && dialog.open){ draw(); if (tab === kind && drafts[kind]) show() }
   }
 
   // ---- What can be changed in place ----
@@ -101,10 +119,12 @@ export function applicationKit({make, dialog, title, apply, language}){
       ...part('languages', ...(doc.languages.length ? [make('div', {}, doc.languages.join(', '))] : [])), ...part('certificates', ...(doc.certificates.length ? [points(['certificates'])] : [])));
   }
   const today = lang => new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
+  const channelOf = d => d.options.channel || 'whatsapp', byNumber = channel => channel === 'whatsapp' || channel === 'sms';
   function textSheet(d){
     const {doc} = d, body = doc.paragraphs.map((p, i) => { const e = field(['paragraphs', i], 'p'); if (d.unsure?.some(s => p.includes(s))){ e.classList.add('unsure'); e.title = 'Contains something that is not in the CV or the profile. Please verify.' } return e });
-    if (tab === 'whatsapp') return make('div', {className: 'kbubble'}, ...body.map(e => { e.style.margin = 0; return e }));
-    if (tab === 'email') return make('div', {className: 'sheet'}, make('p', {}, make('b', {}, 'Subject: '), field(['subject'])), field(['greeting'], 'p'), ...body, field(['closing'], 'p'), make('p', {}, contact.name));
+    const recipient = hint => { d.to ??= tab === 'email' ? how.email : numberFor(channelOf(d)); const e = field(['to'], 'span', {title: 'Click to edit'}, d); e.dataset.hint = hint; return e };
+    if (tab === 'whatsapp') return make('div', {}, make('p', {className: 'kto'}, make('b', {}, 'To: '), byNumber(channelOf(d)) ? recipient('Add a mobile number') : [how.person?.name || 'Recruiter', shortCompany(job.company)].filter(Boolean).join(', ')), make('div', {className: 'kbubble'}, ...body));
+    if (tab === 'email') return make('div', {className: 'sheet'}, make('p', {className: 'kfirst'}, make('b', {}, 'To: '), recipient('Add an email address')), make('p', {}, make('b', {}, 'Subject: '), field(['subject'])), field(['greeting'], 'p'), ...body, field(['closing'], 'p'), make('p', {}, contact.name));
     return make('div', {className: 'sheet'}, ...heading(false), make('p', {style: 'margin-top:26px'}, job.company || ''), make('p', {style: 'text-align:right'}, [contact.town, today(d.options.language)].filter(Boolean).join(', ')), make('p', {}, make('b', {}, field(['subject']))), field(['greeting'], 'p'), ...body, field(['closing'], 'p'), make('p', {}, contact.name));
   }
   const plain = d => [tab !== 'whatsapp' && d.doc.greeting, ...d.doc.paragraphs, tab !== 'whatsapp' && [d.doc.closing, contact.name].filter(Boolean).join('\n')].filter(t => t && t.trim()).join('\n\n');
@@ -136,7 +156,8 @@ export function applicationKit({make, dialog, title, apply, language}){
     return make('div', {className: 'kside'},
       select('Based on', cvs().map(c => [c.id, c.name]), o.cv, v => { o.cv = v }, true),
       select('Language', [['en', 'English'], ['de', 'German']], o.language, v => { o.language = v }),
-      select('Model', known, known.some(([id]) => id === o.model) ? o.model : known[0][0], v => { o.model = v; localStorage.setItem('jobx-kit-models', JSON.stringify({...read('jobx-kit-models'), [tab]: v})) }),
+      tab === 'whatsapp' && select('Send Via', CHANNELS, o.channel, v => { o.channel = v; draw() }, true),
+      select('Model', known.map(priced), known.some(([id]) => id === o.model) ? o.model : known[0][0], v => { o.model = v; localStorage.setItem('jobx-kit-models', JSON.stringify({...read('jobx-kit-models'), [tab]: v})) }, true),
       tab !== 'cv' && select('Tone', [['natural', 'Natural'], ['formal', 'Formal'], ['brief', 'Brief']], o.tone, v => { o.tone = v }),
       tab !== 'cv' && select('Length', [['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], o.length, v => { o.length = v }),
       tab !== 'cv' && make('label', {className: 'wide'}, 'Points to mention', points),
@@ -144,30 +165,69 @@ export function applicationKit({make, dialog, title, apply, language}){
       d && notes('Changes', d.changes), d && notes('Requested, Not in the CV', d.missing, 'warn', 'Never added automatically.'), d && notes('Removed by the Fact Check', d.removed, 'warn'));
   }
   function foot(){
-    const d = drafts[tab], a = apply(job), out = [make('p', {className: wrong ? 'bad' : '', role: 'status'}, message || (d ? `Click any text to edit it. Created with ${models().find(([id]) => id === d.model)?.[1] || d.model}${d.cost ? `, $${(+d.cost).toFixed(3)}` : ''}.` : ''))];
+    if (tab === 'apply') return [make('p', {className: wrong ? 'bad' : '', role: 'status'}, message || 'Read automatically from the ad. Check the ad before applying.')];
+    const d = drafts[tab], made = d && `Created with ${models().find(([id]) => id === d.model)?.[1] || d.model}${d.cost ? `, $${(+d.cost).toFixed(3)}` : ''}.`;
+    const out = [make('p', {className: wrong ? 'bad' : '', role: 'status'}, message || (d ? [made, hint(d)].filter(Boolean).join(' ') : ''))];
     if (!d || busy === tab) return out;
+    const copy = async done => { try { await navigator.clipboard.writeText(plain(d)); tell(done) } catch { tell('Copying was blocked by the browser.', true) } };
     out.push(button('Regenerate', 'again', create));
-    if (tab !== 'cv') out.push(button('Copy', 'copy', async () => { try { await navigator.clipboard.writeText(plain(d)); tell('Copied.') } catch { tell('Copying was blocked by the browser.', true) } }));
+    if (tab !== 'cv') out.push(button('Copy', 'copy', () => copy('Copied.')));
     if (tab === 'cv' || tab === 'letter') out.push(button('Download PDF', 'load', download, {className: 'main'}));
+    else if (tab === 'email') out.push(link(onPhone() ? 'Open in Mail App' : 'Open in Gmail', 'open', () => mailLink({to: d.to, subject: d.doc.subject, body: plain(d)}, onPhone())));
     else {
-      const mobile = mobileOf(a.phone), link = make('a', {className: 'main', target: '_blank', rel: 'noopener'}, pic(PATHS.open), tab === 'email' ? 'Open in Email' : 'Open in WhatsApp');
-      // The address is made at the click, so it has the last changes.
-      link.href = '#'; link.addEventListener('click', () => { link.href = tab === 'email' ? `mailto:${encodeURIComponent(a.email || '').replace('%40', '@')}?subject=${encodeURIComponent(d.doc.subject)}&body=${encodeURIComponent(plain(d))}` : `https://wa.me/${mobile}?text=${encodeURIComponent(plain(d))}` });
-      out.push(link);
-      if (!message) out[0].textContent = tab === 'email' ? (a.email ? `To ${a.email}, from the ad. Attach the CV before sending.` : 'The ad names no email address. Attach the CV before sending.') : mobile ? `To ${a.phone}, from the ad.` : 'The ad names no mobile number. The recipient is selected in WhatsApp.';
+      const channel = channelOf(d), name = CHANNELS.find(c => c[0] === channel)?.[1];
+      if (byNumber(channel)) out.push(link(`Open ${name}`, 'open', () => chatLink(channel, d.to, plain(d))));
+      // These two take no text in an address, so it waits in the clipboard.
+      else if (channel !== 'other') out.push(link(`Copy and Open ${name}`, 'open', () => { copy(`Copied. ${name} opens with a search, the message can be pasted there.`); return peopleSearch(channel, how.person, job.company) }));
     }
     return out;
+  }
+  /** A page that seems to write itself while the model works. It shows the time that passed, not a made-up progress. */
+  function generating(kind){
+    const lines = kind === 'whatsapp' ? [88, 96, 72, 90, 40] : kind === 'cv' ? [38, 62, 0, 24, 96, 90, 94, 58, 0, 24, 92, 97, 70, 0, 24, 84, 60] : kind === 'email' ? [46, 34, 0, 95, 90, 97, 62, 0, 93, 80, 0, 26] : [34, 0, 48, 0, 95, 91, 97, 88, 54, 0, 94, 90, 96, 40, 0, 92, 66, 0, 24];
+    const time = make('span', {}, '0 s'), tick = setInterval(() => { if (!time.isConnected && Date.now() - started > 900) return clearInterval(tick); time.textContent = `${Math.round((Date.now() - started) / 1000)} s` }, 500);
+    const page = make('div', {className: `kgen ${kind}`}, make('div', {className: 'kglow', ariaHidden: 'true'}, make('i'), make('i'), make('i')), make('div', {className: 'klines', ariaHidden: 'true'}, ...lines.map((w, i) => { const l = make('i', {className: w ? w < 30 ? 'khead1' : '' : 'gap'}); l.style.setProperty('--w', w + '%'); l.style.setProperty('--n', i); return l })), make('div', {className: 'kscan', ariaHidden: 'true'}));
+    page.style.setProperty('--all', lines.length);
+    return make('div', {className: 'kmaking', role: 'status'}, page, make('p', {}, pic(PATHS.make), make('b', {}, `Creating the ${WHAT[kind][0]}`), time), make('p', {className: 'ksmall'}, 'Usually 10 to 40 seconds. Other tabs can be used in the meantime.'));
+  }
+  /** What has to be known before this one is sent. */
+  function hint(d){
+    if (tab === 'whatsapp'){
+      const now = opt(tab).channel, was = channelOf(d), name = id => CHANNELS.find(c => c[0] === id)?.[1];
+      return now !== was ? `Written for ${name(was)}. Regenerate to adapt it to ${name(now)}.` : byNumber(was) && !d.to ? 'The ad names no mobile number.' : was === 'whatsapp' && !how.ways.includes('whatsapp') ? 'The ad does not mention WhatsApp.' : '';
+    }
+    if (tab === 'email') return how.refused.includes('email') ? 'The ad does not accept applications by email.' : d.to ? 'The CV has to be attached before sending.' : 'The ad names no email address.';
+    return 'Click any text to edit it.';
+  }
+  /** The address is made at the click, so it has the last changes. */
+  function link(text, icon, address, look = 'main'){
+    const a = make('a', {className: look, target: '_blank', rel: 'noopener', href: '#'}, pic(PATHS[icon]), text);
+    a.addEventListener('click', () => { a.href = address() });
+    return a;
+  }
+  const go = (to, channel) => () => { tab = to; message = ''; wrong = false; if (channel) opt(to).channel = channel; draw() };
+  /** The first page: what the ad asks for, who can be written to, and its own words. */
+  function applyView(){
+    const {person, links, said, questions} = how, company = shortCompany(job.company), row = (icon, name, text, badge, ...acts) => make('div', {className: 'kstep'}, make('span', {className: 'kicon'}, pic(PATHS[icon] || TABS.find(t => t[0] === icon)[2])), make('div', {}, make('b', {}, name, badge && make('i', {}, badge)), make('p', {}, text)), make('div', {className: 'kacts'}, ...acts));
+    const toAd = () => /^https?:/.test(job.url) && link('Open Ad', 'open', () => job.url, '');
+    const steps = nextSteps(how).map((s, i) => row(s.go === 'ad' ? 'open' : s.go === 'message' ? 'whatsapp' : s.go || 'post', s.title, s.text, !i && 'Recommended',
+      s.go === 'ad' ? toAd() : s.go === 'email' ? button('Write Email', null, go('email')) : s.go === 'message' ? button('Write Message', null, go('whatsapp', s.channel)) : s.go === 'call' && link('Call', 'call', () => `tel:+${international(how.phone)}`, '')));
+    const people = [person && row('person', [person.form, person.name].filter(Boolean).join(' '), ['Named in the ad as the contact.', person.email].filter(Boolean).join(' '), '', button('Write Message', null, go('whatsapp', firstChannel())), link('Search on LinkedIn', 'open', () => peopleSearch('linkedin', person, job.company), '')),
+      !person && company && row('person', 'Find a Recruiter', `The ad names no contact. A LinkedIn search can show people who recruit for ${company}.`, '', button('Write Message', null, go('whatsapp', 'linkedin')), link('Search on LinkedIn', 'open', () => peopleSearch('linkedin', null, job.company), '')),
+      ...links.map(l => row('person', /\/in\/|\/profile\//.test(l) ? 'Profile Linked in the Ad' : `${company || 'Company'} on ${/xing/.test(l) ? 'XING' : 'LinkedIn'}`, l.replace(/^https?:\/\/(?:www\.)?/, ''), '', link('Open', 'open', () => l, '')))].filter(Boolean);
+    const quotes = (name, list) => list.length > 0 && [make('h3', {}, name), ...list.map(t => make('blockquote', {}, t))];
+    return make('div', {className: 'kapply'}, make('h3', {}, 'Next Steps'), ...steps, ...(people.length ? [make('h3', {}, 'People to Contact'), ...people] : []), ...(quotes('What the Ad Says', said) || []), ...(quotes('For Questions', questions) || []));
   }
   function draw(){
     const d = drafts[tab], close = button('', 'close', () => dialog.close(), {ariaLabel: 'Close'});
     const tabs = make('div', {className: 'ktabs', role: 'tablist'}, ...TABS.map(([id, name, d2]) => { const b = make('button', {type: 'button', role: 'tab'}, busy === id ? ring() : pic(d2), name, drafts[id] && make('i', {title: 'Created'})); b.setAttribute('aria-selected', tab === id); b.dataset.tab = id; b.addEventListener('click', () => { tab = id; message = ''; wrong = false; draw(); dialog.querySelector(`[data-tab="${id}"]`).focus() }); return b }));
-    const view = make('div', {className: 'kview'}, busy === tab ? working(`Creating the ${WHAT[tab][0]}`, 'Usually 10 to 40 seconds. Other tabs can be used in the meantime.') : loading ? working('Loading', '') : d ? (tab === 'cv' ? cvSheet(d) : textSheet(d))
+    const view = make('div', {className: 'kview'}, tab === 'apply' ? applyView() : busy === tab ? generating(tab) : loading ? working('Loading', '') : d ? (tab === 'cv' ? cvSheet(d) : textSheet(d))
       : make('div', {className: 'kempty'}, make('b', {}, WHAT[tab][0]), ABOUT[tab], make('br'), button(WHAT[tab][1], 'make', create, {disabled: !!busy})));
-    dialog.replaceChildren(make('div', {className: 'kbox'}, make('div', {className: 'khead'}, make('div', {}, make('h2', {}, 'Application Kit'), make('p', {}, [title(job), job.company].filter(Boolean).join(' · '))), close), tabs, make('div', {className: 'kbody'}, side(), view), make('div', {className: 'kfoot'}, ...foot())));
+    dialog.replaceChildren(make('div', {className: 'kbox'}, make('div', {className: 'khead'}, make('div', {}, make('h2', {}, 'Application Kit'), make('p', {}, [title(job), job.company].filter(Boolean).join(' · '))), close), tabs, make('div', {className: tab === 'apply' ? 'kbody whole' : 'kbody'}, tab !== 'apply' && side(), view), make('div', {className: 'kfoot'}, ...foot())));
   }
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() });
   return async function open(which){
-    job = which; tab = 'cv'; drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true;
+    job = which; how = wayOf(which); tab = 'apply'; drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true;
     draw(); dialog.showModal();
     try { const {contact: head, ...rest} = await window.jobx.drafts.of(which.id); if (job !== which) return; drafts = rest; if (head) contact = {...EMPTY, ...head} } catch { if (job === which) tell('Saved documents could not be loaded.', true) }
     if (job !== which) return;
