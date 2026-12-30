@@ -24,7 +24,9 @@ export function contactPerson(text){
   const name = named && !NO_NAME.test(named[1]) ? named[1].split(' ').filter((w, i) => !i || !NO_NAME.test(w)).join(' ') : listed?.[1];
   if (!name) return null;
   const last = name.split(' ').at(-1).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace('ß', 'ss'), alt = name.split(' ').at(-1).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
-  return {name: name.replace(/ +/g, ' '), form: named ? (/^Fr|^Mr?s/.test(named[0]) ? 'Ms' : 'Mr') : '', email: (clean.match(MAIL) || []).find(m => { const at = m.split('@')[0].toLowerCase(); return at.includes(last) || at.includes(alt) }) || ''};
+  // "Erika Muster & Max Beispiel": the second one right behind the first.
+  const second = clean.match(new RegExp(String.raw`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ ]*(?:&|\/|,|und|and|oder|or)\s*(?:Frau |Herrn? |Mrs?\.? |Ms\.? )?${TITLE}(${NAME})(?=\s*(?:$|[\n,.(|–-]|(?:freut|freuen|steht|stehen|Tel|E-Mail|gerne)))`, 'mu'))?.[1], also = second && !second.split(' ').some(w => NO_NAME.test(w) || /(?:ung|heit|keit|schaft|ungen|team)$/i.test(w)) ? second.replace(/ +/g, ' ') : '';
+  return {name: name.replace(/ +/g, ' '), ...(also && {also}), form: named ? (/^Fr|^Mr?s/.test(named[0]) ? 'Ms' : 'Mr') : '', email: (clean.match(MAIL) || []).find(m => { const at = m.split('@')[0].toLowerCase(); return at.includes(last) || at.includes(alt) }) || ''};
 }
 
 /** {ways: ['whatsapp', 'email', 'online', 'phone', 'post', 'visit'] in the order of the ad, only, refused, said: its own words, questions: where it takes questions, byMail: it asks for an email, even if it names no address, mailAsked: the address is there for applications and not only as a contact, email, whatsapp, phone, person, links} */
