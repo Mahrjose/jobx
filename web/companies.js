@@ -7,7 +7,8 @@ const host = url => { try { return new URL(url).hostname.replace(/^www\./, '') }
 const NAMES = {linkedin: 'LinkedIn', xing: 'XING', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', kununu: 'Kununu', careers: 'Careers Page', news: 'News'};
 
 /** The numbers and the remarkable things. list: what public.companies() returns. Pure, so it can be tested. */
-export function overview(list, now = Date.now()){
+export function overview(everybody, now = Date.now()){
+  const list = everybody.filter(c => c.ads); // target employers without an ad are not part of the counts
   const open = list.filter(c => c.open), fresh = list.filter(c => now - new Date(c.since_ad) < 7 * DAY), boards = open.filter(c => c.boards.length > 1), by = (key, from = list) => [...from].filter(c => c[key]).sort((a, b) => b[key] - a[key]);
   const industries = new Map(), facts = [];
   for (const c of open) if (c.profile?.industry){ const i = industries.get(c.profile.industry) || [0, 0]; industries.set(c.profile.industry, [i[0] + 1, i[1] + c.open]) }
@@ -20,13 +21,13 @@ export function overview(list, now = Date.now()){
   for (const f of facts) if (f[0].startsWith('On the most')) f[2] = `${f[1].boards.join(', ')}. ${plural(boards.length, 'company advertises', 'companies advertise')} on more than one board.`;
   return {all: list.length, open: open.length, since: list.reduce((min, c) => c.since_ad < min ? c.since_ad : min, new Date(now).toISOString()), fresh: fresh.length, boards: boards.length, careers, both: both.length, industries: [...industries].map(([name, [n, jobs]]) => [name, n, jobs]).sort((a, b) => b[1] - a[1]), facts};
 }
-const SORTS = {jobs: ['Most open jobs', (a, b) => b.open - a.open || b.ads - a.ads], fresh: ['Newest first', (a, b) => new Date(b.since_ad) - new Date(a.since_ad)], name: ['Name', (a, b) => a.name.localeCompare(b.name, 'de')], staff: ['Largest first', (a, b) => (b.staff || 0) - (a.staff || 0)]};
+const SORTS = {jobs: ['Most open jobs', (a, b) => b.open - a.open || b.ads - a.ads], fresh: ['Newest first', (a, b) => new Date(b.since_ad || 0) - new Date(a.since_ad || 0)], name: ['Name', (a, b) => a.name.localeCompare(b.name, 'de')], staff: ['Largest first', (a, b) => (b.staff || 0) - (a.staff || 0)]};
 const plain = t => String(t || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
 /** want: {q, industry, sort, only} */
 export function filtered(list, {q = '', industry = '', sort = 'jobs', only = ''} = {}){
   const words = plain(q).split(/\s+/).filter(Boolean);
-  return list.filter(c => (!industry || c.profile?.industry === industry) && (only !== 'open' || c.open) && (only !== 'tech' || c.tech) && (only !== 'service' || c.service) && (only !== 'boards' || c.boards.length > 1)
-    && words.every(w => plain([c.name, c.full_name, c.profile?.industry, c.profile?.what, c.address, ...c.towns].join(' ')).includes(w))).sort((SORTS[sort] || SORTS.jobs)[1]);
+  return list.filter(c => (!industry || c.profile?.industry === industry) && (only !== 'open' || c.open) && (only !== 'target' || c.target) && (only !== 'tech' || c.tech) && (only !== 'service' || c.service) && (only !== 'boards' || c.boards.length > 1)
+    && words.every(w => plain([c.name, c.full_name, c.profile?.industry, c.profile?.what, c.address, c.profile?.offices, c.profile?.stack, c.profile?.target, ...c.towns].join(' ')).includes(w))).sort((SORTS[sort] || SORTS.jobs)[1]);
 }
 
 /** Empty here, the page fills it with logo.js. */
@@ -35,8 +36,8 @@ const link = (url, text, esc) => web(url) && `<a href="${esc(url)}" target="_bla
 /** What opens below a company. */
 export function details(c, esc){
   const p = c.profile || {}, search = encodeURIComponent(c.name), rows = [['Website', link(c.site, host(c.site), esc)], ['Address', c.address && esc(c.address)], ['Email', c.email && /^[\w.+-]+@[\w.-]+$/.test(c.email) && `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`], ['Phone', c.phone && esc(c.phone)],
-    ['Size', p.size ? esc(p.size) : c.staff && `About ${c.staff.toLocaleString('en-GB')} employees`], ['Founded', c.since], ['Registered as', c.full_name && c.full_name !== c.name && esc(c.full_name)], ['Job boards', esc(c.boards.join(', '))], ['Towns', esc(c.towns.join(', '))],
-    ['Ads so far', `${plural(c.ads, 'ad')} with ${plural(c.titles, 'title')} since ${short(c.since_ad)}${c.open ? '' : `, none open. The last one was seen on ${short(c.last_ad)}`}`],
+    ['Size', p.size ? esc(p.size) : c.staff && `About ${c.staff.toLocaleString('en-GB')} employees`], ['Founded', c.since], ['Group', p.target && esc(p.target)], ['Offices', p.offices && esc(p.offices)], ['Technologies', p.stack && esc(p.stack)], ['For students', p.students && esc(p.students)], ['Hiring process', p.hiring && esc(p.hiring)], ['Language', p.language && esc(p.language)], ['Registered as', c.full_name && c.full_name !== c.name && esc(c.full_name)], ['Job boards', esc(c.boards.join(', '))], ['Towns', esc(c.towns.join(', '))],
+    ['Ads so far', c.ads > 0 && `${plural(c.ads, 'ad')} with ${plural(c.titles, 'title')} since ${short(c.since_ad)}${c.open ? '' : `, none open. The last one was seen on ${short(c.last_ad)}`}`],
     ['Links', Object.entries(c.links || {}).filter(([k]) => NAMES[k]).map(([k, url]) => link(url, NAMES[k], esc)).filter(Boolean).join(' · ')],
     ['Employer reviews', [link(c.links?.kununu || `https://www.kununu.com/de/search?q=${search}`, 'Kununu', esc), link(`https://www.glassdoor.de/Search/results.htm?keyword=${search}`, 'Glassdoor', esc), link(`https://www.google.com/maps/search/${encodeURIComponent([c.name, c.address].filter(Boolean).join(' '))}`, 'Google Maps', esc)].join(' · ')]].filter(r => r[1]);
   const lines = (name, list, look = '') => list?.length ? `<h4>${name}</h4><ul class="${look}">${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
@@ -45,18 +46,18 @@ export function details(c, esc){
     ${c.open ? `<p class="cjobs"><a href="/?q=${search}">Show Open Jobs</a></p>` : ''}<p class="legend">${c.checked_at ? `Read from the website of the company on ${short(c.checked_at)}.` : 'The website has not been read yet.'}${c.site ? '' : ' No website was found.'}</p>`;
 }
 const row = (c, esc) => `<details class="company" data-company="${esc(c.id)}"><summary>${tile(c, esc)}<span class="cname"><b>${esc(c.name)}</b><small>${esc(c.profile?.what || c.says || host(c.site) || c.towns.slice(0, 3).join(', '))}</small></span>
-  <span class="cnums">${c.open ? `<b>${c.open}</b><small>open</small>` : `<b>–</b><small>${plural(c.ads, 'ad')} before</small>`}</span></summary><div class="cbody"></div></details>`;
+  <span class="cnums">${c.open ? `<b>${c.open}</b><small>open</small>` : `<b>–</b><small>${c.ads ? `${plural(c.ads, 'ad')} before` : 'no ads yet'}</small>`}</span></summary><div class="cbody"></div></details>`;
 
 /** Everything on the page. how: {esc, card, stats, bars} of the Insights page. want: what is searched, and how many are shown. */
 export function companiesPage({companies: list, waiting}, want, {esc, card, stats, bars}){
-  const o = overview(list), found = filtered(list, want), shown = found.slice(0, want.most), described = list.filter(c => c.profile).length;
+  const o = overview(list), found = filtered(list, want), shown = found.slice(0, want.most), described = list.filter(c => c.profile && c.ads).length;
   const option = (value, text, now) => `<option value="${esc(value)}"${value === now ? ' selected' : ''}>${esc(text)}</option>`;
   return stats([['Companies', o.all, `${o.open} with open jobs`], Date.now() - new Date(o.since) > 9 * DAY ? ['New this week', o.fresh, 'first ad in 7 days'] : ['New this week', '–', `counting since ${short(o.since)}`], ['On several boards', o.boards, 'with open jobs'], ['Own careers page', o.careers, `of ${o.open} hiring`]]) + '<div class="grid">' +
     (o.facts.length ? card('amber', 'star', 'Worth Knowing', 'From the ads and the websites of the companies', `<ul class="cfacts">${o.facts.map(([what, c, text]) => `<li>${tile(c, esc)}<div><small>${what}</small><b>${esc(c.name)}</b><span>${esc(text)}</span></div></li>`).join('')}</ul>`) : '') +
-    (o.industries.length ? card('violet', 'field', 'Industries', `Companies with open jobs, by industry${described < list.length ? `. ${described} of ${list.length} are classified` : ''}`, bars(o.industries.slice(0, 12).map(([name, n]) => [name, n, name === want.industry || !want.industry]))) : '') +
+    (o.industries.length ? card('violet', 'field', 'Industries', `Companies with open jobs, by industry${described < o.all ? `. ${described} of ${o.all} are classified` : ''}`, bars(o.industries.slice(0, 12).map(([name, n]) => [name, n, name === want.industry || !want.industry]))) : '') +
     card('blue', 'search', 'All Companies', waiting ? `${plural(waiting, 'company', 'companies')} still to be read` : 'Checked automatically. New companies are added within 6 hours',
       `<form class="cfind" role="search"><label>Search<input type="search" name="q" value="${esc(want.q || '')}" autocomplete="off"></label><label>Industry<select name="industry">${option('', 'All', want.industry)}${o.industries.map(([name]) => option(name, name, want.industry)).join('')}</select></label>
-        <label>Show<select name="only">${[['', 'All'], ['open', 'Hiring now'], ['tech', 'Tech jobs'], ['service', 'Service jobs'], ['boards', 'On several boards']].map(([v, t]) => option(v, t, want.only || '')).join('')}</select></label><label>Sort by<select name="sort">${Object.entries(SORTS).map(([v, [t]]) => option(v, t, want.sort || 'jobs')).join('')}</select></label></form>
+        <label>Show<select name="only">${[['', 'All'], ['target', 'Target employers'], ['open', 'Hiring now'], ['tech', 'Tech jobs'], ['service', 'Service jobs'], ['boards', 'On several boards']].map(([v, t]) => option(v, t, want.only || '')).join('')}</select></label><label>Sort by<select name="sort">${Object.entries(SORTS).map(([v, [t]]) => option(v, t, want.sort || 'jobs')).join('')}</select></label></form>
       <p class="legend" role="status">${plural(found.length, 'company', 'companies')}</p><div class="clist">${shown.map(c => row(c, esc)).join('') || '<p class="empty">No company matches this search.</p>'}</div>${found.length > shown.length ? `<button type="button" id="cmore">Show ${Math.min(40, found.length - shown.length)} More</button>` : ''}`, true) + '</div>';
 }
 
