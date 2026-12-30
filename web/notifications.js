@@ -52,7 +52,7 @@ export function notifications({$, make, sketch, say, foot, closed, get, set, api
     if (a?.verified) return row(badge('Verified', 'on'), button('Send Test Email', b => sendTest(b, 'job', said, [address])), remove);
     if (a) return row(badge('Link Sent', 'warn'), button('Resend Link', act('verify', 'Sending Link', `New link sent to ${address}`)), remove,
       make('p', {className: 'hint'}, `Cloudflare has sent an email to ${address}. Open it and click “Verify email address”. The status here changes by itself. If nothing arrives within a few minutes, check the spam folder.`));
-    return row(badge('Not Verified', 'warn'), button('Verify', act('verify', 'Sending Link', `Verification link sent to ${address}`), {className: 'main', ariaLabel: `Verify ${address}`}), remove);
+    return row(badge('Not Verified', 'warn'), button('Send Link', act('verify', 'Sending Link', `Verification link sent to ${address}`), {className: 'main'}), remove);
   }
   function emailPanel(){
     const s = now(), said = make('p', {className: 'hint', role: 'status'}), wrong = text => { said.textContent = text; said.classList.add('bad') };
@@ -64,10 +64,10 @@ export function notifications({$, make, sketch, say, foot, closed, get, set, api
       said.textContent = ''; said.classList.remove('bad');
       if (now().to.includes(email)) return wrong('This address is already in the list.');
       if (now().to.length >= 5) return wrong('Five addresses are the limit.');
-      try { await press(add, 'Adding', () => api('notify/address', {email, what: 'add'})); change(x => { x.to = [...x.to, email] }); await load(); say(`${email} added`) } catch (error){ wrong(error.message) }
+      try { await press(add, 'Sending Link', () => api('notify/address', {email, what: 'verify'})); change(x => { x.to = [...x.to, email] }); asked = 0; await load(); say(`Verification link sent to ${email}`) } catch (error){ wrong(error.message) }
     });
     if (state?.wrong) wrong(state.wrong);
-    return make('div', {className: 'npanel'}, make('h3', {}, 'Receiving Addresses'), make('p', {className: 'hint'}, 'An address receives messages once it is verified.'), make('div', {}, ...s.to.map(a => addressRow(a, said))), form, said, foot(shut));
+    return make('div', {className: 'npanel'}, make('h3', {}, 'Receiving Addresses'), make('p', {className: 'hint'}, 'Every new address gets a verification link by email. Messages arrive once it is opened.'), make('div', {}, ...s.to.map(a => addressRow(a, said))), form, said, foot(shut));
   }
   const laterPanel = (name, fields) => make('div', {className: 'npanel'}, make('div', {className: 'nfields'}, ...fields.map(f => make('label', {}, f, make('input', {type: 'text', disabled: true, placeholder: 'Not available yet'})))), make('p', {className: 'hint'}, `${name} is planned for a later version.`), foot(shut));
   const messagePanel = kind => make('div', {className: 'npanel'}, make('div', {className: 'nfields'}, ...MAILS[kind].fields.map(([field, label, list]) => select(label, list, now().messages[kind][field], v => { change(s => { s.messages[kind][field] = v }); draw() })), select('Channel', [['mail', 'Email']], 'mail', () => {})), foot(shut));
