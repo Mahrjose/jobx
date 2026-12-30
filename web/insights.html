@@ -93,6 +93,7 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 <script src="/sync.js"></script>
 <script type="module">
 import {has, marketOf, youOf} from '/insights.js';
+import {fillLogo} from '/logo.js';
 import {companiesPage, details, growthCard, growthOf} from '/companies.js';
 const ICONS = {star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', lang: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5', check: 'M5 13l4 4L19 7', pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10', field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', stop: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', bell: 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'};
@@ -206,11 +207,11 @@ async function companies(){
   status.textContent = `Updated ${clock(firms.at)}`;
   const at = document.activeElement?.name, from = at === 'q' ? document.activeElement.selectionStart : null, open = [...box.querySelectorAll('.company[open]')].map(d => d.dataset.company);
   box.innerHTML = companiesPage(firms, want, parts);
+  for (const e of box.querySelectorAll('.clogo')) fillLogo(e, e.dataset.name, e.dataset.logo);
   for (const id of open){ const d = box.querySelector(`[data-company="${CSS.escape(id)}"]`); if (d) d.open = true }
   if (at){ const e = box.querySelector(`.cfind [name="${CSS.escape(at)}"]`); e?.focus(); if (from != null) e?.setSelectionRange(from, from) }
 }
 box.addEventListener('toggle', event => { const d = event.target, body = d.open && d.matches?.('.company') && d.querySelector('.cbody'); if (body && !body.innerHTML) body.innerHTML = details(firms.companies.find(c => c.id === d.dataset.company), esc) }, true);
-box.addEventListener('error', event => { const image = event.target; if (image.matches?.('.clogo img')) image.closest('.clogo').replaceChildren() }, true);
 let typing;
 box.addEventListener('input', event => { const e = event.target; if (!e.closest('.cfind')) return; want[e.name] = e.value; want.most = 40; clearTimeout(typing); typing = setTimeout(companies, e.name === 'q' ? 180 : 0) });
 box.addEventListener('submit', event => event.preventDefault());

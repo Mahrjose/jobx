@@ -89,6 +89,7 @@ h2{font-size:18px;line-height:1.25;margin:0;overflow-wrap:anywhere}
 .head>.logo{grid-column:1;grid-row:1/span 2;margin-top:2px}
 .logo{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:9px;overflow:hidden;background:#fff;border:1px solid var(--rule)}
 .logo img{width:100%;height:100%;object-fit:contain;padding:3px}
+.logo.dark{background:#1c2433}
 .logo.letter{background:light-dark(#e4ecfd,#1d2c4d);color:light-dark(#1c4fc0,#a9c4ff);font-weight:700;font-size:19px}
 .who{display:flex;gap:13px}
 .by{color:var(--soft);margin:2px 0 0;overflow-wrap:anywhere}
@@ -375,6 +376,7 @@ import {ring, waiting} from '/busy.js';
 import {entry, search} from '/search.js';
 import {startAssistant} from '/assistant.js';
 import {applicationKit} from '/kit.js';
+import {fillLogo} from '/logo.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -858,12 +860,8 @@ function linkTo(job){
 }
 /** The logo of the company, or its first letter. */
 function logoOf(job){
-  const name = job.company || '', tile = make('span', {className:'logo', ariaHidden:'true'}), letter = () => { tile.classList.add('letter'); tile.replaceChildren((name.match(/[\p{L}\d]/u) || ['?'])[0].toUpperCase()) };
-  if (!/^[0-9a-f]{16}-\d+$/.test(job.logo || '')){ letter(); return tile }
-  const image = make('img', {alt:'', width:44, height:44, loading:'lazy', decoding:'async'});
-  image.addEventListener('error', letter);
-  image.src = `/api/logo/${job.logo}`;
-  tile.append(image);
+  const tile = make('span', {className:'logo'});
+  fillLogo(tile, job.company, job.logo);
   return tile;
 }
 function head(job, extra){

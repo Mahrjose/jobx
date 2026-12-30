@@ -29,7 +29,8 @@ export function filtered(list, {q = '', industry = '', sort = 'jobs', only = ''}
     && words.every(w => plain([c.name, c.full_name, c.profile?.industry, c.profile?.what, c.address, ...c.towns].join(' ')).includes(w))).sort((SORTS[sort] || SORTS.jobs)[1]);
 }
 
-const tile = (c, esc) => c.logo ? `<span class="clogo"><img src="/api/logo/${esc(c.id)}-${+c.logo}" alt="" loading="lazy" width="44" height="44"></span>` : `<span class="clogo none" aria-hidden="true">${esc((c.name.match(/[\p{L}\d]/u) || ['?'])[0].toUpperCase())}</span>`;
+/** Empty here, the page fills it with logo.js. */
+const tile = (c, esc) => `<span class="clogo" data-name="${esc(c.name)}" data-logo="${c.logo ? `${esc(c.id)}-${+c.logo}` : ''}"></span>`;
 const link = (url, text, esc) => web(url) && `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`;
 /** What opens below a company. */
 export function details(c, esc){

@@ -1,7 +1,8 @@
 /* The page Companies and the Growth Plan, see companies.js. */
 .clogo{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:9px;overflow:hidden;background:#fff;border:1px solid var(--rule)}
 .clogo img{width:100%;height:100%;object-fit:contain;padding:3px}
-.clogo.none{background:light-dark(#e4ecfd,#1d2c4d);color:light-dark(#1c4fc0,#a9c4ff);font-weight:700;font-size:19px}
+.clogo.dark{background:#1c2433}
+.clogo.letter{background:light-dark(#e4ecfd,#1d2c4d);color:light-dark(#1c4fc0,#a9c4ff);font-weight:700;font-size:19px}
 .cfacts{list-style:none;margin:0;padding:0;display:grid;gap:13px}
 .cfacts li{display:flex;gap:12px}
 .cfacts small,.cfacts b,.cfacts span{display:block}
