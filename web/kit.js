@@ -1,6 +1,6 @@
 // The Application Kit: how to apply for one job, and a CV, a cover letter, an email and a message for it. The backend writes them (server/kit.js), here they are shown, changed, saved and downloaded.
 // It never sends anything. The buttons only open Gmail, the mail app or the messenger with the text in it.
-import {CHANNELS, howToApply, international, isMobile, nextSteps, peopleSearch, shortCompany} from '/apply.js';
+import {CHANNELS, howToApply, international, isMobile, nearby, nextSteps, peopleSearch, shortCompany} from '/apply.js';
 import {ring, working} from '/busy.js';
 import {pdfText} from '/parse.js';
 import {LLM_START, WRITERS, jobValue} from '/llm-defaults.js';
@@ -51,7 +51,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   const plainName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
   /** The contact of the ad together with what was found about it, or the first person who recruits for the company. */
   const contactOfAd = () => { const found = known.people.find(p => p.named) || (how.person && known.people.find(p => plainName(p.name) === plainName(how.person.name))); return how.person || found ? {...found, ...Object.fromEntries(Object.entries(how.person || {}).filter(([, v]) => v))} : null };
-  const others = () => { const mine = contactOfAd(); return known.people.filter(p => !p.named && (p.linkedin || p.xing) && plainName(p.name) !== plainName(mine?.name)).slice(0, 3) };
+  const others = () => { const mine = contactOfAd(); return nearby(known.people.filter(p => !p.named && (p.linkedin || p.xing) && plainName(p.name) !== plainName(mine?.name))).slice(0, 3) };
   /** Where a message on LinkedIn or XING goes: the profile if it is known, else a search. */
   const profileOn = channel => [contactOfAd(), ...others()].find(p => p?.[channel])?.[channel];
   /** The channel to start with: what the ad offers, else LinkedIn for tech and larger places, WhatsApp only if there is a mobile number. */
@@ -230,7 +230,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     const web = u => /^https?:\/\//.test(u || '') ? u : u && /^[\w-]+(?:\.[\w-]+)+/.test(u) ? `https://${u}` : '', named = [[/linkedin\.com/, 'LinkedIn'], [/xing\.com/, 'XING'], [/instagram\.com/, 'Instagram'], [/facebook\.com|fb\.com/, 'Facebook'], [/youtube\.com/, 'YouTube'], [/kununu\.com/, 'kununu'], [/tiktok\.com/, 'TikTok']];
     const pages = [...(firm.links || []).map(l => [named.find(([p]) => p.test(l))?.[1], web(l)]).filter(([n, l]) => n && l), ['Website', web(firm.website)], ['Career Page', web(firm.careers)]].filter(([, l]) => l).sort(([a], [b]) => (b === 'LinkedIn') - (a === 'LinkedIn') || (b === 'Website') - (a === 'Website') || (b === 'Career Page') - (a === 'Career Page')).filter(([n], i, all) => all.findIndex(x => x[0] === n) === i);
     const numbers = [firm.whatsapp && international(firm.whatsapp) && link('WhatsApp', 'whatsapp', () => chatLink('whatsapp', firm.whatsapp, ''), ''), firm.phone && international(firm.phone) && link('Call', 'call', () => `tel:+${international(firm.phone)}`, '')].filter(Boolean);
-    const about = (pages.length || numbers.length) && row('firm', firm.name || job.company, [firm.about, firm.address, firm.phone, firm.email].filter(Boolean).join(' · '), '', ...pages.map(([n, l]) => link(n, 'open', () => l, '')), ...numbers);
+    const about = (pages.length || numbers.length) && row('firm', firm.name || job.company, [firm.about?.replace(/\.\s*$/, ''), firm.address, firm.phone, firm.email].filter(Boolean).join(' · '), '', ...pages.map(([n, l]) => link(n, 'open', () => l, '')), ...numbers);
     const quotes = (name, list) => list.length > 0 && [make('h3', {}, name), ...list.map(t => make('blockquote', {}, t))];
     return make('div', {className: 'kapply'}, make('h3', {}, 'Next Steps'), ...steps, ...(people.length ? [make('h3', {}, 'People to Contact'), ...people] : []), ...(about ? [make('h3', {}, 'Company'), about] : []), ...(quotes('What the Ad Says', said) || []), ...(quotes('For Questions', questions) || []));
   }
