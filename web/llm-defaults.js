@@ -48,6 +48,10 @@ const TAILOR_SCHEMA = '{}';
 const WRITE_SYSTEM = 'Part of the private version.';
 const WRITE_USER = 'Part of the private version.';
 const WRITE_SCHEMA = '{}';
+export const INDUSTRIES = ['Retail', 'Food & Bakery', 'Hospitality & Events', 'Health & Care', 'Staffing', 'Logistics & Transport', 'Cleaning & Facility', 'IT & Software', 'Telecom & Internet', 'Manufacturing', 'Construction & Trades', 'Finance & Insurance', 'Public Sector & Research', 'Education', 'Energy & Environment', 'Media & Marketing', 'Professional Services', 'Leisure & Sports', 'Security', 'Real Estate', 'Non-Profit'];
+const COMPANY_SYSTEM = 'Part of the private version.';
+const COMPANY_USER = 'Part of the private version.';
+const COMPANY_SCHEMA = '{}';
 const GROWTH_SYSTEM = 'Part of the private version.';
 const GROWTH_USER = 'Part of the private version.';
 const GROWTH_SCHEMA = '{}';
@@ -60,7 +64,7 @@ export const stepOf = o => ({on: true, trigger: 'new', after: '', only: {field: 
 export const ROLES = [
   ['Automatic', [['read','Reader','Reads each new ad: tasks, requirements, facts hidden in the text, and insights.', true], ['shortlist','Shortlister','Reviews the notes on the 60 best jobs and selects the ones worth comparing.', true],
     ['lookup','Fact Finder','Checks the ad for whatever the Shortlister still wants to know.', true], ['match','Advisor','Compares the shortlist side by side: where to apply first, why, and what to watch out for.', true],
-    ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['market','Market Insights','Writes the key takeaways on the Insights page, at most once an hour.', true], ['growth','Career Coach','Writes the Growth Plan on the Insights page, once a week.', true]]],
+    ['watch','Source Watcher','When a source breaks, compares the page with its last good version and explains the likely cause.', true], ['company','Company Profiler','Writes the profile of a new company from its website and its ads, once.', true], ['market','Market Insights','Writes the key takeaways on the Insights page, at most once an hour.', true], ['growth','Career Coach','Writes the Growth Plan on the Insights page, once a week.', true]]],
   ['On Demand', [['assistant','Assistant','Answers questions about the jobs on the board and drafts applications.', true], ['translate','Translator','Puts a card into English when its Translate button is pressed.', true], ['tailor','CV Tailor','Adapts a CV to one job in the Application Kit.', true], ['write','Application Writer','Writes cover letters, emails and messages in the Application Kit.', true], ['cv','CV Parser','Fills the profile from a CV.', true], ['file','File Reader','Turns imported text and PDF ads into jobs.', true]]]
 ];
 export const LLM_START = {
@@ -72,6 +76,7 @@ export const LLM_START = {
     stepOf({id:'lookup', name:'Fact Finder', key:'lookup', fixed:true, about:'Looks up in the ad what the Shortlister wants to know.', after:'shortlist', model: CHEAP, effort:'none', max: 1500, backup:'main', backupModel: SPARE, system: LOOKUP_SYSTEM, user: LOOKUP_USER, schema: LOOKUP_SCHEMA}),
     stepOf({id:'match', name:'Advisor', key:'match', fixed:true, about:'Compares the picked jobs with each other and with your profile.', after:'lookup', effort:'medium', timeout: 120, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214', system: MATCH_SYSTEM, user: MATCH_USER, schema: MATCH_SCHEMA, max: 16000}),
     stepOf({id:'watch', name:'Source Watcher', key:'watch', fixed:true, about:'Explains why a source stopped working. Code notices it, the model only explains.', system: WATCH_SYSTEM, user: WATCH_USER, schema: WATCH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
+    stepOf({id:'company', name:'Company Profiler', key:'company', fixed:true, about:'Writes the profile of a new company, once. At most one dollar a month.', model: CHEAP, effort:'none', max: 1200, backup:'main', backupModel: SPARE, system: COMPANY_SYSTEM, user: COMPANY_USER, schema: COMPANY_SCHEMA}),
     stepOf({id:'market', name:'Market Insights', key:'market', fixed:true, about:'Writes the key takeaways on the Insights page, at most once an hour.', trigger:'manual', system: MARKET_SYSTEM, user: MARKET_USER, schema: MARKET_SCHEMA, effort:'low', max: 2000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'growth', name:'Career Coach', key:'growth', fixed:true, about:'Writes the Growth Plan on the Insights page, once a week.', trigger:'manual', system: GROWTH_SYSTEM, user: GROWTH_USER, schema: GROWTH_SCHEMA, effort:'low', max: 3000, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),
     stepOf({id:'assistant', name:'Assistant', key:'assistant', fixed:true, about:'Answers questions about your jobs and drafts applications. It never changes or sends anything itself.', trigger:'manual', system: ASK_SYSTEM, user: ASK_USER, schema: ASK_SCHEMA, effort:'low', max: 5000, timeout: 60, retries: 1, reuse: false, backup:'main', backupModel:'deepseek/deepseek-v4.1-flash-1214'}),

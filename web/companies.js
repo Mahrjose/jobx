@@ -39,7 +39,7 @@ export function details(c, esc){
     ['Links', Object.entries(c.links || {}).filter(([k]) => NAMES[k]).map(([k, url]) => link(url, NAMES[k], esc)).filter(Boolean).join(' · ')],
     ['Employer reviews', [link(c.links?.kununu || `https://www.kununu.com/de/search?q=${search}`, 'Kununu', esc), link(`https://www.glassdoor.de/Search/results.htm?keyword=${search}`, 'Glassdoor', esc), link(`https://www.google.com/maps/search/${encodeURIComponent([c.name, c.address].filter(Boolean).join(' '))}`, 'Google Maps', esc)].join(' · ')]].filter(r => r[1]);
   const lines = (name, list, look = '') => list?.length ? `<h4>${name}</h4><ul class="${look}">${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-  return `${lines('Worth Knowing', p.facts)}${lines('To Consider', p.careful, 'care')}${c.news?.length ? `<h4>Latest Headlines</h4><ul>${c.news.map(n => `<li>${link(n.url, n.title, esc) || esc(n.title)}</li>`).join('')}</ul>` : ''}
+  return `${lines('Worth Knowing', p.facts)}${lines('To Consider', p.careful, 'care')}${c.news?.length ? `<h4>Latest Headlines</h4><ul>${c.news.map(n => `<li>${link(n.url, n.title, esc) || esc(n.title)}${n.date ? ` <small>${short(n.date)}</small>` : ''}</li>`).join('')}</ul>` : ''}
     <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     ${c.open ? `<p class="cjobs"><a href="/?q=${search}">Show Open Jobs</a></p>` : ''}<p class="legend">${c.checked_at ? `Read from the website of the company on ${short(c.checked_at)}.` : 'The website has not been read yet.'}${c.site ? '' : ' No website was found.'}</p>`;
 }
