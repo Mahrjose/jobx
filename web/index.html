@@ -413,7 +413,7 @@ function stateOf(job){
 const hourly = job => { const {unit, max} = job.pay || {}, week = job.hours?.max || (job.tags[0].text === 'Full-Time' ? 40 : null); return unit === 'hour' ? max : unit === 'month' && week ? max / 4.35 / week : null };
 
 function cleanTitle(title){
-  return title.replace(/\s*[([]?\s*\b(?:[mwdfxi]\s*[/|]\s*){2}[mwdfxi*]\b\s*[)\]]?/gi, ' ').replace(/\s+/g, ' ').replace(/\s+([,.!])/g, '$1').trim() || title;
+  return title.replace(/\*{2,}/g, ' ').replace(/\s*[([]?\s*\b(?:[mwdfxi]\s*[/|]\s*){2}(?:[mwdfxi*]\b|div\b\.?)(?:\s*[/|]\s*(?:-|[a-z]{1,3}\b\.?))*\s*[)\]]?/gi, ' ').replace(/\s+/g, ' ').replace(/\s+([,.!])/g, '$1').trim() || title;
 }
 function ago(iso){
   const minutes = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 6e4)), days = Math.floor(minutes / 1440);

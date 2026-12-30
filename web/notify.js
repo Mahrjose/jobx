@@ -8,7 +8,7 @@ const JOB_PARTS = [['label', 'Recommendation'], ['facts', 'Location, Hours and P
 const board = ['Open jobx', ''];
 
 const days = n => n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
-export const named = title => String(title).replace(/\s*[([]?\s*\b(?:[mwdfxi]\s*[/|]\s*){2}[mwdfxi*]\b\s*[)\]]?/gi, ' ').replace(/\s+/g, ' ').trim() || title;
+export const named = title => String(title).replace(/\*{2,}/g, ' ').replace(/\s*[([]?\s*\b(?:[mwdfxi]\s*[/|]\s*){2}(?:[mwdfxi*]\b|div\b\.?)(?:\s*[/|]\s*(?:-|[a-z]{1,3}\b\.?))*\s*[)\]]?/gi, ' ').replace(/\s+/g, ' ').trim() || title;
 /** "2 January" from "2027-01-02", or "Friday, 10:30" from "2027-01-02T10:30" with form "time". */
 function when(text, form){
   const [day, clock] = String(text || '').split('T'), date = new Date(day + 'T12:00:00Z');
