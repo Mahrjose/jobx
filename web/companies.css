@@ -1,0 +1,43 @@
+/* The page Companies and the Growth Plan, see companies.js. */
+.clogo{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:9px;overflow:hidden;background:#fff;border:1px solid var(--rule)}
+.clogo img{width:100%;height:100%;object-fit:contain;padding:3px}
+.clogo.none{background:light-dark(#e4ecfd,#1d2c4d);color:light-dark(#1c4fc0,#a9c4ff);font-weight:700;font-size:19px}
+.cfacts{list-style:none;margin:0;padding:0;display:grid;gap:13px}
+.cfacts li{display:flex;gap:12px}
+.cfacts small,.cfacts b,.cfacts span{display:block}
+.cfacts li>div small{color:var(--soft);font-size:14px}
+.cfacts li>div span{font-size:15px}
+.cfacts .clogo{display:grid}
+.cfind{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:6px}
+.cfind label{font-size:14px;color:var(--soft)}
+.cfind :is(input,select){display:block;width:100%;margin-top:3px;color:var(--ink);font-size:16px}
+.company{border-top:1px solid var(--rule)}
+.company summary{display:flex;gap:14px;align-items:center;padding:11px 4px;cursor:pointer;list-style:none;border-radius:8px}
+.company summary::-webkit-details-marker{display:none}
+.company summary:hover .cname b{color:var(--blue)}
+.cname{flex:1}
+.cname b,.cname small,.cnums b,.cnums small{display:block}
+.cname small{color:var(--soft);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cnums{flex:none;min-width:58px;text-align:right}
+.cnums b{font-size:20px;line-height:1.2}
+.cnums small{color:var(--soft);font-size:13px}
+.cbody{padding:2px 4px 18px 62px;overflow-wrap:anywhere}
+.cbody h4{margin:12px 0 4px;font-size:15px}
+.cbody ul{margin:0;padding-left:19px}
+.cbody .care li::marker{color:light-dark(#d98a00,#ffcf66)}
+.cbody dl{margin:14px 0 0;display:grid;gap:5px}
+.cbody dl div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px}
+.cbody dt{color:var(--soft)}
+.cbody dd{margin:0}
+.cbody a,.cfacts a{color:var(--blue)}
+.cjobs{margin:14px 0 0}
+.cjobs a{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border:1px solid var(--rule);border-radius:8px;text-decoration:none;color:inherit}
+#cmore{margin-top:14px}
+.gplan{display:grid;grid-template-columns:1.150fr 1fr;gap:14px 34px}
+.gplan h3{margin:0 0 10px;font-size:15px}
+.gplan .legend+h3{margin-top:20px}
+.growth{margin:0;padding:0;list-style:none;counter-reset:g;display:grid;gap:14px}
+.growth li{counter-increment:g;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:12px}
+.growth li::before{content:counter(g);grid-row:1/4;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:light-dark(#d6f5e2,#123c26);color:light-dark(#0b6b38,#7fe3a8);font-weight:700}
+.growth small{color:var(--soft);font-size:15px}
+@media(max-width:760px){.cfind{grid-template-columns:1fr 1fr}.cfind label:first-child{grid-column:1/-1}.cbody{padding-left:4px}.cbody dl div{grid-template-columns:112px minmax(0,1fr)}.gplan{grid-template-columns:minmax(0,1fr)}}
