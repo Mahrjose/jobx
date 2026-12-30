@@ -5,6 +5,8 @@ const NUMBER = {a: 1, an: 1, one: 1, once: 1, ein: 1, eine: 1, einen: 1, einem: 
 const DAYS = new RegExp(`(?<![\\p{L}\\d])(?:(${N})\\s*(?:-|–|to|bis|or|oder)\\s*)?(${N})[\\s-]*(x\\s|mal|times|\\p{L}*(?:tage?n?|days?)(?!\\p{L}))?[^.,;\\d\\n]{0,45}?(?:(?:\\b(?:a|per|each|every)|(?<!\\p{L})(?:pro|die|im|in der|jede[nr]?))\\s+|/\\s?)(week|woche|month|monat)`, 'giu');
 const OFFICE = /office|büro|präsenz|vor[\s-]ort|on-?\s?site|in person|in-person|attendance/i, HOME = /home[\s-]?office|mobile office|(?:from|at) home|zu hause|remote|mobil\p{L}*\s+(?:arbeit|work)\p{L}*/giu;
 const SELDOM = /(?<!\p{L})(?:occasional|gelegentlich|sporadi|selten|rare)\p{L}*\s[^.;\n]{0,40}/giu, SHARE = /(\d{2,3})\s*%[\s-]*(?:home[\s-]?office|remote|mobil)/giu;
+// "Bereitschaft zur regelmäßigen Arbeit vor Ort": no number, but more than now and then. Meetings and team days are not meant.
+const OFTEN = /(?<!\p{L})(?:regelmäßig|überwiegend|hauptsächlich|regular|mainly|mostly)\p{L}*\s(?:(?!treff|meeting|team|event|workshop|home|remote|nicht|not\b)[^.,;:\d\n]){0,30}?(?:vor[\s-]ort|im büro|in präsenz|on-?\s?site|in (?:the|our) office)/giu;
 const number = w => /^\d/.test(w) ? +w : NUMBER[w.toLowerCase()];
 
 /** {days, share, quote}: the days a month in the office, share if it only names a part of the time ("80 % remote", then the days are those of a full week), or null if the ad doesn't say. If it says so more than once, the most counts. */
@@ -19,5 +21,6 @@ export function officeDays(text){
   }
   for (const m of (text || '').matchAll(SELDOM)) if (OFFICE.test(m[0].replace(HOME, ' '))) add(2, m);
   for (const m of (text || '').matchAll(SHARE)) if (+m[1] < 100) add((100 - m[1]) / 100 * 21.75, m, true);
+  for (const m of (text || '').matchAll(OFTEN)) add(2 * 4.35, m); // two days a week at least
   return found.sort((a, b) => b.days - a.days)[0] || null;
 }
