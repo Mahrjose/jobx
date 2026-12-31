@@ -76,7 +76,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   const show = () => { if (matchMedia('(max-width:820px)').matches) dialog.querySelector('.kview')?.scrollIntoView({block: 'start'}) };
   async function create(){
     const kind = tab, about = job, o = opt(kind);
-    busy = kind; started = Date.now(); tell(''); draw(); show();
+    practice = null; busy = kind; started = Date.now(); tell(''); draw(); show();
     try {
       if (!o.cv && (kind === 'cv' || kind === 'prep')) throw new Error('Add a CV under Manage → Profile first.');
       const cv = await textOf(o.cv);
@@ -139,17 +139,32 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     const at = interview(job), when = at instanceof Date && !isNaN(at) ? at : null, firm = known.company || {}, person = contactOfAd(), a = apply(job);
     return [['Time', when ? when.toLocaleString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}) : 'Not set. It can be added in the job details.'], ['Location', job.remote ? 'Remote' : a.address || firm.address || job.place], ['Contact', person && [[person.form, person.name].filter(Boolean).join(' '), person.phone || how.phone].filter(Boolean).join(', ')], ['Company', [firm.about, ...(firm.facts || [])].filter(Boolean).map(t => t.replace(/\.?\s*$/, '.')).join(' ')]].filter(([, v]) => v);
   }
+  /** One question at a time: first the question alone, then the points. What was hard comes again. A question keeps the own answer and whether it is known. */
+  let practice = null; // {left: numbers of the questions, shown}
+  const rehearse = again => { practice = {left: drafts.prep.doc.questions.map((q, i) => i).filter(i => !again || drafts.prep.doc.questions[i].known === false), shown: false}; draw(); show() };
+  function practiceSheet(d){
+    const {questions} = d.doc, i = practice.left[0], q = questions[i], hard = questions.filter(x => x.known === false).length, end = () => { practice = null; draw() };
+    if (!q) return make('div', {className: 'kprep'}, make('section', {className: 'kcard kdrill'}, make('b', {}, hard ? `${questions.length - hard} of ${questions.length} questions are ready` : 'All questions are ready'), make('p', {}, hard ? 'The others can be repeated right away.' : 'The preparation can be read again at any time.'),
+      make('div', {className: 'kdo'}, hard > 0 && button(`Repeat ${hard} ${hard === 1 ? 'Question' : 'Questions'}`, 'again', () => rehearse(true), {className: 'main'}), button('Back to Overview', null, end))));
+    const next = known => { q.known = known; keep('prep'); practice = {left: practice.left.slice(1), shown: false}; draw(); show() };
+    const own = make('textarea', {value: q.answer || '', rows: 4, maxLength: 3000, placeholder: 'Own answer in key words (optional)'});
+    own.setAttribute('aria-label', 'Own answer'); own.addEventListener('input', () => { q.answer = own.value; keep('prep') });
+    return make('div', {className: 'kprep'}, make('section', {className: 'kcard kdrill'}, make('small', {}, `Question ${questions.length > practice.left.length ? questions.length - practice.left.length + 1 : 1} of ${questions.length} · ${KINDS_OF[q.kind] || 'Question'}`), make('b', {}, q.question), q.english && make('p', {className: 'ksay'}, q.english), own,
+      practice.shown && make('ul', {}, ...q.points.map(p => mark(make('li', {}, p), p, {unsure: d.unsure}))),
+      make('div', {className: 'kdo'}, ...(practice.shown ? [button('Ready', null, () => next(true), {className: 'main'}), button('Repeat Later', 'again', () => next(false))] : [button('Show Points', null, () => { practice.shown = true; draw() }, {className: 'main'})]), button('End Practice', null, end))));
+  }
   function prepSheet(d){
+    if (practice) return practiceSheet(d);
     const {doc} = d, points = path => make('ul', {}, ...at(doc, path).map((p, i) => mark(field([...path, i], 'li'), p, {unsure: d.unsure}))), part = (name, ...rows) => rows.length ? [make('h3', {}, name), ...rows] : [];
     return make('div', {className: 'kprep'},
       make('dl', {className: 'kfacts'}, ...prepFacts().flatMap(([name, value]) => [make('dt', {}, name), make('dd', {}, value)])),
       ...(doc.focus ? part('What Decides This Interview', field(['focus'], 'p', {className: 'kcard'})) : []),
-      ...part('Likely Questions', ...doc.questions.map((q, i) => make('section', {className: 'kcard'}, make('small', {}, KINDS_OF[q.kind] || 'Question'), field(['questions', i, 'question'], 'b'), q.english && make('p', {className: 'ksay'}, q.english), points(['questions', i, 'points'])))),
+      ...part('Likely Questions', ...doc.questions.map((q, i) => make('section', {className: 'kcard'}, make('small', {}, KINDS_OF[q.kind] || 'Question'), field(['questions', i, 'question'], 'b'), q.english && make('p', {className: 'ksay'}, q.english), points(['questions', i, 'points']), q.answer && make('p', {className: 'kown'}, make('b', {}, 'Own answer'), q.answer)))),
       ...part('Gaps to Address', ...doc.gaps.map((g, i) => make('section', {className: 'kcard warn'}, make('b', {}, g.topic), field(['gaps', i, 'say'], 'p', {ariaLabel: `Answer about ${g.topic}`})))),
       ...(doc.ask.length ? part('Questions to Ask', make('section', {className: 'kcard'}, points(['ask']))) : []), ...(doc.refresh.length ? part('Topics to Refresh', make('section', {className: 'kcard'}, points(['refresh']))) : []),
       ...(doc.phrases.length ? part('Useful German Phrases', make('dl', {className: 'kfacts phrases'}, ...doc.phrases.flatMap(p => [make('dt', {lang: 'de'}, p.german), make('dd', {}, p.english)]))) : []));
   }
-  const prepText = ({doc}) => [[...prepFacts().map(f => f.join(': ')), doc.focus].filter(Boolean).join('\n'), 'LIKELY QUESTIONS', ...doc.questions.map(q => [q.question, q.english && `(${q.english})`, ...q.points.map(p => `- ${p}`)].filter(Boolean).join('\n')), doc.gaps.length && ['GAPS TO ADDRESS', ...doc.gaps.map(g => `- ${g.topic}${g.say && `: ${g.say}`}`)].join('\n'), doc.ask.length && ['QUESTIONS TO ASK', ...doc.ask.map(a => `- ${a}`)].join('\n'), doc.refresh.length && ['TOPICS TO REFRESH', ...doc.refresh.map(a => `- ${a}`)].join('\n'), doc.phrases.length && ['GERMAN PHRASES', ...doc.phrases.map(p => `- ${p.german} (${p.english})`)].join('\n')].filter(Boolean).join('\n\n');
+  const prepText = ({doc}) => [[...prepFacts().map(f => f.join(': ')), doc.focus].filter(Boolean).join('\n'), 'LIKELY QUESTIONS', ...doc.questions.map(q => [q.question, q.english && `(${q.english})`, ...q.points.map(p => `- ${p}`), q.answer && `Own answer: ${q.answer}`].filter(Boolean).join('\n')), doc.gaps.length && ['GAPS TO ADDRESS', ...doc.gaps.map(g => `- ${g.topic}${g.say && `: ${g.say}`}`)].join('\n'), doc.ask.length && ['QUESTIONS TO ASK', ...doc.ask.map(a => `- ${a}`)].join('\n'), doc.refresh.length && ['TOPICS TO REFRESH', ...doc.refresh.map(a => `- ${a}`)].join('\n'), doc.phrases.length && ['GERMAN PHRASES', ...doc.phrases.map(p => `- ${p.german} (${p.english})`)].join('\n')].filter(Boolean).join('\n\n');
   const plain = d => [tab !== 'whatsapp' && d.doc.greeting, ...d.doc.paragraphs, tab !== 'whatsapp' && [d.doc.closing, contact.name].filter(Boolean).join('\n')].filter(t => t && t.trim()).join('\n\n');
 
   function save(bytes, name){
@@ -195,7 +210,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     out.push(button('Regenerate', 'again', create));
     if (tab !== 'cv') out.push(button('Copy', 'copy', () => copy('Copied.')));
     if (tab === 'cv' || tab === 'letter') out.push(button('Download PDF', 'load', download, {className: 'main'}));
-    else if (tab === 'prep') return out;
+    else if (tab === 'prep') return practice || !d.doc.questions.length ? out : [...out, button('Practice', 'make', () => rehearse(false), {className: 'main'})];
     else if (tab === 'email') out.push(link(onPhone() ? 'Open in Mail App' : 'Open in Gmail', 'open', () => mailLink({to: d.to, subject: d.doc.subject, body: plain(d)}, onPhone())));
     else {
       const channel = channelOf(d), name = CHANNELS.find(c => c[0] === channel)?.[1];
@@ -268,7 +283,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   }
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() });
   return async function open(which, first = 'apply'){
-    job = which; how = wayOf(which); tab = first; drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; known = inside(which); looking = !!window.jobx?.api;
+    job = which; how = wayOf(which); tab = first; drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; practice = null; known = inside(which); looking = !!window.jobx?.api;
     draw(); dialog.showModal();
     look(which);
     try { const {contact: head, ...rest} = await window.jobx.drafts.of(which.id); if (job !== which) return; drafts = rest; if (head) contact = {...EMPTY, ...head} } catch { if (job === which) tell('Saved documents could not be loaded.', true) }
