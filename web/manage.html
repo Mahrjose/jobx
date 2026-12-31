@@ -506,7 +506,10 @@ h2{display:flex;align-items:center;gap:10px}
     <p class="hint" id="moneynote" role="status"></p>
     <h3>Weekly Limits</h3>
     <div class="row"><label>Email alert at<select id="warn"></select></label><label>Automatic roles stop at<select id="budget"></select></label><label>Everything stops at<select id="hard"></select></label></div>
-    <p class="hint" style="margin-top:10px">Between the last two limits, manual actions keep working: the Assistant, file reading and Run Now. All limits reset on Monday.</p>
+    <p class="hint" style="margin-top:10px">Between the last two limits, manual actions keep working: the Assistant, file reading and Run Now. The weekly limits reset on Monday.</p>
+    <h3>Daily Limit</h3>
+    <div class="row"><label>Automatic roles pause at<select id="daily"></select></label></div>
+    <p class="hint" style="margin-top:10px">Resets at midnight. Manual actions continue. Automatic roles also pause while the OpenRouter balance is empty. An email alert is sent when the balance falls below $1.</p>
     <h3>Safety Limits</h3>
     <div class="row"><label>Calls per day<input type="number" id="l-calls" min="1" max="10000"></label><label>Errors in a row<input type="number" id="l-errors" min="1" max="100"></label></div>
     <p class="hint" style="margin-top:10px">These two apply to the automatic roles.</p>
@@ -1808,7 +1811,10 @@ function weekLimits(){ const {warn, budget, hard} = settings.match, soft = +budg
 function drawLimits(){
   const now = weekLimits();
   for (const id of LIMITS){ $(id).replaceChildren(...[...new Set([.5, 1, 2, 3, 5, 10, 15, 20, 25, 50, now[id]])].sort((a, b) => a - b).map(n => new Option(`$${Number.isInteger(n) ? n : n.toFixed(2)}`, n))); $(id).value = String(now[id]) }
+  const day = +(settings.match.daily ?? .5);
+  $('daily').replaceChildren(...[...new Set([.1, .25, .5, 1, 2, 5, ...(day ? [day] : [])])].sort((a, b) => a - b).map(n => new Option(dollars(n), n)), new Option('No limit', 0)); $('daily').value = String(day);
 }
+$('daily').addEventListener('change', () => { settings.match.daily = $('daily').value; save(); drawLimits() });
 LIMITS.forEach((id, place) => $(id).addEventListener('change', () => {
   const now = weekLimits(), value = +$(id).value;
   LIMITS.forEach((other, i) => { settings.match[other] = String(i < place ? Math.min(now[other], value) : i > place ? Math.max(now[other], value) : value) });
