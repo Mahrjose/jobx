@@ -9,8 +9,8 @@ import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 22;
-const TALK = .7, OPEN = .85; // what is left of the fit if the work needs far more German than he speaks, and if a side job names neither its type nor its hours
+export const RANKING = 23;
+const TALK = .7, OPEN = .85, ASK = .75; // what is left of the fit if the work needs far more German than he speaks, if a side job names neither its type nor its hours, and if a far job doesn't say how often the office is needed
 const TOP = 50, SUNK = .2, UNKNOWN = .4, PRIORITY = [0, 10, 20]; // the fit of a top match, what is left of a sunk one, what an unknown answer counts, and what a job from a board with a high or the highest priority gets on top in the order
 /** What is left of a job in the order after so many days. Two days are free, in between it is a straight line. Early applications have the best chances. */
 const AGE = [[2, 1], [7, .75], [14, .5], [30, .25], [90, .15]];
@@ -56,6 +56,7 @@ const UNPAID = 'Unpaid';
 const FACTORS = {
   near(job, me, rules){
     if (reach(job, rules.km).few) return [.5, null]; // told below, whatever the weight
+    if (reach(job, rules.km).ask) return [.3, null];
     if (job.workplace === 'remote' && !job.proof?.office) return [1, 'Fully remote'];
     if (job.km == null) return [null, 'the location'];
     const v = between(1 - .7 * Math.max(0, job.km - 1) / (+rules.km || 50));
@@ -113,6 +114,7 @@ export function sinks(job, me, rules){
   add(rules.german && level(job.german) > level(rules.german), `Needs German ${cefr(job.german)}`);
   add(reach(job, rules.km).far, reach(job, rules.km).why);
   add(+rules.pay && job.pay_unit === 'hour' && job.pay_max < +rules.pay, `Pays less than ${rules.pay} €`);
+  add(job.proof?.unpaid, UNPAID);
   add(rules.notraining && job.degree?.length, 'Needs an Ausbildung or a degree');
   add(rules.nolicence && (job.licence || job.own_car), 'Needs a driving licence');
   add(rules.nonight && job.day_parts?.includes('nights'), 'Has night shifts');
@@ -143,7 +145,8 @@ export function rank(job, me){
     known += weight;
     if (value >= .6 && positive) good.push([value * weight, text]); else if (value < .4) bad.push([(1 - value) * weight, text]);
   }
-  const {few} = reach(job, rules.km);
+  const {few, ask} = reach(job, rules.km);
+  if (ask) bad.push([3, ask]);
   if (few) good.push([1, few]);
   // Bad news is told even if this question counts nothing for him. It costs points only by its weight.
   const free = !!job.proof?.unpaid, length = job.proof?.length || job.extra?.facts?.length;
@@ -151,9 +154,9 @@ export function rank(job, me){
   if ((free || job.kinds.includes('internship')) && job.hours_min == null && !job.load && !length) bad.push([1, 'The time commitment is unclear: neither the hours nor the length are in the ad']);
   const talk = ['people', 'practice'].includes(germanOf(job).from) && FACTORS.language(job, me)[0] <= .1, vague = !tech && !job.kinds.length && job.hours_max == null && !job.load && !SIDE.test(job.title || '');
   if (vague) bad.push([1, 'Neither the job type nor the hours are stated, the position may be full-time']);
-  const fit = (weights ? 100 * sum / weights : 50) * (talk ? TALK : 1) * (vague ? OPEN : 1), age = Math.max(0, days(me.today, [job.posted_on, job.first_seen && berlin.format(new Date(job.first_seen))].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
+  const fit = (weights ? 100 * sum / weights : 50) * (talk ? TALK : 1) * (vague ? OPEN : 1) * (ask ? ASK : 1), age = Math.max(0, days(me.today, [job.posted_on, job.first_seen && berlin.format(new Date(job.first_seen))].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
   // Of two similar jobs the one from the better board comes first, also at the bottom, where the scores are so close that they need a step of their own.
   const board = between(job.priority || 0, 0, 2), left = sunk.length ? SUNK * badness(job, rules) / Math.sqrt(sunk.length) : 1, shown = Math.round(fit * left);
   const score = Math.round(between(fit + PRIORITY[board], 0, 100) * freshness(age) * left + (sunk.length ? board : 0)), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, shown, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : fit >= TOP && !bad.some(b => b[1] === PEOPLE) ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, near: job.near ?? null, sunk, good: order(good), bad: order(bad), unknown, parts};
+  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, shown, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : fit >= TOP && !ask && !bad.some(b => b[1] === PEOPLE) ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, near: job.near ?? null, sunk, good: order(good), bad: order(bad), unknown, parts};
 }
