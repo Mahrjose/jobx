@@ -59,7 +59,7 @@ nav a[aria-current]{background:var(--ink);color:var(--bg);font-weight:700}
 <main class="wrap">
 <div id="kinds" role="group" aria-label="Which jobs" hidden><button type="button" data-kind="">All</button><button type="button" data-kind="service">Service</button><button type="button" data-kind="tech">Tech</button></div>
 <section id="matches" aria-labelledby="matchtitle" hidden>
-  <div class="matchhead"><h2 id="matchtitle">Top Matches</h2><p id="matchnote"></p></div>
+  <div class="matchhead"><h2 id="matchtitle">Top Matches</h2><p id="matchnote"></p><button type="button" id="refresh" hidden data-tip="Ranks all jobs again, reads new ads and compares the best ones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500L20 15M20 20v-5h-5"/></svg><span>Update</span></button></div>
   <div id="matchcards"></div>
   <div id="looks" hidden></div>
 </section>
@@ -228,6 +228,8 @@ button.turn .ring{margin:0;font-size:18px}
 .matchhead{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;margin-bottom:12px}
 .matchhead h2{margin:0;font-size:24px;line-height:1.2}
 .matchhead p{margin:0;font-size:14px;color:var(--soft)}
+#refresh:not([hidden]){margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:7px;min-height:38px;font-size:15px}
+#refresh svg{width:17px;height:17px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #matchcards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 #matchcards.one{grid-template-columns:minmax(0,1fr)}
 .pickers{min-width:0;background:var(--panel);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
@@ -379,6 +381,7 @@ import {fitOf, orderOf} from '/score.js';
 import {applicationKit} from '/kit.js';
 import {fillLogo} from '/logo.js';
 import {addJob} from '/add.js';
+import {intelligence, resultText, stepText} from '/intelligence.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
@@ -1379,6 +1382,15 @@ function toast(text, onUndo, bad = false){
   box.hidden = false;
   clearTimeout(timer);
   timer = setTimeout(() => { box.classList.add('leave'); timer = setTimeout(() => box.hidden = true, 220) }, 5000);
+}
+// "Update" next to the Top Matches: ranks, reads and compares now. It goes on if the page is closed, and is picked up again when it is opened.
+if (window.jobx){
+  const refresh = $('refresh'), before = [...refresh.childNodes], free = () => { refresh.disabled = false; refresh.replaceChildren(...before) }, STARTED = 'jobx-update';
+  const updates = intelligence({api: window.jobx.api, onStep(s){ refresh.disabled = true; refresh.replaceChildren(ring(), stepText(s)) },
+    onDone(s){ sessionStorage.removeItem(STARTED); free(); loadJobs(); toast(resultText(s) || 'Top Matches updated', null, !!s.late) }, onError(text){ free(); toast(text, null, true) }});
+  refresh.hidden = false;
+  refresh.addEventListener('click', () => { refresh.disabled = true; refresh.replaceChildren(ring(), 'Starting'); sessionStorage.setItem(STARTED, '1'); updates.start('all') });
+  if (sessionStorage.getItem(STARTED)) updates.watch();
 }
 // Needs the backend. A job that is new is announced as soon as the pipeline has read it.
 if (window.jobx){
