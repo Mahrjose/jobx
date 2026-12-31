@@ -239,9 +239,15 @@ h3{font-size:15px;margin:18px 0 0}
 .source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
 #connected .source:first-child{border:0}#others{margin-top:10px}.source.plain{grid-template-columns:auto 1fr auto}.found ul{list-style:none;margin:0;padding:0}.found li{padding:8px 0;border-top:1px solid var(--rule)}.found li small{display:block;color:var(--soft);font-size:14px}.found details{margin:10px 0}.found details .edit{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-left:0}.source .edit>button{justify-self:start}
 #deleted summary{cursor:pointer;color:var(--soft);font-size:15px;padding:14px 0 4px}#deleted .line{padding:6px 0;border-top:1px solid var(--rule)}
-.employers h3{margin:6px 0 2px;font-size:16px}.employers ul{list-style:none;margin:8px 0 0;padding:0}.employers li{display:grid;grid-template-columns:1fr 110px 130px;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--rule)}.employers b{font-weight:500}.employers small:last-child{text-align:right}@media(max-width:520px){.employers li{grid-template-columns:1fr auto}.employers small:nth-child(2){display:none}}
+.share{flex:none;min-width:64px;margin-right:10px;text-align:right;line-height:1.25}.share strong{display:block;font-size:17px;font-variant-numeric:tabular-nums}.share small{display:block;font-size:13px;color:var(--soft);white-space:nowrap}.share.none strong{color:var(--soft);font-weight:500}
+.group{display:flex;align-items:flex-start;gap:14px}.group>h2{flex:1;min-width:0}.group .share{margin-right:0}
+.logo img{width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}.firm .logo:has(img){background:#fff;border:1px solid var(--rule)}.firm .logo.dark:has(img){background:#20242d}
+.logo.letter{margin:0;border:0;max-width:none}.firm .edit{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important}.firm .hint{margin-top:2px}#firmfind{width:100%;max-width:320px;margin:16px 0 0}#firms{margin-top:12px}#firms .source:first-child{border-top:1px solid var(--rule)}#firmsmore{margin-top:12px}
+#firmsoff{margin-top:14px;border-top:1px solid var(--rule)}#firmsoff summary{cursor:pointer;color:var(--soft);font-size:15px;padding:14px 0 6px}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
-.source .end{display:flex;align-items:center;gap:4px;margin:-3px -6px 0 0}.source .end>button:not(.quiet){min-height:38px;font-size:15px;font-weight:500}
+.source>div{min-width:0}.source b{overflow-wrap:anywhere}
+.source .end{display:flex;min-width:0;align-items:center;gap:4px;margin:-3px -6px 0 0}.source .end>button:not(.quiet){min-height:38px;font-size:15px;font-weight:500}
+@media(max-width:620px){.source{column-gap:10px}.source .end{grid-column:1/-1;justify-content:flex-end;margin:0}.source .end .share{margin:0 auto 0 0;display:flex;gap:6px;align-items:baseline;text-align:left}}
 .source .edit{grid-column:1/-1;padding:4px 0 0;grid-template-columns:1fr 2fr}.source .edit .hint:empty{display:none}.source .edit .wide,.source .edit .hint{grid-column:1/-1}
 .state{font-size:14px;padding:3px 10px;border-radius:6px;background:light-dark(#e9ecf1,#2a2f39);white-space:nowrap}
 .state.on{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
@@ -297,7 +303,7 @@ h2{display:flex;align-items:center;gap:10px}
 .levels label:not(:first-child):has(:checked){background:var(--blue);color:var(--onblue)}
 .levels label:has(:focus-visible){outline:3px solid var(--blue);outline-offset:-3px}
 @media(max-width:700px){.cv{grid-template-columns:auto minmax(0,1fr)}.cv select,.cv .buttons{grid-column:1/-1}.cv .buttons{gap:0;justify-content:space-between;margin:0 -6px}.cv .buttons .quiet{padding:0 5px;gap:4px;font-size:14px}.web{grid-template-columns:auto minmax(0,1fr)}.web .buttons{grid-column:2;margin:0 0 2px -10px}}
-@media(max-width:520px){.step .levels{overflow-x:auto}.step .levels label{flex:1 0 auto;padding:8px 9px;font-size:14px}.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .edit{grid-template-columns:1fr}.source .end{grid-column:3;justify-self:start}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
+@media(max-width:520px){.step .levels{overflow-x:auto}.step .levels label{flex:1 0 auto;padding:8px 9px;font-size:14px}.day{grid-template-columns:1fr auto}.bar,.ranges,.hours{grid-column:1/-1}.bar{grid-row:2}.source{grid-template-columns:auto auto 1fr}.source .edit{grid-template-columns:1fr}.source .end{grid-column:1/-1;justify-self:stretch}.edit{padding-left:0;grid-template-columns:1fr 1fr}.card{padding:14px}.levels{width:100%}.levels label{flex:1;text-align:center;padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 <style>html:not(.online) .online-only{display:none!important}</style>
@@ -340,6 +346,16 @@ h2{display:flex;align-items:center;gap:10px}
       <button type="button" id="addsearch" class="addbtn">Add Search</button>
       <p class="hint" style="margin-top:10px">A job found by several searches appears once.</p>
     </div>
+  </div>
+  <div class="card" id="companies" hidden>
+    <div class="group"><h2>Company Career Pages</h2><span id="firmshare"></span></div>
+    <p class="hint">Jobs read directly from the career pages of companies. A new company is looked up automatically, including its logo, contact details and job system.</p>
+    <form class="add" id="addfirm" novalidate><input id="firmname" aria-label="Name of the company" placeholder="Company" autocomplete="off" maxlength="120"><input id="firmurl" type="url" aria-label="Address of the career page" placeholder="jobs.example.com" autocomplete="off" maxlength="1000"><button class="addbtn">Add Company</button></form>
+    <p class="hint" id="firmmsg" role="status"></p>
+    <input id="firmfind" type="search" aria-label="Search companies" placeholder="Search companies" autocomplete="off" hidden>
+    <div id="firms"></div>
+    <button type="button" id="firmsmore" hidden></button>
+    <details id="firmsoff" hidden><summary></summary><div></div></details>
   </div>
   <div class="card">
     <h2>Available</h2>
@@ -557,6 +573,7 @@ h2{display:flex;align-items:center;gap:10px}
 <script type="module">
 import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
+import {fillLogo} from '/logo.js';
 import {press, ring, waiting, working} from '/busy.js';
 import {notifications} from '/notifications.js';
 import {fitOf, orderOf} from '/score.js';
@@ -741,7 +758,7 @@ function sourceRow(source){
   describe();
   const {type} = source.get(), active = settings.searches.filter(s => s.on).length;
   const state = connected ? !on ? 'Off' : id === 'arbeitsagentur' ? `${active} ${active === 1 ? 'search' : 'searches'}` : Object.keys(rulesOf(source).take || {}).length ? 'Filtered' : 'On' : type === 'hand' ? 'By hand' : '';
-  const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, state && make('span', {className:'state' + (on && connected ? ' on' : type === 'hand' ? ' hand' : '')}, state), open ? make('span', {className:'now'}, connected ? 'Editing' : 'Setting up') : '', button, open ? '' : trash));
+  const row = make('div', {className:'source' + (connected ? '' : ' plain')}, box, icon, make('div', {}, name, ' ', link, about), make('div', {className:'end'}, connected && shareOf(id), state && make('span', {className:'state' + (on && connected ? ' on' : type === 'hand' ? ' hand' : '')}, state), open ? make('span', {className:'now'}, connected ? 'Editing' : 'Setting up') : '', button, open ? '' : trash));
   row.dataset.id = id;
   if (!open) return row;
   const field = (key, label, address, wide) => {
@@ -761,7 +778,7 @@ function sourceRow(source){
   const leave = connected && !source.fixed && quiet('Disconnect', () => { const {name} = source.get(), back = () => { source.set({connected: true}); source.turn(on); save(); drawSources() }; openSource = null; source.set({connected: false}); save(); drawSources(); say(`“${name}” disconnected`, false, back) });
   row.classList.add('editing');
   row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id === 'careers' || BY_SERVICE.includes(id) ? [] : id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
-    connected && id !== 'careers' && takeForm(source), id === 'careers' && employersOf(id)), foot(toggle, trash, leave));
+    connected && id !== 'careers' && takeForm(source), id === 'careers' && make('p', {className:'hint'}, 'The companies are managed under “Company Career Pages” below.')), foot(toggle, trash, leave));
   if (id === 'arbeitsagentur'){ $('searchbox').hidden = false; row.querySelector('.edit').append($('searchbox')) }
   return row;
 }
@@ -772,7 +789,7 @@ async function loadIntake(){
   if (!window.jobx) return;
   try { intake = await window.jobx.api('sources') } catch { return }
   for (const e of document.querySelectorAll('.intake')) e.replaceWith(intakeOf(e.dataset.source));
-  for (const e of document.querySelectorAll('.employers')) e.replaceWith(employersOf(e.dataset.source));
+  for (const e of document.querySelectorAll('#connected .share')) e.replaceWith(shareOf(e.dataset.source));
 }
 function intakeOf(id){
   const now = intake[id], left = now?.left || [], box = make('details', {className:'intake'});
@@ -781,14 +798,87 @@ function intakeOf(id){
   box.append(make('summary', {}, `${plural(now.online, 'ad')} read, ${left.length} left out${now.unread ? `. ${now.unread} more were not even opened` : ''}`), make('ul', {}, ...left.map(l => make('li', {}, l.title || 'No title', make('small', {}, l.why)))));
   return box;
 }
-/** The employers behind a source that reads many career pages. */
-const SYSTEM_NAMES = {greenhouse: 'Greenhouse', lever: 'Lever', 'lever-eu': 'Lever', ashby: 'Ashby', personio: 'Personio'};
-function employersOf(id){
-  const list = intake[id]?.employers || [], box = make('div', {className:'employers wide'}, make('h3', {}, 'Employers'), make('p', {className:'hint'}, list.length ? 'Employers are added automatically when their career page runs on a supported system.' : 'Employers appear here after the first scan.'),
-    list.length && make('ul', {}, ...list.map(e => make('li', {}, make('b', {}, e.name), make('small', {}, SYSTEM_NAMES[e.system] || e.system), make('small', {}, `${e.taken} of ${plural(e.listed, 'ad')}`)))));
-  box.dataset.source = id;
-  return box;
+/** How many jobs on the board come from here, and which part of all that is. A job found by several sources counts for the one that shows it. */
+function share(jobs, all){
+  const e = make('span', {className:'share' + (jobs ? '' : ' none')}, make('strong', {}, jobs == null ? '' : String(jobs)), make('small', {}, jobs == null ? '' : `${jobs && jobs / all < .01 ? '< 1' : all ? Math.round(100 * jobs / all) : 0} %`));
+  if (jobs != null){ e.title = `${plural(jobs, 'job')} on the board`; e.setAttribute('role', 'img'); e.setAttribute('aria-label', `${plural(jobs, 'job')} on the board, ${e.lastChild.textContent}`) }
+  return e;
 }
+function shareOf(id){
+  const known = Object.values(intake), e = share(known.length ? intake[id]?.board ?? 0 : null, known.reduce((n, s) => n + (s.board || 0), 0));
+  e.dataset.source = id;
+  return e;
+}
+
+// ---- The companies behind "Company Career Pages": each one like a source of its own ----
+const SYSTEM_NAMES = {greenhouse: 'Greenhouse', lever: 'Lever', 'lever-eu': 'Lever', ashby: 'Ashby', personio: 'Personio', workday: 'Workday', successfactors: 'SuccessFactors', softgarden: 'softgarden', recruitee: 'Recruitee', smartrecruiters: 'SmartRecruiters'}, PRIORITIES = [[0, 'Normal'], [1, 'High'], [2, 'Highest']], FIRST_FIRMS = 10;
+let firms = [], firmsBoard = 0, openFirm = null, allFirms = false, firmTimer;
+async function loadFirms(){
+  if (!window.jobx) return;
+  try { ({companies: firms, board: firmsBoard} = await window.jobx.api('careers')) } catch { return }
+  drawFirms();
+  clearTimeout(firmTimer);
+  if (firms.some(f => f.state === 'waiting')) firmTimer = setTimeout(() => { if (!$('sources').hidden) loadFirms() }, 5000);
+}
+/** Saves a change of one company and shows the list as it is then. */
+async function setFirm(firm, change, done){
+  try { await window.jobx.api('careers', {key: firm.key, ...change}); say(done || 'Saved', false, change.dropped ? () => setFirm(firm, {dropped: false}, `“${firm.name}” restored`) : null) } catch (error){ say(error.message, true); await loadFirms(); return false }
+  await loadFirms();
+  return true;
+}
+const firmState = f => ({waiting: 'Company information is being collected', off: 'Off', unsupported: `${SYSTEM_NAMES[f.system] || f.system} is not supported yet`, unknown: 'No supported job system found', refused: 'The website does not allow automated access'})[f.state];
+function firmRow(firm){
+  const {key, name, state} = firm, open = openFirm === key, can = state === 'read' || state === 'off', icon = logo(name), link = firm.careers || firm.site;
+  fillLogo(icon, name, firm.logo ? `${firm.id}-${firm.logo}` : '');
+  const toggle = () => { openFirm = open ? null : key; drawFirms(); const row = $('companies').querySelector(`[data-firm="${CSS.escape(key)}"]`); if (open) closed(row); else { row.scrollIntoView({block:'nearest'}); row.querySelector('.edit input:not([readonly])')?.focus({preventScroll: true}) } };
+  const box = can && make('input', {type:'checkbox', className:'switch', checked: state === 'read'}), edit = !open && quiet('Edit', toggle), trash = quiet('Delete', () => setFirm(firm, {dropped: true}, `“${name}” deleted`), open ? '' : 'only');
+  if (box){ box.setAttribute('role', 'switch'); box.setAttribute('aria-label', 'Read ' + name); box.addEventListener('change', () => setFirm(firm, {read: box.checked})) }
+  edit?.setAttribute?.('aria-label', 'Edit ' + name); trash.setAttribute('aria-label', 'Delete ' + name);
+  const row = make('div', {className:'source firm' + (can ? '' : ' plain') + (state === 'off' ? ' off' : '')}, box, icon, make('div', {}, make('b', {}, name), link ? ' ' : '', link && make('a', {target:'_blank', rel:'noopener', href: link}, 'Visit'), firm.about && make('p', {className:'hint'}, firm.about),
+      make('p', {className:'hint'}, can ? [SYSTEM_NAMES[firm.system], firm.listed == null ? 'not read yet' : `${plural(firm.listed, 'open position')} worldwide`].join(' · ') : firmState(firm))),
+    make('div', {className:'end'}, can && share(firm.jobs, firmsBoard), firm.priority ? make('span', {className:'state want'}, PRIORITIES[firm.priority][1]) : '', state === 'waiting' ? make('span', {className:'state want'}, 'New') : '', open ? make('span', {className:'now'}, 'Editing') : edit, open ? '' : trash));
+  row.dataset.firm = key;
+  if (!open) return row;
+  const field = (what, label, type) => { const e = make('input', {type, value: firm[what] || '', autocomplete:'off', maxLength: what === 'name' ? 120 : 1000, readOnly: what === 'name' && firm.named});
+    e.addEventListener('change', async () => { if (!e.value.trim() || e.value.trim() === (firm[what] || '')){ e.value = firm[what] || ''; return } if (what === 'name') openFirm = e.value.trim().toLowerCase(); if (!await setFirm(firm, {[what]: e.value.trim()}) && what === 'name'){ openFirm = key; drawFirms() } }); return make('label', {}, label, e) };
+  const first = make('select', {}, ...PRIORITIES.map(([v, t]) => new Option(t, v)));
+  first.value = String(firm.priority);
+  first.addEventListener('change', () => setFirm(firm, {priority: +first.value}));
+  row.classList.add('editing');
+  row.append(make('div', {className:'edit'}, field('name', 'Name', 'text'), field('site', 'Website', 'url'), field('careers', 'Career page', 'url'), make('label', {}, 'Priority', first),
+    make('p', {className:'hint'}, 'The priority applies to all jobs of this company, from any source. After a new address, the company is looked up again.')), foot(toggle, trash));
+  return row;
+}
+function drawFirms(){
+  const words = $('firmfind').value.trim().toLowerCase(), fits = firms.filter(f => f.name.toLowerCase().includes(words)), top = fits.filter(f => ['waiting', 'read', 'off'].includes(f.state)), rest = fits.filter(f => !top.includes(f)), short = !words && !allFirms && top.length > FIRST_FIRMS + 2;
+  const order = f => f.state === 'waiting' ? 0 : f.state === 'read' ? 1 : 2, sorted = top.toSorted((a, b) => order(a) - order(b)), on = firms.filter(f => f.state === 'read'), picked = rest.toSorted((a, b) => b.picked - a.picked || b.priority - a.priority || a.name.localeCompare(b.name, 'en', {sensitivity:'base'}));
+  $('companies').hidden = !window.jobx || !allSources().some(s => s.id === 'careers' && s.get().connected);
+  $('firmshare').replaceChildren(share(on.reduce((n, f) => n + f.jobs, 0), firmsBoard));
+  $('firmfind').hidden = firms.length <= FIRST_FIRMS + 2;
+  $('firms').replaceChildren(...sorted.filter((f, i) => !short || i < FIRST_FIRMS || f.key === openFirm).map(firmRow), ...(!top.length && words ? [make('p', {className:'hint'}, 'No company found.')] : []));
+  $('firmsmore').hidden = !short;
+  $('firmsmore').textContent = `Show All ${top.length} Companies`;
+  $('firmsoff').hidden = !rest.length;
+  $('firmsoff').querySelector('summary').textContent = `Not readable yet (${rest.length})`;
+  $('firmsoff').querySelector('div').replaceChildren(...picked.map(firmRow));
+  if (words || rest.some(f => f.key === openFirm)) $('firmsoff').open = rest.length > 0;
+}
+$('firmfind').addEventListener('input', drawFirms);
+$('firmsmore').addEventListener('click', () => { allFirms = true; drawFirms() });
+$('addfirm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const name = $('firmname').value.trim(), url = $('firmurl').value.trim(), button = $('addfirm').querySelector('button');
+  $('firmmsg').textContent = '';
+  if (!name && !url){ $('firmmsg').textContent = 'Enter a name or the address of a career page.'; return $('firmname').focus() }
+  try {
+    const {key} = await press(button, 'Adding', () => window.jobx.api('careers', {name, url}));
+    $('firmname').value = $('firmurl').value = $('firmfind').value = '';
+    await loadFirms();
+    const firm = firms.find(f => f.key === key);
+    $('firmmsg').textContent = `“${firm?.name || name}” added. Company information appears within a few minutes.`;
+    $('companies').querySelector(`[data-firm="${CSS.escape(key)}"]`)?.scrollIntoView({block:'nearest'});
+  } catch (error){ $('firmmsg').textContent = error.message }
+});
 function takeForm(source){
   const now = () => rulesOf(source).take || {}, change = (key, value) => { const {[key]: _, ...rest} = now(); setRules(source, {take: value && value.length !== 0 ? {...rest, [key]: value} : rest}); row(); }, box = make('div', {className:'take'});
   const row = () => { const state = $('connected').querySelector(`[data-id="${source.id}"] .state`); if (state && source.on()) state.textContent = Object.keys(now()).length ? 'Filtered' : 'On' };
@@ -2009,7 +2099,7 @@ const BADGES = {
   'Additional Preferences': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
   'Notifications': [215, 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'], 'Channels': [200, 'M21 4L3 11l6 2 2 6 3-4 5 4z'], 'Notification Types': [255, 'M3 6h18v13H3zM3 7l9 7 9-7'], 'Quiet Hours': [265, 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z'], 'Delivery History': [160, 'M12 7v5l3 2M4 12a8 8 0 1 0 3-6M4 4v4h4'],
   'Collection': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  'Connected': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Available': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
+  'Connected': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Company Career Pages': [215, 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3'], 'Available': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
   'Stored Data': [215, 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], 'Import': [145, 'M12 21V10M7 15l5-5 5 5M4 4h16'], 'Providers': [215, 'M7 18a4 4 0 0 1-1-8 6 6 0 0 1 12 1 3.500 3.500 0 0 1-1 7z'], 'Intelligence': [268, 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700zM19 3v4M17 5h4'], 'Shared Texts': [38, 'M5 4h14v16H5zM8 9h8M8 13h8'], 'Budget': [145, 'M4 7h15v12H4zM4 7l11-3v3M15 13h1'], 'Backup': [178, 'M4 5h16v5H4zM5 10v10h14V10M10 14h4'], 'Reset': [355, 'M5 12a7 7 0 1 0 2-5M4 4v5h5']
 };
 for (const h of document.querySelectorAll('h2')){
@@ -2194,7 +2284,7 @@ function show(tab){
   if (tab === 'notifications') notices.load();
   if (tab === 'llm' && window.jobx){ checkKey(); loadModels() }
   if (tab === 'scanning') openRuns();
-  if (tab === 'sources') loadIntake();
+  if (tab === 'sources'){ loadIntake(); loadFirms() }
 }
 function start(){
   let own = null;
