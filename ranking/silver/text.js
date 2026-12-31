@@ -28,7 +28,7 @@ export function quote(text, match, limit = 180){
 }
 /** Every match of a pattern with its sentence. */
 export const matches = (text, pattern) => [...text.matchAll(new RegExp(pattern, [...new Set(pattern.flags + 'g')].join('')))].map(m => ({m, quote: quote(text, m, 500)}));
-export const SOFT = rx(String.raw`von Vorteil|wünschenswert|idealerweise|gerne?\b|optional|kein Muss|keine Voraussetzung|nicht (?:erforderlich|nötig|notwendig)|ein Plus|bevorzugt|nice to have|a plus|preferabl|ist aber nicht`);
+export const SOFT = rx(String.raw`von Vorteil|wünschenswert|idealerweise|gerne?\b|optional|kein Muss|keine Voraussetzung|nicht (?:erforderlich|nötig|notwendig)|ein Plus|bevorzugt|nice to have|a plus|a bonus|beneficial|(?:an? )?(?:clear |real )?(?:advantage|asset)\b|desirable|preferabl|ist aber nicht`);
 
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 const iso = (y, m, d) => { const date = new Date(Date.UTC(y, m - 1, d)); return date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date.toISOString().slice(0, 10) : null };

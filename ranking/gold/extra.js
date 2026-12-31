@@ -13,6 +13,9 @@ export function withExtra(job){
   if (!facts) return job;
   const out = {...job, proof: {...job.proof}}, is = name => facts[name]?.value ?? null, take = (when, values, proof, name) => { if (when && is(name) != null){ Object.assign(out, values(is(name))); if (proof) out.proof[proof] = facts[name].quote } };
   if (is('german') === 'basic' && !BASIC.test(facts.german.quote || '')) facts = {...facts, german: COMMAND.test(facts.german.quote || '') ? {...facts.german, value: 'good'} : null}; // "basic" only if the ad says so
+  // "Fluent English; German is beneficial" asks for no German.
+  const about = String(facts.german?.quote || '').split(/,\s|;|\(|\)/).find(part => /deutsch|german/i.test(part));
+  if (about && SOFT.test(about)) facts = {...facts, german: null};
   for (const name of ['german', 'english', 'workplace', 'town']) take(job[name] == null, v => ({[name]: v}), name, name);
   take(!job.company, v => ({company: v}), null, 'employer');
   take(job.hours_min == null, v => ({hours_min: v.min, hours_max: v.max}), 'hours', 'hours_per_week');
