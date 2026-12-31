@@ -40,7 +40,7 @@ export function preparation(kit){
   /** Four small steps. What is chosen goes into the knowledge of the profile and counts for every job. */
   function levels(r){
     const box = make('div', {className: 'plevel', role: 'radiogroup'}); box.setAttribute('aria-label', `Level: ${r.topic.name}`);
-    LEVELS.forEach((name, i) => { const b = make('button', {type: 'button', role: 'radio', title: name}, make('span', {}, name)); b.setAttribute('aria-checked', r.level === i && (r.from || i === 0)); b.classList.toggle('on', r.level >= i && i > 0); b.addEventListener('click', () => { kit.know(r.topic.id, i); kit.draw() }); box.append(b) });
+    LEVELS.forEach((name, i) => { const b = make('button', {type: 'button', role: 'radio', title: name}, make('span', {}, name)); b.setAttribute('aria-checked', r.from === 'pool' && r.level === i); b.classList.toggle('guess', r.from !== 'pool' && r.level === i); b.addEventListener('click', () => { kit.know(r.topic.id, i); kit.draw() }); box.append(b) });
     return box;
   }
   function topicRow(r){
@@ -129,14 +129,15 @@ export function preparation(kit){
     asking = false; kit.draw();
   }
   function way(){
-    const kept = route || mine().route, place = kept?.to || kit.address(), to = make('input', {type: 'text', value: place || '', placeholder: 'Street and town of the interview', maxLength: 200, autocomplete: 'off'}), early = make('select', {}, ...[10, 15, 20, 30].map(n => new Option(`${n} min early`, n))); early.value = kept?.early || 15;
+    const kept = route || mine().route, place = kept?.to || kit.address() || (job().remote ? '' : job().place), to = make('input', {type: 'text', value: place || '', placeholder: 'Street and town of the interview', maxLength: 200, autocomplete: 'off'}), early = make('select', {}, ...[10, 15, 20, 30].map(n => new Option(`${n} min early`, n))); early.value = kept?.early || 15;
     to.setAttribute('aria-label', 'Destination'); early.setAttribute('aria-label', 'Arrival');
     const maps = link('Google Maps', 'open', () => `https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=${encodeURIComponent(to.value)}`, ''), bahn = link('bahn.de', 'open', () => `https://www.bahn.de/buchung/fahrplan/suche#zo=${encodeURIComponent(to.value)}`, '');
     const form = make('form', {className: 'pway'}, to, early, button(asking ? 'Searching…' : 'Show Connection', null, () => {}, {type: 'submit', className: 'main', disabled: asking})); form.addEventListener('submit', e => { e.preventDefault(); if (to.value.trim()) askRoute(to.value.trim(), +early.value) });
     const legs = list(kept?.legs), rides = legs.filter(l => l.mode !== 'WALK'), start = kept?.start && new Date(kept.start), end = kept?.end && new Date(kept.end);
     return card('', head('Getting There', legs.length ? `${long(Math.round((end - start) / 6e4))} · ${rides.length < 2 ? 'direct' : `${rides.length - 1} ${rides.length > 2 ? 'changes' : 'change'}`}` : 'From home by bus and regional train'), form, kept?.error && make('p', {className: 'pbad'}, kept.error), !legs.length && !kept?.error && make('p', {className: 'psoft pgap'}, 'Starts at the home address of the profile. Its coordinates go to the free timetable service Transitous, nothing else.'),
       legs.length > 0 && make('ol', {className: 'proute'}, ...legs.map((l, i) => make('li', {className: l.mode === 'WALK' ? 'walk' : ''}, make('time', {}, clock(new Date(l.start))), make('div', {}, make('b', {}, l.mode === 'WALK' ? `Walk ${long(l.minutes)}` : [RIDES[l.mode] || 'Ride', l.line].filter(Boolean).join(' ').replace(/^(?:Train|S-Bahn) (?=(?:RE|RB|S|RS)\s?\d)/, '')), make('p', {}, l.mode === 'WALK' ? (i === legs.length - 1 ? `to ${kept.to}` : `to ${l.to}`) : `${l.from}${l.track ? `, platform ${l.track}` : ''} → ${l.to}${l.towards ? ` (towards ${l.towards})` : ''}, ${long(l.minutes)}`)))), make('li', {className: 'end'}, make('time', {}, clock(end)), make('div', {}, make('b', {}, 'Arrival')))),
-      legs.length > 0 && make('p', {className: 'psoft'}, `${kit.when() ? `Arrives ${kept.early || 15} minutes before the start or earlier.` : 'Without a date, the connection is for the next working day at 9:00.'} Covered by the Deutschlandticket. Check it again the evening before, because of construction work. Timetable: Transitous.`),
+      legs.length > 0 && (start.getHours() < 5 || start.toDateString() !== end.toDateString()) && make('p', {className: 'pwarn'}, 'With regional trains this only works through the night. Ask for a start around noon or a video call first, or compare the ICE on bahn.de.'),
+      legs.length > 0 && make('p', {className: 'psoft'}, `${kit.when() ? `Arrives ${kept.early || 15} minutes before the start or earlier.` : 'An example for next Tuesday at 11:00, because the date is not set yet.'} Covered by the Deutschlandticket. Check it again the evening before, because of construction work. Timetable: Transitous.`),
       make('div', {className: 'pdo'}, maps, bahn));
   }
   /** All questions there are for this job, with the ones of the guide first. */
