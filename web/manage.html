@@ -239,15 +239,15 @@ h3{font-size:15px;margin:18px 0 0}
 .source{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--rule)}
 #connected .source:first-child{border:0}#others{margin-top:10px}.source.plain{grid-template-columns:auto 1fr auto}.found ul{list-style:none;margin:0;padding:0}.found li{padding:8px 0;border-top:1px solid var(--rule)}.found li small{display:block;color:var(--soft);font-size:14px}.found details{margin:10px 0}.found details .edit{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-left:0}.source .edit>button{justify-self:start}
 #deleted summary{cursor:pointer;color:var(--soft);font-size:15px;padding:14px 0 4px}#deleted .line{padding:6px 0;border-top:1px solid var(--rule)}
-.share{flex:none;min-width:64px;margin-right:10px;text-align:right;line-height:1.25}.share strong{display:block;font-size:17px;font-variant-numeric:tabular-nums}.share small{display:block;font-size:13px;color:var(--soft);white-space:nowrap}.share.none strong{color:var(--soft);font-weight:500}
-.group{display:flex;align-items:flex-start;gap:14px}.group>h2{flex:1;min-width:0}.group .share{margin-right:0}
+.share{flex:none;margin-right:10px;font-size:14px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.group{display:flex;align-items:baseline;gap:14px}.group>h2{flex:1;min-width:0}.group .share{margin-right:0}
 .logo img{width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}.firm .logo:has(img){background:#fff;border:1px solid var(--rule)}.firm .logo.dark:has(img){background:#20242d}
 .logo.letter{margin:0;border:0;max-width:none}.firm .edit{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important}.firm .hint{margin-top:2px}#firmfind{width:100%;max-width:320px;margin:16px 0 0}#firms{margin-top:12px}#firms .source:first-child{border-top:1px solid var(--rule)}#firmsmore{margin-top:12px}
 #firmsoff{margin-top:14px;border-top:1px solid var(--rule)}#firmsoff summary{cursor:pointer;color:var(--soft);font-size:15px;padding:14px 0 6px}
 .source a{color:var(--blue);margin-left:6px;font-size:15px}
 .source>div{min-width:0}.source b{overflow-wrap:anywhere}
 .source .end{display:flex;min-width:0;align-items:center;gap:4px;margin:-3px -6px 0 0}.source .end>button:not(.quiet){min-height:38px;font-size:15px;font-weight:500}
-@media(max-width:620px){.source{column-gap:10px}.source .end{grid-column:1/-1;justify-content:flex-end;margin:0}.source .end .share{margin:0 auto 0 0;display:flex;gap:6px;align-items:baseline;text-align:left}}
+@media(max-width:620px){.source{column-gap:10px}.source .end{grid-column:1/-1;justify-content:flex-end;margin:0}.source .end .share{margin:0 auto 0 0}}
 .source .edit{grid-column:1/-1;padding:4px 0 0;grid-template-columns:1fr 2fr}.source .edit .hint:empty{display:none}.source .edit .wide,.source .edit .hint{grid-column:1/-1}
 .state{font-size:14px;padding:3px 10px;border-radius:6px;background:light-dark(#e9ecf1,#2a2f39);white-space:nowrap}
 .state.on{background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a5a30,#8fe3b3)}
@@ -731,7 +731,7 @@ function drawSources(){
   const box = $('searchbox');
   box.hidden = true;
   $('sources').append(box); // so it is not lost when the rows are made again
-  const all = allSources(), rows = all.map(sourceRow);
+  const all = allSources().filter(s => s.id !== 'careers' || !s.get().connected), rows = all.map(sourceRow); // the career pages have a card of their own
   $('connected').replaceChildren(...rows.filter((r, i) => all[i].get().connected));
   $('others').replaceChildren(...rows.filter((r, i) => !all[i].get().connected));
   const gone = everySource().filter(s => s.get().removed);
@@ -777,8 +777,8 @@ function sourceRow(source){
   };
   const leave = connected && !source.fixed && quiet('Disconnect', () => { const {name} = source.get(), back = () => { source.set({connected: true}); source.turn(on); save(); drawSources() }; openSource = null; source.set({connected: false}); save(); drawSources(); say(`“${name}” disconnected`, false, back) });
   row.classList.add('editing');
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id === 'careers' || BY_SERVICE.includes(id) ? [] : id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
-    connected && id !== 'careers' && takeForm(source), id === 'careers' && make('p', {className:'hint'}, 'The companies are managed under “Company Career Pages” below.')), foot(toggle, trash, leave));
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(BY_SERVICE.includes(id) ? [] : id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
+    connected && takeForm(source)), foot(toggle, trash, leave));
   if (id === 'arbeitsagentur'){ $('searchbox').hidden = false; row.querySelector('.edit').append($('searchbox')) }
   return row;
 }
@@ -798,24 +798,20 @@ function intakeOf(id){
   box.append(make('summary', {}, `${plural(now.online, 'ad')} read, ${left.length} left out${now.unread ? `. ${now.unread} more were not even opened` : ''}`), make('ul', {}, ...left.map(l => make('li', {}, l.title || 'No title', make('small', {}, l.why)))));
   return box;
 }
-/** How many jobs on the board come from here, and which part of all that is. A job found by several sources counts for the one that shows it. */
-function share(jobs, all){
-  const e = make('span', {className:'share' + (jobs ? '' : ' none')}, make('strong', {}, jobs == null ? '' : String(jobs)), make('small', {}, jobs == null ? '' : `${jobs && jobs / all < .01 ? '< 1' : all ? Math.round(100 * jobs / all) : 0} %`));
-  if (jobs != null){ e.title = `${plural(jobs, 'job')} on the board`; e.setAttribute('role', 'img'); e.setAttribute('aria-label', `${plural(jobs, 'job')} on the board, ${e.lastChild.textContent}`) }
-  return e;
-}
+/** How many jobs on the board come from here. A job found by several sources counts for the one that shows it. */
+const share = jobs => make('span', {className:'share', title: jobs == null ? '' : 'On the board'}, jobs == null ? '' : plural(jobs, 'Job'));
 function shareOf(id){
-  const known = Object.values(intake), e = share(known.length ? intake[id]?.board ?? 0 : null, known.reduce((n, s) => n + (s.board || 0), 0));
+  const e = share(Object.keys(intake).length ? intake[id]?.board ?? 0 : null);
   e.dataset.source = id;
   return e;
 }
 
 // ---- The companies behind "Company Career Pages": each one like a source of its own ----
-const SYSTEM_NAMES = {greenhouse: 'Greenhouse', lever: 'Lever', 'lever-eu': 'Lever', ashby: 'Ashby', personio: 'Personio', workday: 'Workday', successfactors: 'SuccessFactors', softgarden: 'softgarden', recruitee: 'Recruitee', smartrecruiters: 'SmartRecruiters'}, PRIORITIES = [[0, 'Normal'], [1, 'High'], [2, 'Highest']], FIRST_FIRMS = 10;
-let firms = [], firmsBoard = 0, openFirm = null, allFirms = false, firmTimer;
+const SYSTEM_NAMES = {greenhouse: 'Greenhouse', lever: 'Lever', 'lever-eu': 'Lever', ashby: 'Ashby', personio: 'Personio', workday: 'Workday', successfactors: 'SuccessFactors', softgarden: 'softgarden', recruitee: 'Recruitee', smartrecruiters: 'SmartRecruiters', website: 'Company website', amazon: 'Company website', apple: 'Company website', google: 'Company website'}, PRIORITIES = [[0, 'Normal'], [1, 'High'], [2, 'Highest']], FIRST_FIRMS = 10;
+let firms = [], openFirm = null, allFirms = false, firmTimer;
 async function loadFirms(){
   if (!window.jobx) return;
-  try { ({companies: firms, board: firmsBoard} = await window.jobx.api('careers')) } catch { return }
+  try { ({companies: firms} = await window.jobx.api('careers')) } catch { return }
   drawFirms();
   clearTimeout(firmTimer);
   if (firms.some(f => f.state === 'waiting')) firmTimer = setTimeout(() => { if (!$('sources').hidden) loadFirms() }, 5000);
@@ -826,7 +822,7 @@ async function setFirm(firm, change, done){
   await loadFirms();
   return true;
 }
-const firmState = f => ({waiting: 'Company information is being collected', off: 'Off', unsupported: `${SYSTEM_NAMES[f.system] || f.system} is not supported yet`, unknown: 'No supported job system found', refused: 'The website does not allow automated access'})[f.state];
+const firmState = f => ({waiting: 'Company information is being collected', off: 'Off', unsupported: 'The job list cannot be read automatically', unknown: 'No readable job list found', refused: 'The website does not allow automated access'})[f.state];
 function firmRow(firm){
   const {key, name, state} = firm, open = openFirm === key, can = state === 'read' || state === 'off', icon = logo(name), link = firm.careers || firm.site;
   fillLogo(icon, name, firm.logo ? `${firm.id}-${firm.logo}` : '');
@@ -836,7 +832,7 @@ function firmRow(firm){
   edit?.setAttribute?.('aria-label', 'Edit ' + name); trash.setAttribute('aria-label', 'Delete ' + name);
   const row = make('div', {className:'source firm' + (can ? '' : ' plain') + (state === 'off' ? ' off' : '')}, box, icon, make('div', {}, make('b', {}, name), link ? ' ' : '', link && make('a', {target:'_blank', rel:'noopener', href: link}, 'Visit'), firm.about && make('p', {className:'hint'}, firm.about),
       make('p', {className:'hint'}, can ? [SYSTEM_NAMES[firm.system], firm.listed == null ? 'not read yet' : `${plural(firm.listed, 'open position')} worldwide`].join(' · ') : firmState(firm))),
-    make('div', {className:'end'}, can && share(firm.jobs, firmsBoard), firm.priority ? make('span', {className:'state want'}, PRIORITIES[firm.priority][1]) : '', state === 'waiting' ? make('span', {className:'state want'}, 'New') : '', open ? make('span', {className:'now'}, 'Editing') : edit, open ? '' : trash));
+    make('div', {className:'end'}, can && share(firm.jobs), firm.priority ? make('span', {className:'state want'}, PRIORITIES[firm.priority][1]) : '', state === 'waiting' ? make('span', {className:'state want'}, 'New') : '', open ? make('span', {className:'now'}, 'Editing') : edit, open ? '' : trash));
   row.dataset.firm = key;
   if (!open) return row;
   const field = (what, label, type) => { const e = make('input', {type, value: firm[what] || '', autocomplete:'off', maxLength: what === 'name' ? 120 : 1000, readOnly: what === 'name' && firm.named});
@@ -853,13 +849,13 @@ function drawFirms(){
   const words = $('firmfind').value.trim().toLowerCase(), fits = firms.filter(f => f.name.toLowerCase().includes(words)), top = fits.filter(f => ['waiting', 'read', 'off'].includes(f.state)), rest = fits.filter(f => !top.includes(f)), short = !words && !allFirms && top.length > FIRST_FIRMS + 2;
   const order = f => f.state === 'waiting' ? 0 : f.state === 'read' ? 1 : 2, sorted = top.toSorted((a, b) => order(a) - order(b)), on = firms.filter(f => f.state === 'read'), picked = rest.toSorted((a, b) => b.picked - a.picked || b.priority - a.priority || a.name.localeCompare(b.name, 'en', {sensitivity:'base'}));
   $('companies').hidden = !window.jobx || !allSources().some(s => s.id === 'careers' && s.get().connected);
-  $('firmshare').replaceChildren(share(on.reduce((n, f) => n + f.jobs, 0), firmsBoard));
+  $('firmshare').replaceChildren(share(on.reduce((n, f) => n + f.jobs, 0)));
   $('firmfind').hidden = firms.length <= FIRST_FIRMS + 2;
   $('firms').replaceChildren(...sorted.filter((f, i) => !short || i < FIRST_FIRMS || f.key === openFirm).map(firmRow), ...(!top.length && words ? [make('p', {className:'hint'}, 'No company found.')] : []));
   $('firmsmore').hidden = !short;
   $('firmsmore').textContent = `Show All ${top.length} Companies`;
   $('firmsoff').hidden = !rest.length;
-  $('firmsoff').querySelector('summary').textContent = `Not readable yet (${rest.length})`;
+  $('firmsoff').querySelector('summary').textContent = `Not readable (${rest.length})`;
   $('firmsoff').querySelector('div').replaceChildren(...picked.map(firmRow));
   if (words || rest.some(f => f.key === openFirm)) $('firmsoff').open = rest.length > 0;
 }
