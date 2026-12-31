@@ -100,3 +100,5 @@ export function letterPdf(doc, contact, company, date){
   p.text(contact.name || '', o);
   return p.file(doc.subject || 'Letter');
 }
+/** A CV without what was emptied in the window. */
+export const whole = doc => { const c = structuredClone(doc), some = l => l.filter(t => String(t).trim()); for (const k of ['experience', 'projects']) c[k] = c[k].map(e => ({...e, points: some(e.points)})).filter(e => (e.role ?? e.name).trim() || e.points.length); c.education = c.education.filter(e => e.degree.trim() || e.school.trim()); c.certificates = some(c.certificates); return c };

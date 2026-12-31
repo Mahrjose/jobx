@@ -4,7 +4,7 @@ import {CHANNELS, howToApply, international, isMobile, nearby, nextSteps, people
 import {ring, working} from '/busy.js';
 import {pdfText} from '/parse.js';
 import {LLM_START, WRITERS, jobValue} from '/llm-defaults.js';
-import {TITLES, cvPdf, headOf, letterPdf, span} from '/write-pdf.js';
+import {TITLES, cvPdf, headOf, letterPdf, span, whole} from '/write-pdf.js';
 
 const TABS = [['apply', 'How to Apply', 'M4 11l17-7-7 17-3-7zM11 14L21 4'], ['cv', 'CV', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['letter', 'Cover Letter', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h4'], ['email', 'Email', 'M3 6h18v13H3zM3 7l9 7 9-7'], ['whatsapp', 'Message', 'M4 5h16v11H9l-5 4z'], ['prep', 'Interview', 'M4 5h11v8H8l-4 3zM18 9h2v11l-4-3h-6v-1']];
 const PATHS = {close: 'M6 6l12 12M18 6L6 18', make: 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700z', again: 'M5 12a7 7 0 1 0 2-5M4 4v5h5', load: 'M12 4v11M7 10l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', call: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6 8-6s8 2 8 6', post: 'M3 6h18v13H3zM3 7l9 7 9-7', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', whatsapp: 'M4 5h16v11H9l-5 4z', firm: 'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2'};
@@ -157,11 +157,9 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     make('a', {href: url, download: `${name.replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim()}.pdf`}).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
-  /** What was emptied in the window does not come into the file. */
-  const full = doc => { const c = structuredClone(doc), some = l => l.filter(t => String(t).trim()); for (const k of ['experience', 'projects']) c[k] = c[k].map(e => ({...e, points: some(e.points)})).filter(e => (e.role ?? e.name).trim() || e.points.length); c.education = c.education.filter(e => e.degree.trim() || e.school.trim()); c.certificates = some(c.certificates); return c };
   function download(){
     const d = drafts[tab], who = job.company || title(job);
-    if (tab === 'cv') save(cvPdf(full(d.doc), contact, d.options.language), `CV ${contact.name} ${who}`);
+    if (tab === 'cv') save(cvPdf(whole(d.doc), contact, d.options.language), `CV ${contact.name} ${who}`);
     else save(letterPdf({...d.doc, paragraphs: d.doc.paragraphs.filter(p => p.trim())}, contact, job.company, [contact.town, today(d.options.language)].filter(Boolean).join(', ')), `${d.options.language === 'de' ? 'Anschreiben' : 'Cover Letter'} ${contact.name} ${who}`);
     tell('PDF downloaded.');
   }

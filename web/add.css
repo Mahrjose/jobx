@@ -1,0 +1,20 @@
+#addbox{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:22px;border:0;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 24px 80px #0007;overflow:auto}
+#addbox::backdrop{background:light-dark(#10182a59,#000000a6);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#addbox form{display:grid;gap:14px}
+#addbox h2{margin:0;font-size:1.25rem}
+#addbox label{display:grid;gap:5px;font-size:.9rem;font-weight:600}
+#addbox :is(input,textarea){width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;font-weight:400}
+#addbox input{min-height:44px}
+#addbox textarea{resize:vertical}
+#addbox .ways{display:inline-flex;justify-self:start}
+#addbox .ways button{min-height:38px;padding:0 18px;border-radius:0 8px 8px 0;color:var(--ink)}
+#addbox .ways button:first-child{border-radius:8px 0 0 8px;border-right:0}
+#addbox .ways button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#addbox p{margin:0;font-size:.88rem}
+#addbox .hint{color:var(--soft)}
+#addbox .error{color:light-dark(#b3141a,#ff9c95)}
+#addbox .error:empty{display:none}
+#addbox .do{display:flex;justify-content:flex-end;gap:10px}
+#addbox .main{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0b1220)}
+#add:not([hidden]){margin-left:auto;min-height:40px;padding:0 16px}
+#add:not([hidden])+#views{margin-left:0}
