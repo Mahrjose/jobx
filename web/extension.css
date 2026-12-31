@@ -6,6 +6,7 @@
 .xsecret code{flex:1;min-width:200px;overflow-wrap:anywhere;font-size:14px;user-select:all}
 .xown{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:start}
 .xown :is(input,textarea){width:100%;font-size:16px}
+#xinstall .hint{margin:0}#xinstall p{flex-basis:100%}
 #extension ol{margin:10px 0 0;padding-left:20px;color:var(--soft);font-size:15px}
 #extension ol li{margin:4px 0}
 #extension ol b{color:var(--ink);font-weight:500}
