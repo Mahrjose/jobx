@@ -43,7 +43,7 @@ export function sameJob(a, b){
 }
 const FACTS = ['company', 'town', 'street', 'pay_min', 'hours_min', 'german', 'workplace', 'posted_on', 'apply_until'];
 const id = j => `${j.source_id}/${j.ad_key}`;
-const COPIES = new Set(['linkedin', 'indeed', 'xing']); // they mostly repeat what is on the page of the employer or on another board
+const COPIES = new Set(['linkedin', 'indeed', 'xing', 'adzuna']); // they mostly repeat what is on the page of the employer or on another board
 /** Who stands for the group: an ad that is online, not from an agency, not from one of the three large sites, that says the most, and was there first. */
 const order = (a, b) => b.online - a.online || a.agency - b.agency || COPIES.has(a.source_id) - COPIES.has(b.source_id) || FACTS.filter(f => b[f] != null).length - FACTS.filter(f => a[f] != null).length || String(a.first_seen).localeCompare(String(b.first_seen)) || id(a).localeCompare(id(b));
 /** [{source_id, ad_key, same_source, same_ad, why}] for every ad that another one stands for. */
