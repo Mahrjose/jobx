@@ -13,6 +13,12 @@ export function townOf(name){
   return HALVES[town] || town;
 }
 
+/** "Reinigungskraft (m/w/d) in Löf gesucht": some agencies give the address of their office, and the place of the job only in the title. null if the title names no other town. */
+export function townInTitle(title, town){
+  const named = (title || '').match(/\sin\s+(\p{Lu}[\p{L}-]+(?:[ /](?:am |an der |bei )?\p{Lu}[\p{L}-]+)?)\s+gesucht\W*$/u)?.[1], own = townOf(town);
+  return named && !/^(?:Teilzeit|Vollzeit|Festanstellung|Minijob|Dauerstellung)/i.test(named) && own && !named.includes(own) && !own.includes(named) ? named : null;
+}
+
 const NO_STREET = /^(?:deutschland|germany|ortsteil\b.*|bundesweit)$/i;
 /** The street of the ad, if it is one. */
 export const streetOf = street => street && !NO_STREET.test(street.trim()) ? street.trim() : null;
