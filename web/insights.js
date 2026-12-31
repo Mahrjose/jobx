@@ -25,8 +25,8 @@ export function marketOf(m, profile = {}){
 const FOLLOW = 7; // days without an answer, like on the board
 const SPEED = [['Same day', 0, 0], ['1–3 days', 1, 3], ['4–7 days', 4, 7], ['8–14 days', 8, 14], ['15 days or more', 15, 1e6]];
 const ANSWER = /interview|rejected|offer/i;
-/** The marks of one group: 'tech', or 'service' for service and everything else. A mark whose ad is gone from the board has no group. */
-export const ofGroup = (marks, group) => group ? Object.fromEntries(Object.entries(marks || {}).filter(([, m]) => m.job?.track && (m.job.track === 'tech') === (group === 'tech'))) : marks;
+/** The marks of one group: 'tech' or 'service'. Jobs of another field, and marks whose ad is gone from the board, only count in the whole. */
+export const ofGroup = (marks, group) => group ? Object.fromEntries(Object.entries(marks || {}).filter(([, m]) => m.job?.track === group)) : marks;
 /** Your own page, from your marks: {jobId: {state, at, stage, log, followed, job}}. */
 export function youOf(marks, now = new Date()){
   const apps = Object.values(marks || {}).filter(m => m.state === 'applied').map(m => {

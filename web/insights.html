@@ -44,6 +44,11 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 .wide{grid-column:1/-1}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
 .card h2{display:flex;gap:10px;align-items:center;margin:0;font-size:18px;line-height:1.3}
+#outcomes{position:relative}
+.save{position:absolute;top:12px;right:14px;display:flex;gap:7px;align-items:center;min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
+@media(max-width:520px){.save span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+#outcomes .scroll .chart{min-width:0}
+.save svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card .sub{margin:4px 0 14px;font-size:14px;color:var(--soft)}
 .sign{flex:none;display:flex;border-radius:7px}
 .sign svg{width:28px;height:28px;padding:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -64,6 +69,7 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 .bars .two{display:flex;gap:2px;flex:none}.bars .two i{flex:none}.bars .two i:first-child:not(:last-child){border-radius:0}
 #compare{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 #compare th,#compare td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right}
+#compare td{white-space:nowrap}
 #compare th:first-child{padding-left:0;text-align:left;font-weight:400}
 #compare thead th{font-size:14px;font-weight:700}
 #groups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
@@ -98,6 +104,7 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 <script type="module">
 import {has, marketOf, ofGroup, youOf} from '/insights.js';
 import {fillLogo} from '/logo.js';
+import {savePicture} from '/picture.js';
 import {companiesPage, details, growthCard, growthOf} from '/companies.js';
 const ICONS = {star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', lang: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5', check: 'M5 13l4 4L19 7', pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10', field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', stop: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', bell: 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'};
@@ -128,7 +135,7 @@ const short = date => new Date(date).toLocaleDateString('en-GB', {day: 'numeric'
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const GROUPS = [['', 'All Jobs'], ['tech', 'Tech'], ['service', 'Service'], ['other', 'Other']];
-const MINE = [['', 'All'], ['tech', 'Tech'], ['service', 'Service and Other']]; // on the page Applications
+const MINE = GROUPS.slice(0, 3); // on the page Applications
 const switcher = (now, groups = GROUPS) => `<div id="groups" role="group" aria-label="Job group">${groups.map(([id, name]) => `<button type="button" data-group="${id}" aria-pressed="${id === now}">${name}</button>`).join('')}</div>`;
 const KINDS = {werkstudent: 'Werkstudent', internship: 'Internship', mini: 'Mini-job', part: 'Part-time', full: 'Full-time', shifts: 'Single shifts', short: 'Short-term', holiday: 'Holiday job', phd: 'PhD position', training: 'Ausbildung'};
 function market(m, applied){
@@ -148,17 +155,29 @@ function market(m, applied){
   card('violet', 'field', 'Top Employers', 'Ads currently online, from all sources and regions', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on the board', 'Mostly filtered out'), true) + '</div>';
 }
 
-/** Where the applications went. Every ribbon is as thick as the number of applications in it. */
-function flow(y){
-  const f = y.flow, unit = Math.min(26, 190 / y.n), first = [['Waiting', f.waiting], ['Rejected', f.no], ['Closed', f.out], ['Interview', f.interview, true]].filter(r => r[1]), then = [['Offer', f.offer, true], ['Rejected', f.after_no], ['Closed', f.after_out], ['Still open', f.after_open]].filter(r => r[1]);
-  const size = n => Math.max(3, n * unit), tall = rows => rows.reduce((h, r) => h + Math.max(size(r[1]), 30) + 14, 0), height = Math.max(tall(first) + 20, tall(then) + 20, y.n * unit + 40, 120);
+/** Where the applications went. Every ribbon is as thick as the number of applications in it. The main stages are always there, a dashed line leads to one that is still empty. narrow: for a phone. */
+function flow(y, narrow = matchMedia('(max-width:520px)').matches){
+  const [X1, X2, X3, FROM, WIDE] = narrow ? [60, 168, 300, 254, 390] : [100, 400, 680, 495, 830]; // the three columns, where the last ribbons start, and the width
+  const f = y.flow, unit = Math.min(26, 190 / Math.max(1, y.n)), first = [['Interview', f.interview, true], ['Waiting', f.waiting], ['Rejected', f.no], ['Closed', f.out]].filter(r => r[1] || r[0] !== 'Closed'), then = [['Offer', f.offer, true], ['Still open', f.after_open], ['Rejected', f.after_no], ['Closed', f.after_out]].filter(r => r[1] || r[0] === 'Offer');
+  const size = n => Math.max(4, n * unit), room = n => Math.max(size(n), 30) + 14, tall = rows => rows.reduce((h, r) => h + room(r[1]), -14), height = Math.max(tall(first), tall(then)) + 40;
   const ribbon = (x1, y1, x2, y2, h, blue) => { const m = (x1 + x2) / 2; return `<path d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}V${y2 + h}C${m} ${y2 + h} ${m} ${y1 + h} ${x1} ${y1 + h}z" fill="${blue ? BLUE : MUTE}" opacity=".4"/>` };
-  const node = (x, top, n, name, blue) => `<rect x="${x}" y="${top}" width="10" height="${size(n)}" rx="2" fill="${blue ? BLUE : MUTE}"/><text class="v" x="${x + 18}" y="${top + size(n) / 2 - 1}">${name}</text><text x="${x + 18}" y="${top + size(n) / 2 + 15}">${n}</text>`;
-  let out = '', left = 20, top = 20, at = null;
-  const place = (rows, x, startY) => { let pos = startY; return rows.map(r => { const here = pos + Math.max(0, (30 - size(r[1])) / 2); pos += Math.max(size(r[1]), 30) + 14; return [r, x, here] }) };
-  for (const [[name, n, blue], x, here] of place(first, 400, top)){ out += ribbon(110, left, x, here, size(n), blue) + node(x, here, n, name, blue); left += size(n); if (name === 'Interview') at = here }
-  if (at != null) for (const [[name, n, blue], x, here] of place(then, 680, Math.max(20, Math.min(at, height - tall(then))))){ out += ribbon(495, at, x, here, size(n), blue) + node(x, here, n, name, blue); at += size(n) }
-  return `<div class="scroll">${chart(830, Math.ceil(height), `Of ${y.n} applications, ${y.interviews} led to an interview`, `<rect x="100" y="20" width="10" height="${y.n * unit}" rx="2" fill="${BLUE}"/><text class="v" x="90" y="${20 + y.n * unit / 2}" text-anchor="end">Applied</text><text x="90" y="${36 + y.n * unit / 2}" text-anchor="end">${y.n}</text>${out}`)}</div>`;
+  const empty = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `<path d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}" fill="none" stroke="${MUTE}" stroke-width="1.5" stroke-dasharray="4 5"/>` };
+  const node = (x, top, n, name, blue) => `<rect x="${x}" y="${top}" width="10" height="${size(n)}" rx="2" fill="${blue && n ? BLUE : MUTE}"/><text class="v" x="${x + 18}" y="${top + size(n) / 2 - 1}">${name}</text><text x="${x + 18}" y="${top + size(n) / 2 + 15}">${n}</text>`;
+  /** One column: from the bar at x1 (its top and height) to all rows. Returns where each of them stands. */
+  const column = (rows, x1, from, high, x, start) => {
+    let left = from, pos = start;
+    return Object.fromEntries(rows.map(([name, n, blue]) => {
+      const top = pos + (room(n) - 14 - size(n)) / 2;
+      out += (n ? ribbon(x1, left, x, top, size(n), blue) : empty(x1, from + high / 2, x, top + size(0) / 2)) + node(x, top, n, name, blue);
+      if (n) left += size(n);
+      pos += room(n);
+      return [name, top];
+    }));
+  };
+  let out = '';
+  const all = size(y.n), top = 20 + Math.max(0, (tall(first) - all) / 2), at = column(first, X1 + 10, top, all, X2, 20).Interview;
+  column(then, FROM, at, size(f.interview), X3, Math.max(20, Math.min(at + size(f.interview) / 2 - 15, height - 20 - tall(then))));
+  return `<div class="scroll">${chart(WIDE, Math.ceil(height), `Of ${plural(y.n, 'application')}, ${y.interviews} led to an interview`, `<rect x="${X1}" y="${top}" width="10" height="${all}" rx="2" fill="${y.n ? BLUE : MUTE}"/><text class="v" x="${X1 - 10}" y="${top + all / 2 - 1}" text-anchor="end">Applied</text><text x="${X1 - 10}" y="${top + all / 2 + 15}" text-anchor="end">${y.n}</text>${out}`)}</div>`;
 }
 /** The last half year, a column per week. */
 function calendar(days){
@@ -183,24 +202,31 @@ function compare(tech, service){
   const row = (name, value) => `<tr><th scope="row">${name}</th><td>${value(...tech)}</td><td>${value(...service)}</td></tr>`;
   return `<table id="compare"><thead><tr><th scope="col"></th><th scope="col">Tech</th><th scope="col">Service</th></tr></thead><tbody>${row('Jobs on the board', (y, m) => m.board)}${row('No deal-breakers', (y, m) => m.fine)}${row('New in the last 24 hours', (y, m) => m.fresh ?? '–')}${row('Median pay per hour', (y, m) => euro(m.median))}${row('Saved', y => y.saved)}${row('Applied', y => y.n)}${row('Response rate', y => share(y.answered, y.n))}${row('Interviews', y => y.interviews)}</tbody></table>`;
 }
-function you(y, plan = '', m = null, both = null){
-  const later = [];
+const SAVE = '<button type="button" class="save" data-save><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Save as PNG</span></button>';
+const OUTCOMES = {'': 'All applications so far', tech: 'All tech applications so far', service: 'All service applications so far'};
+/** First what to do and how the applications went, then what the jobs of the group offer. group: '', 'tech' or 'service'. */
+function you(y, group, plan = '', m = null, both = null){
+  const later = [], half = [];
   let cards = y.steps.length ? card('amber', 'bell', 'Next Steps', 'Interviews, follow-ups and saved jobs without an application', nextSteps(y.steps), true) : '';
-  if (both) cards += card('blue', 'list', 'Tech and Service Compared', 'Current job market and applications by group', compare(...both), true);
-  else if (m?.ads) cards += card('blue', 'list', 'From Ad to Application', `Every ad of this group since ${short(m.since)}`, bars([['Ads read', m.ads], ['On the board', m.board], ['No deal-breakers', m.fine, true], ['Applied', y.n, true], ['Answered', y.answered, true], ['Interviews', y.interviews, true]]), true);
+  cards += card('violet', 'send', 'Application Outcomes', OUTCOMES[group], SAVE + flow(y), true).replace('<section', '<section id="outcomes"');
+  if (y.n >= 5 && y.weeks.length >= 2) half.push(card('blue', 'chart', 'Applications per Week', 'This week in blue', columns(y.weeks.map(([day, n], i, all) => [(all.length - 1 - i) % 2 ? '' : short(day), n, i === all.length - 1, `Week of ${short(day)}: ${plural(n, 'application')}`, i === all.length - 1 || n === Math.max(...all.map(w => w[1]))]), 'Applications per week')));
+  if (y.age != null) half.push(card('green', 'chart', 'Application Speed', `Age of the ad at the time of the application. Median: ${plural(y.age, 'day')}`, bars(y.ages.map(([name, n], i) => [name, n, i < 2])) + legend('Early', 'Late')));
+  if (y.n >= 10 && y.answers.length >= 2) half.push(card('green', 'check', 'Response Rate by Type', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)));
+  if (y.where.length) half.push(card('blue', 'search', 'Applications by Source', 'Where the applications came from', split(y.where, 'Answered', 'No answer yet')));
+  if (y.types.length) half.push(card('amber', 'list', 'Applications by Job Type', 'Contract types of the applications', split(y.types, 'Answered', 'No answer yet')));
+  if (half.length % 2) half.push(half.pop().replace('class="card"', 'class="card wide"')); // no gap next to the last one
+  cards += half.join('');
+  if (y.n) cards += card('violet', 'cal', 'Daily Activity', 'Darker shades indicate more activity: applications, follow-ups, interviews', calendar(y.days), true);
+  if (!y.n) later.push('Application speed, sources, job types and daily activity: from the first application');
+  if (y.n < 5 || y.weeks.length < 2) later.push('Applications per week: from 5 applications in 2 weeks');
+  if (y.n < 10 || y.answers.length < 2) later.push('Response rate by type: from 10 applications');
+  if (later.length) cards += `<div class="empty wide"><b>Further charts require more applications</b><ul>${later.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
   cards += plan;
-  if (y.n) cards += card('violet', 'send', 'Application Outcomes', 'All applications so far', flow(y), true); else later.push('Application outcomes, speed and sources: from the first application');
-  if (y.age != null) cards += card('green', 'chart', 'Application Speed', `Age of the ad at the time of the application. Median: ${plural(y.age, 'day')}`, bars(y.ages.map(([name, n], i) => [name, n, i < 2])) + legend('Early', 'Late'));
-  if (y.where.length) cards += card('blue', 'search', 'Applications by Source', 'Where the applications came from', split(y.where, 'Answered', 'No answer yet'));
-  if (y.types.length) cards += card('amber', 'list', 'Applications by Job Type', 'Contract types of the applications', split(y.types, 'Answered', 'No answer yet'));
-  if (y.n >= 5 && y.weeks.length >= 2) cards += card('blue', 'chart', 'Applications per Week', 'This week in blue', columns(y.weeks.map(([day, n], i, all) => [(all.length - 1 - i) % 2 ? '' : short(day), n, i === all.length - 1, `Week of ${short(day)}: ${plural(n, 'application')}`, i === all.length - 1 || n === Math.max(...all.map(w => w[1]))]), 'Applications per week'));
-  else later.push('Applications per week: from 5 applications in 2 weeks');
-  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'Response Rate by Type', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('Response rate by type: from 10 applications');
+  if (group && m?.ads) cards += card('blue', 'list', 'From Ad to Application', `Every ad of this group since ${short(m.since)}`, bars([['Ads read', m.ads], ['On the board', m.board], ['No deal-breakers', m.fine, true], ['Applied', y.n, true], ['Answered', y.answered, true], ['Interviews', y.interviews, true]]), true);
   if (m?.by_source?.length) cards += card('green', 'search', 'Best Sources', 'Which sources deliver suitable jobs of this group', split(m.by_source, 'No deal-breakers', 'Ruled out'));
   if (m?.companies?.length) cards += card('violet', 'field', 'Top Employers', 'Employers of this group with the most open ads', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on the board', 'Mostly filtered out'));
-  if (y.n) cards += card('violet', 'cal', 'Daily Activity', 'Darker shades indicate more activity: applications, follow-ups, interviews', calendar(y.days), true);
-  return stats([['Applied', y.n, y.n ? `${y.thisWeek} this week` : 'none yet'], ['Response Rate', y.n ? share(y.answered, y.n) : '–', `${y.answered} of ${y.n}`], ['Interviews', y.interviews, y.n ? `${share(y.interviews, y.n)} of all` : 'none yet'], ['Median Response Time', y.wait == null ? '–' : y.wait ? plural(y.wait, 'day') : 'Same day', 'until the first answer']]) +
-    `<div class="grid">${cards}${later.length ? `<div class="empty wide"><b>${y.n ? 'Further charts require more applications' : 'The charts start with the first application'}</b><ul>${later.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`;
+  if (both) cards += card('blue', 'list', 'Tech and Service Compared', 'Current job market and applications by group', compare(...both), true);
+  return stats([['Applied', y.n, y.n ? `${y.thisWeek} this week` : 'none yet'], ['Response Rate', y.n ? share(y.answered, y.n) : '–', `${y.answered} of ${y.n}`], ['Interviews', y.interviews, y.n ? `${share(y.interviews, y.n)} of all` : 'none yet'], ['Median Response Time', y.wait == null ? '–' : y.wait ? plural(y.wait, 'day') : 'Same day', 'until the first answer']]) + `<div class="grid">${cards}</div>`;
 }
 
 const saved = key => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } };
@@ -229,6 +255,15 @@ async function companies(){
 box.addEventListener('toggle', event => { const d = event.target, body = d.open && d.matches?.('.company') && d.querySelector('.cbody'); if (body && !body.innerHTML) body.innerHTML = details(firms.companies.find(c => c.id === d.dataset.company), esc) }, true);
 let typing;
 box.addEventListener('input', event => { const e = event.target; if (!e.closest('.cfind')) return; want[e.name] = e.value; want.most = 40; clearTimeout(typing); typing = setTimeout(companies, e.name === 'q' ? 180 : 0) });
+box.addEventListener('click', async event => {
+  const b = event.target.closest('[data-save]');
+  if (!b || b.disabled) return;
+  b.disabled = true;
+  const day = new Date(), date = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  try { const wide = document.createElement('div'); wide.innerHTML = flow(youOf(ofGroup(saved('jobx-mine').marks, mineGroup)), false); await savePicture(wide.querySelector('.chart'), {title: 'Application Outcomes', note: `${OUTCOMES[mineGroup]} · ${day.toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'})}`, name: ['jobx-application-outcomes', mineGroup, date].filter(Boolean).join('-')}) }
+  catch { status.textContent = 'The picture could not be saved. Please try again.' }
+  b.disabled = false;
+});
 box.addEventListener('submit', event => event.preventDefault());
 box.addEventListener('click', event => { if (event.target.id === 'cmore'){ want.most += 40; companies() } });
 /** What would help most: counted from the same numbers as the page Market, with advice of the Career Coach once a week. */
@@ -269,7 +304,7 @@ async function draw(fresh = false){
   if (mine){
     const profile = saved('jobx-settings').profile, of = id => counted[id]?.ads ? marketOf(counted[id], profile) : null, at = document.activeElement?.dataset?.group, pair = ['tech', 'service'].map(id => [youOf(ofGroup(marks, id)), of(id)]);
     status.textContent = 'Based on the recorded applications';
-    box.innerHTML = switcher(mineGroup, MINE) + you(mineGroup ? youOf(ofGroup(marks, mineGroup)) : y, plan(), mineGroup ? of(mineGroup) : null, !mineGroup && pair.every(p => p[1]) ? pair : null);
+    box.innerHTML = switcher(mineGroup, MINE) + you(mineGroup ? youOf(ofGroup(marks, mineGroup)) : y, mineGroup, plan(), mineGroup ? of(mineGroup) : null, !mineGroup && pair.every(p => p[1]) ? pair : null);
     if (at != null) box.querySelector(`[data-group="${at}"]`)?.focus();
     return void grow();
   }
