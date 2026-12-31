@@ -33,9 +33,9 @@ const ONE = {id: 'sample', title: 'Werkstudent Data Engineering (m/w/d)', compan
 const TWO = {id: 'sample-2', title: 'Aushilfe Lager am Wochenende', company: 'Beispiel Logistik', place: 'Mülheim-Kärlich', city: 'Koblenz', km: 9, pay_min: 15.2, pay_unit: 'hour', days: 1, verdict: 'good', source: 'Arbeitsagentur', url: 'https://example.com', why: 'Weekend shifts, no experience needed.'};
 
 /** The watcher names its alarms for GitHub. In an email they read like this. */
-const spoken = title => title.replace(/^AI costs passed (\S+) this week$/, 'AI spending has reached $1 this week').replace(/^The automatic AI is off for this week$/, 'Automatic AI features are paused until Monday').replace(/^All AI is off for this week$/, 'All AI features are paused until Monday').replace(/ can not be read$/, ' can no longer be scanned');
+const spoken = title => title.replace(/^AI costs passed (\S+) this week$/, 'AI spending has reached $1 this week').replace(/^The automatic AI is off for this week$/, 'Automatic AI features are paused until Monday').replace(/^All AI is off for this week$/, 'All AI features are paused until Monday').replace(/ can not be (?:read|collected)$/, ' can no longer be scanned').replace(/\bcan not\b/g, 'cannot');
 /** Texts that were the start values once. Whoever still has them saved gets the new ones. */
-const WAS = new Set(['New job: {title}, {company}', 'A new job that fits', '{date}', 'What changed on the board.', 'Interview on {time}: {company}', 'Interview on {time}', '{title} at {company}.', 'Time to follow up: {company}', 'No answer for {days} days', 'A short, friendly question can bring an application back to the top.', 'This saved job is waiting for a decision.', 'All other sources are scanned as usual.', 'Summary for {date}', 'Board activity and application status at a glance.']);
+const WAS = new Set(['New job: {title}, {company}', 'A new job that fits', '{date}', 'What changed on the board.', 'Interview on {time}: {company}', 'Interview on {time}', '{title} at {company}.', 'Time to follow up: {company}', 'No answer for {days} days', 'A short, friendly question can bring an application back to the top.', 'This saved job is waiting for a decision.', 'All other sources are scanned as usual.', 'All other sources are unaffected.', 'Summary for {date}', 'Board activity and application status at a glance.']);
 
 /** Every kind of message. start: what counts until it is changed. sample: made-up data for the preview. body: the parts of the email. */
 export const MAILS = {
@@ -72,10 +72,10 @@ export const MAILS = {
   budget: {name: 'AI Budget Alert', about: 'Weekly AI spending limits', start: {on: true, when: 'now', limit: 0}, fields: [],
     subject: '{limit}', heading: '{limit}', text: '{detail}', values: {limit: 'Limit', detail: 'Details'}, parts: [],
     fill: d => ({limit: spoken(d.title), detail: `Spending this week: ${d.detail.match(/\$\d+(?:\.\d+)?/)?.[0] || 'unknown'}. All limits reset on Monday.`}), body: () => [{buttons: [['Manage Budget', '/manage/llm']]}], sample: {title: 'AI costs passed $2.00 this week', detail: 'Spent on AI this week: $2.10.'}},
-  source: {name: 'Source Alert', about: 'Sources that can no longer be scanned', start: {on: false, when: '8', limit: 1},
+  source: {name: 'System Alert', about: 'Repeated failures of sources, AI models and other services', start: {on: true, when: 'now', limit: 3},
     fields: [['when', 'Delivery', EVERY], ['limit', 'Daily Limit', LIMITS]],
-    subject: '{problem}', heading: '{problem}', text: 'All other sources are unaffected.', values: {problem: 'Problem', source: 'Source'}, parts: [['detail', 'Details']],
-    fill: d => ({problem: spoken(d.problems[0].title), source: d.problems[0].source || ''}), more: d => d.problems.length - 1, body: (d, show) => [...show.detail ? d.problems.map(p => ({note: [spoken(p.title), p.detail]})) : [], {buttons: [['Manage Sources', '/manage/sources']]}],
+    subject: '{problem}', heading: '{problem}', text: 'This failure was detected repeatedly.', values: {problem: 'Problem', source: 'Source'}, parts: [['detail', 'Details']],
+    fill: d => ({problem: spoken(d.problems[0].title), source: d.problems[0].source || ''}), more: d => d.problems.length - 1, body: (d, show) => [...show.detail ? d.problems.map(p => ({note: [spoken(p.title), spoken(p.detail)]})) : [], {buttons: [['View Status', '/manage/scanning']]}],
     sample: {problems: [{title: 'Beispiel Jobs can not be read', detail: 'The last two scans failed: the page did not respond.', source: 'Beispiel Jobs'}]}}
 };
 
