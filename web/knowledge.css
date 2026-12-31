@@ -1,0 +1,18 @@
+/* The Knowledge card of the profile, see knowledge.js. */
+.kcourses{display:block;margin-top:14px}.kcourses .hint{display:block;margin:2px 0 8px;font-weight:400}
+.kcourses textarea{width:100%;font-size:15px}
+.kareas{margin-top:18px;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.karea+.karea{border-top:1px solid var(--rule)}
+.karea summary{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:13px 16px;cursor:pointer;list-style:none}
+.karea summary::-webkit-details-marker{display:none}
+.karea summary:hover{background:var(--bg)}
+.karea summary span{font-size:14px;color:var(--soft)}
+.krate{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 16px;border-top:1px solid var(--rule)}
+.krate>div:first-child{flex:1 1 220px;min-width:0}
+.krate b{display:block;font-weight:600;font-size:15px}.krate small{display:block;font-size:13.5px;color:var(--soft)}
+.klevels{display:flex;gap:3px;padding:3px;border-radius:9px;background:light-dark(#eef1f5,#262b35)}
+.klevels button{min-height:32px;padding:0 11px;border:0;border-radius:7px;background:none;color:var(--soft);font-size:13.5px}
+.klevels button:hover{color:var(--ink)}
+.klevels button.guess{color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule)}
+.klevels [aria-checked=true]{background:var(--blue);color:light-dark(#fff,#0c1220);font-weight:600}
+@media(max-width:640px){.klevels{width:100%}.klevels button{flex:1;padding:0 4px}}

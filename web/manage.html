@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/busy.css">
 <link rel="stylesheet" href="/notifications.css">
 <link rel="stylesheet" href="/extension.css">
+<link rel="stylesheet" href="/knowledge.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220);--pale:light-dark(#dfe9ff,#1d3157)}
 *{box-sizing:border-box;min-width:0}
@@ -408,6 +409,11 @@ h2{display:flex;align-items:center;gap:10px}
     <div class="chips" id="skills"></div>
     <form class="add" id="addskill"><input id="skill" aria-label="New skill" placeholder="Python, customer service, forklift…" autocomplete="off"><button class="addbtn">Add</button></form>
   </div>
+  <div class="card" id="knowledge">
+    <h2>Knowledge</h2>
+    <p class="hint">How well each topic is known. The knowledge check of every job compares the ad with it and shows what is missing.</p>
+    <div id="knowbox"></div>
+  </div>
   <div class="card">
     <h2>Languages</h2>
     <p class="hint">Levels with a certificate are marked as verified.</p>
@@ -596,6 +602,7 @@ import {fillLogo} from '/logo.js';
 import {press, ring, waiting, working} from '/busy.js';
 import {notifications} from '/notifications.js';
 import {extension} from '/extension.js';
+import {knowledge} from '/knowledge.js';
 import {intelligence, resultText, stepText} from '/intelligence.js';
 import {fitOf, orderOf} from '/score.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
@@ -1124,6 +1131,7 @@ const TICKS = {
   kinds: [['werkstudent','Werkstudent'],['mini','Mini-job'],['part','Part-time'],['full','Full-time'],['shifts','Single shifts'],['internship','Internship'],['holiday','Semester break jobs']],
   finewith: [['lifting','Heavy lifting'],['standing','Standing all day'],['outside','Working outside'],['cold','Cold storage'],['early','Starting before 6:00'],['late','Working after 22:00'],['guests','Talking to customers'],['phone','Phone calls'],['screen','Computer work']]
 };
+const drawKnowledge = knowledge({box: $('knowbox'), make, profile: () => settings.profile, save: () => save()});
 function drawProfile(){
   const p = settings.profile;
   for (const [key, options] of Object.entries(TICKS)) $(key).replaceChildren(...options.map(([id, name]) => {
@@ -1132,6 +1140,7 @@ function drawProfile(){
     return make('label', {className:'tick'}, box, name);
   }));
   chips('skills', p.skills, s => s);
+  drawKnowledge();
   drawLinks();
   drawLists();
   drawWeek();
@@ -2115,6 +2124,7 @@ const BADGES = {
   'Deal-Breakers': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'Priorities': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
   'Additional Preferences': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
   'Browser Extension': [215, 'M9 4a2 2 0 0 1 4 0v3h5v5h-2a2 2 0 0 0 0 4h2v4H4V7h5z'], 'Access': [40, 'M14 10a4 4 0 1 0-4 4l1-1 2 2 2-1 1 2h3v-3l-5-4z'], 'Application Forms': [160, 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3'], 'Further Questions': [265, 'M4 5h16v11H9l-5 4zM10 9a2 2 0 1 1 2 2M12 13h.01'],
+  'Knowledge': [250, 'M12 3l9 5-9 5-9-5zM6 11v5c3 3 9 3 12 0v-5M21 8v6'],
   'Update Now': [215, 'M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500L20 15M20 20v-5h-5'],
   'Notifications': [215, 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'], 'Channels': [200, 'M21 4L3 11l6 2 2 6 3-4 5 4z'], 'Notification Types': [255, 'M3 6h18v13H3zM3 7l9 7 9-7'], 'Quiet Hours': [265, 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z'], 'Delivery History': [160, 'M12 7v5l3 2M4 12a8 8 0 1 0 3-6M4 4v4h4'],
   'Collection': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
@@ -2344,6 +2354,7 @@ addEventListener('popstate', () => show(tabNow()));
 addEventListener('jobx-changed', () => { if (!document.activeElement?.matches('input,textarea,select')) start() });
 show(tabNow());
 start();
+if (location.hash === '#knowledge') setTimeout(() => $('knowledge').scrollIntoView({block: 'start'}), 300);
 file('settings').then(s => { original = merge(START, s); if (!document.activeElement?.matches('input,textarea')) start() }).catch(() => {});
 function refreshFacts(){ file('meta').then(m => {
   $('last').textContent = !m.updated ? 'No scan yet' : new Date(m.updated).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});

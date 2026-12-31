@@ -125,7 +125,8 @@ export function matchOf(saved = {}){
 
 /** The profile and the matching settings as text, without empty fields. */
 export function aboutMe(profile, match, cvs = []){
-  const {free = {}, uni = {}, busy = {}, ...me} = profile || {}, {service, tech} = matchOf(match);
+  const {free = {}, uni = {}, busy = {}, knowledge, ...rest} = profile || {}, {service, tech} = matchOf(match), levels = Object.entries(knowledge?.levels || {});
+  const me = {...rest, ...(knowledge && {knowledge: {...Object.fromEntries(['basics', 'solid', 'strong'].map((name, i) => [name, levels.filter(([, l]) => l === i + 1).map(([id]) => id).join(', ')])), courses: knowledge.courses}})};
   const list = days => Object.entries(days).map(([d, r]) => `${DAYS[d]}: ${r.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ')}`), marked = [free, uni, busy].some(days => Object.keys(days).length);
   const times = {available: list(free), in_class: list(uni), busy: list(busy), ...(marked && {all_other_times: 'can work, but does not prefer it'})};
   const rules = ({weights, wishes, ...never}) => ({never_suggest: never, weights: Object.fromEntries(Object.entries(weights).map(([k, n]) => [k, LEVELS[n]])), wishes});
@@ -153,7 +154,9 @@ function styled(step){
   const system = (STYLE[step.key] || []).reduce((text, [before, now]) => text.replace(before, () => now), step.system || '');
   return system === (step.system || '') ? step : {...step, system, versions: [{at: '2026-12-31T01:00:00Z', system: step.system, user: step.user, note: 'before the professional style'}, ...(step.versions || [])].slice(0, 20)};
 }
-export const upgraded = step => styled(earlier(step));
+/** Since January 2027 the Interview Coach also suggests a project. A saved prompt from before is kept as a version. */
+const coached = step => { const now = LLM_START.steps.find(s => s.key === 'prep'); return step.key !== 'prep' || !step.schema || step.schema.includes('"project"') ? step : {...step, system: now.system, user: now.user, schema: now.schema, versions: [{at: '2026-12-31T19:00:00Z', system: step.system, user: step.user, note: 'before the three steps'}, ...(step.versions || [])].slice(0, 20)} };
+export const upgraded = step => coached(styled(earlier(step)));
 /** Saved settings may be from before a role existed. Those get our start for it. */
 export const withAllSteps = steps => [...steps.map(upgraded), ...LLM_START.steps.filter(s => !steps.some(x => x.key === s.key)).map(s => structuredClone(s))];
 function earlier(step){

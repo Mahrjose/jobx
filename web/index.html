@@ -883,7 +883,8 @@ function head(job, extra){
 let boxJob = null, noteOpen = false, guest = null; // guest: opened by its address, but not in any list
 const jobOf = id => jobs.find(j => j.id === id) || (guest?.id === id ? guest : undefined);
 const box = $('jobbox');
-const prepare = applicationKit({make, dialog: $('kit'), title: job => cleanTitle(job.title), apply: job => detailsOf(job).apply, inside: job => { const {people, company} = detailsOf(job); return {people, company} }, language: job => isGerman(job) ? 'de' : 'en', interview: job => { const {stage, when} = marks[job.id] ? progress(job) : {}; return stage === 'interview' ? when || true : null }});
+const prepare = applicationKit({make, dialog: $('kit'), title: job => cleanTitle(job.title), apply: job => detailsOf(job).apply, inside: job => { const {people, company} = detailsOf(job); return {people, company} }, language: job => isGerman(job) ? 'de' : 'en', interview: job => { const {stage, when} = marks[job.id] ? progress(job) : {}; return stage === 'interview' ? when || true : null },
+  stage: job => { const s = stateOf(job); return s === 'interview' && progress(job).stage !== 'interview' ? 'applied' : s }, applied: job => mark(job, 'applied'), state: job => { const s = stateOf(job); return ['new', 'gone'].includes(s) ? '' : TABS.find(t => t[0] === s)?.[1] || '' }, logo: job => logoOf(job), detail: job => waits(job) ? job : {...job, details: detailsOf(job), text: job.text || (job.sections || []).flatMap(s => s.items.map(i => i[1])).join('\n')}, load: async job => { if (waits(job)) addTexts({[job.adId]: await window.jobx.text(job.adId) || {sections: null}}, [job]) }});
 let helper = null; // the Assistant, only with the backend
 /** Opens the Application Kit for this job. Only with the backend. */
 function prepareButton(job){
