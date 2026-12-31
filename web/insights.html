@@ -62,6 +62,10 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--blue)}
 .legend i.m{background:var(--mute)}
 .bars .two{display:flex;gap:2px;flex:none}.bars .two i{flex:none}.bars .two i:first-child:not(:last-child){border-radius:0}
+#compare{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#compare th,#compare td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right}
+#compare th:first-child{padding-left:0;text-align:left;font-weight:400}
+#compare thead th{font-size:14px;font-weight:700}
 #groups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 #groups button{min-height:40px;padding:0 16px;border-radius:20px;font-size:15px}
 #groups button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
@@ -92,7 +96,7 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
 <script type="module">
-import {has, marketOf, youOf} from '/insights.js';
+import {has, marketOf, ofGroup, youOf} from '/insights.js';
 import {fillLogo} from '/logo.js';
 import {companiesPage, details, growthCard, growthOf} from '/companies.js';
 const ICONS = {star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', lang: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5', check: 'M5 13l4 4L19 7', pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10', field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
@@ -124,14 +128,15 @@ const short = date => new Date(date).toLocaleDateString('en-GB', {day: 'numeric'
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const GROUPS = [['', 'All Jobs'], ['tech', 'Tech'], ['service', 'Service'], ['other', 'Other']];
-const switcher = now => `<div id="groups" role="group" aria-label="Job group">${GROUPS.map(([id, name]) => `<button type="button" data-group="${id}" aria-pressed="${id === now}">${name}</button>`).join('')}</div>`;
+const MINE = [['', 'All'], ['tech', 'Tech'], ['service', 'Service and Other']]; // on the page Applications
+const switcher = (now, groups = GROUPS) => `<div id="groups" role="group" aria-label="Job group">${groups.map(([id, name]) => `<button type="button" data-group="${id}" aria-pressed="${id === now}">${name}</button>`).join('')}</div>`;
 const KINDS = {werkstudent: 'Werkstudent', internship: 'Internship', mini: 'Mini-job', part: 'Part-time', full: 'Full-time', shifts: 'Single shifts', short: 'Short-term', holiday: 'Holiday job', phd: 'PhD position', training: 'Ausbildung'};
 function market(m, applied){
   const g = m.german, dayMost = Math.max(...m.days), best = m.days.indexOf(dayMost), quiet = m.days.indexOf(Math.min(...m.days)), payMost = Math.max(...m.pays.map(p => p[1]));
   return stats([['Ads read', m.ads, `${m.online} still online`], ['No German required', share(g.none, m.ads), `${g.none} of ${m.ads}`], ['Median pay', euro(m.median), 'an hour'], ['Partly remote', share(m.hybrid, m.ads), `${m.hybrid} hybrid, ${m.remote} fully remote`]]) +
   `<div class="grid"><div id="says" class="wide" hidden></div>` +
   card('blue', 'list', 'From Ad to Application', `Every ad from ${m.sources} sources since ${short(m.since)}`, bars([['Ads read', m.ads], ['On the board', m.board], ['No deal-breakers', m.fine, true], ['Applied', applied, true]]), true) +
-  (m.blocks?.length ? card('red', 'stop', 'What Rules Jobs Out', `${m.board - m.fine} of ${m.board} jobs on the board break at least one rule of the Matching settings`, split(m.blocks.map(([why, n, alone]) => [why, n, alone]), 'Only reason', 'One of several reasons'), true) : '') +
+  (m.blocks?.length ? card('red', 'stop', 'Exclusion Reasons', `${m.board - m.fine} of ${m.board} jobs on the board break at least one rule of the Matching settings`, split(m.blocks.map(([why, n, alone]) => [why, n, alone]), 'Only reason', 'One of several reasons'), true) : '') +
   (m.daily ? card('blue', 'chart', 'New Ads per Day', `By posting date, last 14 days. ${plural(m.fresh, 'new job')} in the last 24 hours`, columns(m.daily.map(([day, n], i, all) => [(all.length - 1 - i) % 3 ? '' : short(day + 'T12:00:00'), n, i === all.length - 1, `${short(day + 'T12:00:00')}: ${plural(n, 'ad')}`, i === all.length - 1 || n === Math.max(...all.map(d => d[1]))]), 'New ads per day')) : '') +
   card('red', 'lang', 'German Requirements', 'All ads, from no German to fluent', bars([['No German needed', g.none, true], ['Basic (A1–A2)', g.little, true], ['Not stated', g.some], ['Conversational (B1)', g.b1], ['Good (B2)', g.b2], ['Fluent (C1)', g.c1]]) + legend('Accessible with A1', 'Higher level expected') + '<p class="legend">“Not stated” ads are written in German without naming a level. Some German is usually expected.</p>') +
   card('green', 'check', 'Skills in Demand', `The ${m.with_skills} ads that name computer skills`, m.skills.length ? bars(m.skills.map(([name, ...rest]) => [name[0].toUpperCase() + name.slice(1), ...rest])) + legend('In the profile', 'Not in the profile') : '<p class="sub">None yet.</p>') +
@@ -140,7 +145,7 @@ function market(m, applied){
   (m.kinds?.length ? card('amber', 'list', 'Job Types', 'Jobs on the board. An ad can name several types', split(m.kinds.map(([k, n, ok]) => [KINDS[k] || k, n, ok]), 'No deal-breakers', 'Ruled out')) : '') +
   (m.towns?.length ? card('green', 'pin', 'Locations', 'Where the jobs on the board are', split(m.towns, 'No deal-breakers', 'Ruled out')) : '') +
   (m.by_source?.length ? card('blue', 'search', 'Best Sources', 'Which sources deliver suitable jobs', split(m.by_source, 'No deal-breakers', 'Ruled out')) : '') +
-  card('violet', 'field', 'Who Is Hiring', 'Ads online right now, from all sources and regions', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on the board', 'Mostly filtered out'), true) + '</div>';
+  card('violet', 'field', 'Top Employers', 'Ads currently online, from all sources and regions', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on the board', 'Mostly filtered out'), true) + '</div>';
 }
 
 /** Where the applications went. Every ribbon is as thick as the number of applications in it. */
@@ -173,25 +178,35 @@ function nextSteps(list){
   const time = s => s.what === 'Interview' ? [days(s.left), new Date(s.when).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})].join(', ') : s.what === 'Follow up' ? (s.left ? `${plural(-s.left, 'day')} overdue` : 'Due today') : s.ends != null ? (s.ends ? `Deadline ${days(s.ends).toLowerCase()}` : 'Deadline today') : s.waited ? `Saved ${plural(s.waited, 'day')} ago` : 'Saved today';
   return `<ul class="steps">${list.slice(0, 8).map(s => `<li><span class="what ${LOOK[s.what]}">${s.what}</span><div><a href="/job/${encodeURIComponent(s.id)}">${esc(s.title)}</a><small>${esc(s.company)}${s.waited && s.what === 'Follow up' ? ` · no response for ${plural(s.waited, 'day')}` : ''}</small></div><time class="${s.left < 0 || s.ends === 0 ? 'late' : ''}">${time(s)}</time></li>`).join('')}</ul>${list.length > 8 ? `<p class="legend">${list.length - 8} more on the board</p>` : ''}`;
 }
-function you(y, plan = ''){
+/** Tech and service next to each other. rows of both: [the applications, the market] */
+function compare(tech, service){
+  const row = (name, value) => `<tr><th scope="row">${name}</th><td>${value(...tech)}</td><td>${value(...service)}</td></tr>`;
+  return `<table id="compare"><thead><tr><th scope="col"></th><th scope="col">Tech</th><th scope="col">Service</th></tr></thead><tbody>${row('Jobs on the board', (y, m) => m.board)}${row('No deal-breakers', (y, m) => m.fine)}${row('New in the last 24 hours', (y, m) => m.fresh ?? '–')}${row('Median pay per hour', (y, m) => euro(m.median))}${row('Saved', y => y.saved)}${row('Applied', y => y.n)}${row('Response rate', y => share(y.answered, y.n))}${row('Interviews', y => y.interviews)}</tbody></table>`;
+}
+function you(y, plan = '', m = null, both = null){
   const later = [];
   let cards = y.steps.length ? card('amber', 'bell', 'Next Steps', 'Interviews, follow-ups and saved jobs without an application', nextSteps(y.steps), true) : '';
+  if (both) cards += card('blue', 'list', 'Tech and Service Compared', 'Current job market and applications by group', compare(...both), true);
+  else if (m?.ads) cards += card('blue', 'list', 'From Ad to Application', `Every ad of this group since ${short(m.since)}`, bars([['Ads read', m.ads], ['On the board', m.board], ['No deal-breakers', m.fine, true], ['Applied', y.n, true], ['Answered', y.answered, true], ['Interviews', y.interviews, true]]), true);
   cards += plan;
   if (y.n) cards += card('violet', 'send', 'Application Outcomes', 'All applications so far', flow(y), true); else later.push('Application outcomes, speed and sources: from the first application');
   if (y.age != null) cards += card('green', 'chart', 'Application Speed', `Age of the ad at the time of the application. Median: ${plural(y.age, 'day')}`, bars(y.ages.map(([name, n], i) => [name, n, i < 2])) + legend('Early', 'Late'));
   if (y.where.length) cards += card('blue', 'search', 'Applications by Source', 'Where the applications came from', split(y.where, 'Answered', 'No answer yet'));
+  if (y.types.length) cards += card('amber', 'list', 'Applications by Job Type', 'Contract types of the applications', split(y.types, 'Answered', 'No answer yet'));
   if (y.n >= 5 && y.weeks.length >= 2) cards += card('blue', 'chart', 'Applications per Week', 'This week in blue', columns(y.weeks.map(([day, n], i, all) => [(all.length - 1 - i) % 2 ? '' : short(day), n, i === all.length - 1, `Week of ${short(day)}: ${plural(n, 'application')}`, i === all.length - 1 || n === Math.max(...all.map(w => w[1]))]), 'Applications per week'));
   else later.push('Applications per week: from 5 applications in 2 weeks');
-  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'What Gets Answers', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('What gets answers: from 10 applications');
-  if (y.n) cards += card('violet', 'cal', 'Daily Activity', 'Darker means more: applications, follow-ups, interviews', calendar(y.days), true);
-  return stats([['Applied', y.n, y.n ? `${y.thisWeek} this week` : 'none yet'], ['Got an answer', y.n ? share(y.answered, y.n) : '–', `${y.answered} of ${y.n}`], ['Interviews', y.interviews, y.n ? `${share(y.interviews, y.n)} of all` : 'none yet'], ['Usual wait', y.wait == null ? '–' : y.wait ? plural(y.wait, 'day') : 'Same day', 'until the first answer']]) +
+  if (y.n >= 10 && y.answers.length >= 2) cards += card('green', 'check', 'Response Rate by Type', 'Answers out of 10 applications', bars(y.answers.map(([name, n]) => [name, n, n === Math.max(...y.answers.map(a => a[1]))]), 10)); else later.push('Response rate by type: from 10 applications');
+  if (m?.by_source?.length) cards += card('green', 'search', 'Best Sources', 'Which sources deliver suitable jobs of this group', split(m.by_source, 'No deal-breakers', 'Ruled out'));
+  if (m?.companies?.length) cards += card('violet', 'field', 'Top Employers', 'Employers of this group with the most open ads', bars(m.companies.map(([name, n, near]) => [name, n, near * 2 >= n])) + legend('Mostly on the board', 'Mostly filtered out'));
+  if (y.n) cards += card('violet', 'cal', 'Daily Activity', 'Darker shades indicate more activity: applications, follow-ups, interviews', calendar(y.days), true);
+  return stats([['Applied', y.n, y.n ? `${y.thisWeek} this week` : 'none yet'], ['Response Rate', y.n ? share(y.answered, y.n) : '–', `${y.answered} of ${y.n}`], ['Interviews', y.interviews, y.n ? `${share(y.interviews, y.n)} of all` : 'none yet'], ['Median Response Time', y.wait == null ? '–' : y.wait ? plural(y.wait, 'day') : 'Same day', 'until the first answer']]) +
     `<div class="grid">${cards}${later.length ? `<div class="empty wide"><b>${y.n ? 'Further charts require more applications' : 'The charts start with the first application'}</b><ul>${later.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}</div>`;
 }
 
 const saved = key => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } };
 const file = async (name, group) => { if (window.jobx) return window.jobx.file(name, group); const a = await fetch(`/board-data/${name}.json`, {cache: 'no-cache'}); if (!a.ok) throw 0; return a.json() };
 const box = document.getElementById('page'), status = document.getElementById('status');
-let group = '', counted = {}, said = null, asking = false;
+let group = '', mineGroup = '', counted = {}, said = null, asking = false;
 const clock = at => { const d = new Date(at), time = d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === new Date().toDateString() ? `at ${time}` : `on ${short(d)} at ${time}` };
 const TABS = ['/you', '/companies'], tabNow = () => TABS.find(t => location.pathname.replace(/\/$/, '').endsWith(t)) || '', onYours = () => tabNow() === '/you';
 const parts = {esc, card, stats, bars};
@@ -218,13 +233,13 @@ box.addEventListener('submit', event => event.preventDefault());
 box.addEventListener('click', event => { if (event.target.id === 'cmore'){ want.most += 40; companies() } });
 /** What would help most: counted from the same numbers as the page Market, with advice of the Career Coach once a week. */
 function plan(){
-  const m = counted[''];
-  return m?.ads ? growthCard(growthOf(m, saved('jobx-settings').profile, has), coach, coaching, parts) : '';
+  const m = counted[mineGroup];
+  return m?.ads ? growthCard(growthOf(m, saved('jobx-settings').profile, has), mineGroup ? null : coach /* the advice is about all jobs */, !mineGroup && coaching, parts) : '';
 }
 async function grow(){
   if (growing) return;
   growing = true;
-  if (!counted['']) try { counted[''] = {...await file('market', ''), at: Date.now()} } catch { growing = false; return }
+  try { await Promise.all(MINE.map(async ([id]) => { counted[id] ||= {...await file('market', id), at: Date.now()} })) } catch { growing = false; return }
   if (onYours()) draw();
   if (!window.jobx) return;
   coaching = true; if (onYours()) draw();
@@ -250,8 +265,14 @@ async function draw(fresh = false){
   const mine = onYours(), tab = tabNow();
   for (const a of document.querySelectorAll('#switch a')) if (a.pathname === '/insights' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   if (tab === '/companies') return companies();
-  const y = youOf(saved('jobx-mine').marks);
-  if (mine){ status.textContent = 'Always up to date'; box.innerHTML = you(y, plan()); grow(); return }
+  const marks = saved('jobx-mine').marks, y = youOf(marks);
+  if (mine){
+    const profile = saved('jobx-settings').profile, of = id => counted[id]?.ads ? marketOf(counted[id], profile) : null, at = document.activeElement?.dataset?.group, pair = ['tech', 'service'].map(id => [youOf(ofGroup(marks, id)), of(id)]);
+    status.textContent = 'Based on the recorded applications';
+    box.innerHTML = switcher(mineGroup, MINE) + you(mineGroup ? youOf(ofGroup(marks, mineGroup)) : y, plan(), mineGroup ? of(mineGroup) : null, !mineGroup && pair.every(p => p[1]) ? pair : null);
+    if (at != null) box.querySelector(`[data-group="${at}"]`)?.focus();
+    return void grow();
+  }
   const asked = group;
   if (!counted[asked]) box.innerHTML = switcher(asked) + '<p role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Counting</span></p>';
   if (!counted[asked] || fresh === true){
@@ -264,7 +285,7 @@ async function draw(fresh = false){
   if (focus != null) box.querySelector(`[data-group="${focus}"]`)?.focus();
   if (!asked && m.ads){ says(); ask() }
 }
-box.addEventListener('click', event => { const b = event.target.closest('[data-group]'); if (b){ group = b.dataset.group; draw() } });
+box.addEventListener('click', event => { const b = event.target.closest('[data-group]'); if (b){ if (onYours()) mineGroup = b.dataset.group; else group = b.dataset.group; draw() } });
 // The numbers are counted again every five minutes, and when somebody comes back to the page.
 const again = () => { if (document.hidden) return; if (tabNow() === '/companies') return; if (onYours()) draw(); else if (Date.now() - (counted[group]?.at || 0) > 6e4) draw(true) };
 setInterval(again, 3e5);

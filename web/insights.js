@@ -25,6 +25,8 @@ export function marketOf(m, profile = {}){
 const FOLLOW = 7; // days without an answer, like on the board
 const SPEED = [['Same day', 0, 0], ['1–3 days', 1, 3], ['4–7 days', 4, 7], ['8–14 days', 8, 14], ['15 days or more', 15, 1e6]];
 const ANSWER = /interview|rejected|offer/i;
+/** The marks of one group: 'tech', or 'service' for service and everything else. A mark whose ad is gone from the board has no group. */
+export const ofGroup = (marks, group) => group ? Object.fromEntries(Object.entries(marks || {}).filter(([, m]) => m.job?.track && (m.job.track === 'tech') === (group === 'tech'))) : marks;
 /** Your own page, from your marks: {jobId: {state, at, stage, log, followed, job}}. */
 export function youOf(marks, now = new Date()){
   const apps = Object.values(marks || {}).filter(m => m.state === 'applied').map(m => {
@@ -48,10 +50,11 @@ export function youOf(marks, now = new Date()){
     else if (m.state === 'applied' && (m.stage || 'waiting') === 'waiting' && waited >= FOLLOW) steps.push({...about, what: 'Follow up', left: FOLLOW - waited, waited});
     else if (m.state === 'saved' && !(ends < 0)) steps.push({...about, what: 'Apply', left: ends ?? 60 - Math.min(waited, 50), ends: ends ?? null, waited});
   }
-  const ages = apps.filter(a => a.job?.posted).map(a => Math.max(0, Math.round((midnight(a.at) - midnight(a.job.posted + 'T12:00:00')) / DAY))), where = new Map();
+  const ages = apps.filter(a => a.job?.posted).map(a => Math.max(0, Math.round((midnight(a.at) - midnight(a.job.posted + 'T12:00:00')) / DAY))), where = new Map(), types = new Map();
   for (const a of apps) if (a.job?.source){ const w = where.get(a.job.source) || [0, 0]; where.set(a.job.source, [w[0] + 1, w[1] + (a.answered ? 1 : 0)]) }
+  for (const a of apps){ const name = a.job?.tags?.find(t => t.icon === 'type')?.text, w = types.get(name) || [0, 0]; if (name) types.set(name, [w[0] + 1, w[1] + (a.answered ? 1 : 0)]) }
   return {steps: steps.sort((a, b) => a.left - b.left), saved: all.filter(m => m.state === 'saved').length, tracks: Object.fromEntries(['tech', 'service', 'other'].map(t => [t, count(a => a.job?.track === t)])),
-    ages: SPEED.map(([name, from, to]) => [name, ages.filter(d => d >= from && d <= to).length]), age: median(ages), where: [...where].map(([name, [k, ok]]) => [name, k, ok]).sort((a, b) => b[1] - a[1]).slice(0, 8), offers: count(one('offer', 'accepted')),
+    ages: SPEED.map(([name, from, to]) => [name, ages.filter(d => d >= from && d <= to).length]), age: median(ages), where: [...where].map(([name, [k, ok]]) => [name, k, ok]).sort((a, b) => b[1] - a[1]).slice(0, 8), types: [...types].map(([name, [k, ok]]) => [name, k, ok]).sort((a, b) => b[1] - a[1]).slice(0, 8), offers: count(one('offer', 'accepted')),
     n, thisWeek: weeks.at(-1)?.[1] || 0, answered, interviews, wait: median(apps.map(a => a.wait).filter(w => w != null)), weeks: weeks.slice(-12), days,
     flow: {interview: interviews, offer: count(one('offer', 'accepted')), after_no: count(a => a.interview && one('rejected')(a)), after_open: count(a => a.interview && one('interview', 'waiting')(a)), after_out: count(a => a.interview && one('declined', 'silent')(a)),
       no: count(a => !a.interview && one('rejected')(a)), waiting: count(a => !a.interview && one('waiting')(a)), out: count(a => !a.interview && one('declined', 'silent')(a))},
