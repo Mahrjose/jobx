@@ -193,6 +193,7 @@ pre{margin:4px 0 0;padding:10px 12px;border:1px solid var(--rule);border-radius:
 .parts small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 .parts small.bad{color:light-dark(#a80f17,#ffb1ac)}
 #alarms p{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:light-dark(#fde8e8,#40191b);color:light-dark(#8c0d14,#ffc4c0);overflow-wrap:anywhere}
+#alarms p.mild{background:light-dark(#fff3dc,#3a2e14);color:light-dark(#6b4300,#ffd891)}
 @media(max-width:560px){.run summary{grid-template-columns:1fr}.parts{padding-left:0}}
 #times{margin:12px 0 0;font-size:15px}
 .plan{display:grid;grid-template-columns:minmax(0,1fr) 190px 110px 110px;gap:4px 14px;align-items:end;padding:10px 0;border-top:1px solid var(--rule)}
@@ -2178,7 +2179,7 @@ function drawAlarms(runs){
   const stopped = scans.findIndex(r => r.status !== 'failed' || r.counts?.sources?.length); // the whole scan broke off, before any source was done
   if ((stopped < 0 ? scans.length : stopped) >= TOO_OFTEN) out.push(`The last ${stopped < 0 ? scans.length : stopped} scans did not finish: ${scans[0].error}.`);
   for (const p of openProblems) if (!(p.kind === 'source_failed' && out.some(t => t.startsWith(`${sourceName(p.source)} has failed`)))) out.push(`${p.title}. ${p.detail}`);
-  $('alarms').replaceChildren(...out.map(t => make('p', {}, t)), ...openProblems.filter(p => p.note).map(p => make('p', {className:'hint'}, make('b', {}, 'Probably: '), `${p.note.cause} ${p.note.todo}`)));
+  $('alarms').replaceChildren(...out.map(t => make('p', {className: openProblems.some(p => p.level === 'warn' && t === `${p.title}. ${p.detail}`) ? 'mild' : ''}, t)), ...openProblems.filter(p => p.note).map(p => make('p', {className:'hint'}, make('b', {}, 'Probably: '), `${p.note.cause} ${p.note.todo}`)));
 }
 // The clock of the pipeline ticks every five minutes, and works in German time.
 let lastOf = null; // when each source was last scanned: {id: {started_at, status}}. null: not known yet
