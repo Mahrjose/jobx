@@ -684,6 +684,7 @@ const BUILT_IN = [
   {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job. The site refuses automatic visitors.', type: 'hand'},
   {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.', type: 'file', feed: 'https://www.amazon.jobs/en/search.json?loc_query=Koblenz%2C+Germany&latitude=50.35357&longitude=7.57883&radius=50km&city=Koblenz&country=DEU&result_limit=100'}
 ];
+const BY_SERVICE = ['linkedin', 'indeed', 'xing'];
 const TYPES = [['', 'Detect automatically'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
 const TYPE_HINTS = {'': 'The address is opened to detect the type.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
   search: 'Every site searches differently, so this type needs its own connector.', hand: 'Not scannable, for example because of a login or an app. Its ads can be imported in the Data tab.'};
@@ -759,7 +760,7 @@ function sourceRow(source){
   };
   const leave = connected && !source.fixed && quiet('Disconnect', () => { const {name} = source.get(), back = () => { source.set({connected: true}); source.turn(on); save(); drawSources() }; openSource = null; source.set({connected: false}); save(); drawSources(); say(`“${name}” disconnected`, false, back) });
   row.classList.add('editing');
-  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id === 'careers' ? [] : id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
+  row.append(make('div', {className:'edit'}, field('name', 'Name'), field('url', 'Website', true), field('about', 'Description', false, true), wrong, ...(id === 'careers' || BY_SERVICE.includes(id) ? [] : id !== 'arbeitsagentur' ? connectForm(source) : connected ? [] : [make('p', {className:'hint'}, 'This board is too large to read in full. Set up the searches first, then connect it.'), connectSearch(source)]),
     connected && id !== 'careers' && takeForm(source), id === 'careers' && employersOf(id)), foot(toggle, trash, leave));
   if (id === 'arbeitsagentur'){ $('searchbox').hidden = false; row.querySelector('.edit').append($('searchbox')) }
   return row;
@@ -807,7 +808,7 @@ function takeForm(source){
     pills('kinds', 'Kind of job', TAKE_KINDS), pills('groups', 'Group', TAKE_GROUPS), make('label', {className:'tick wide'}, students, 'Only jobs made for students'),
     pick('german', 'German up to', [['', 'Any level'], ...['A1','A2','B1','B2'].map(l => [l, l])]), pick('km', 'Not farther than', [['', 'Any distance'], ...[5,10,15,25,50,100].map(n => [n, n + ' km'])]),
     words('only', 'The title has one of these words', 'student, aushilfe, …'), words('never', 'Never with these words in the title or company', 'call center, promoter, …'),
-    make('p', {className:'hint'}, 'Separate words with commas. Ads ruled out by a word are not even opened.'), make('label', {}, 'Look for changes in known ads', again), intakeOf(source.id));
+    make('p', {className:'hint'}, 'Separate words with commas. Ads ruled out by a word are not even opened.'), ...(BY_SERVICE.includes(source.id) ? [] : [make('label', {}, 'Look for changes in known ads', again)]), intakeOf(source.id));
   return box;
 }
 /** A source that is read by searches needs no address, only a switch. */
