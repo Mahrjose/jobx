@@ -2,6 +2,8 @@
 const PHONE = String.raw`(?:\+\s?49|0049|\(?0(?=[\d\s/()-]*\d))[\d \t\u00a0/()–-]{6,}\d`, MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
 const ONLINE = /online|formular|button|karriere-?(?:seite|web|portal)|web-?seite|website|homepage|\bportal|(?:bewerb\w*|job)-?portal|\bform\b|\blink\b|careers? (?:page|site)|jetzt bewerben|apply now/i, APPLY = /bewerb|bewirb|appl(?:y|ication)|lebenslauf|unterlagen|upload|lade |fülle/i;
 const REACH = /bewerb|bewirb|appl(?:y|ication)|lebenslauf|melde|kontakt|contact|schreib|nachricht|message|send|schick|informier|erreich|gern|interesse|unter\b/i;
+/** Help for applicants with a disability. Its address takes no applications. */
+const ACCESS = /(?:need|require|request)\w*[^.!?]{0,60}(?:accommodation|special assistance|adjustment)|accommodation[^.!?]{0,40}(?:request|disabilit)|disabilit[^.!?]{0,80}accommodation/i;
 const NOBODY = /^(?:datenschutz|privacy|dsgvo|gdpr|support|noreply|no-reply|webmaster|presse|press|zav@arbeitsagentur)/i; // the ZAV of the state agency answers people abroad, not applications
 
 /** Without the marks of Markdown. Words that grew together get their space back: "Frau DiehlE-Mail: a@b.deTelefon". */
@@ -35,7 +37,7 @@ export function howToApply(text){
   const add = (way, sentence) => { if (!ways.includes(way)) ways.push(way); if (sentence && !said.includes(sentence)) said.push(sentence) };
   const first = s => { if (said.includes(s)) said.splice(said.indexOf(s), 1); said.unshift(s) }; // the strict sentences stand on top
   let whatsapp = '', only = '', noMail = false, byMail = false;
-  const lines = sentences(clean);
+  const all = sentences(clean), access = all.filter((s, i) => ACCESS.test(s) || (i && ACCESS.test(all[i - 1]) && s.length < 160 && s.match(MAIL))), lines = all.filter(s => !access.includes(s)), ignored = access.flatMap(s => s.match(MAIL) || []);
   for (const [i, s] of lines.entries()){
     const applies = APPLY.test(s), asks = /(?:rück|\b)fragen\b|auskünfte|auskunft|questions/i.test(s) && !/(?:bewerbung|unterlagen|lebenslauf)[^.!?]{0,60}(?:\ban\b|per |unter |sende|schick)|(?:sende|schick)[^.!?]{0,60}(?:bewerbung|unterlagen|lebenslauf)/i.test(s.replace(/(?:fragen|questions)[^,.:]{0,30}(?:bewerbung|application)\w*/i, ''));
     if (/keine\s+Bewerbung\w*\s+(?:per|via|über)\s+E-?Mail|(?:e-?mail)[^.!?]{0,90}(?:nicht (?:berücksichtigt|angenommen|akzeptiert|bearbeitet)|rejected|not (?:be )?(?:accepted|considered))|(?:nicht|not|no applications)[^.!?]{0,30}(?:per|by|via)\s+e-?mail/i.test(s)){ noMail = true; first(s) }
@@ -54,13 +56,13 @@ export function howToApply(text){
     if (number(s) && number(s) !== whatsapp && !/whats\s?-?app/i.test(s) && (/tel|mobil|anruf|\bruf|call|phone|☎|📞|handy|erreich|unter\b/i.test(s) || s.length < 30)) add('phone', s);
   }
   // With several addresses, the one for applications, then one in a sentence about applying.
-  const mails = [...new Set(clean.match(MAIL) || [])].filter(m => !NOBODY.test(m)), about = m => APPLY.test(lines.find(s => s.includes(m)) || '');
+  const mails = [...new Set(lines.join('\n').match(MAIL) || [])].filter(m => !NOBODY.test(m)), about = m => APPLY.test(lines.find(s => s.includes(m)) || '');
   const email = mails.find(m => /^(?:bewerb|job|karriere|career|recruit|hr\b|personal)/i.test(m)) || mails.find(about) || mails[0] || '', phones = lines.filter(s => !/fax/i.test(s)).map(number).filter(p => p && p !== whatsapp && international(p)), person = contactPerson(raw);
   if (whatsapp && !international(whatsapp)) whatsapp = '';
   if (ways.includes('whatsapp') && !whatsapp) whatsapp = phones.find(isMobile) || '';
   const at = lines.findIndex(s => email && s.includes(email)), mailAsked = byMail || /^(?:bewerb|job|karriere|career|recruit|hr\b|personal)/i.test(email) || lines.slice(Math.max(0, at - 3), at + 2).some(s => APPLY.test(s)) || lines.slice(Math.max(0, at - 8), at).some(s => /(?:bewerb|unterlagen|richten|senden|schicken|application)[^.!?]*\b(?:an|to):?$/i.test(s)); // "Bewerbung an:", then the address over some lines
   const refused = noMail ? ['email'] : [], links = [...new Set(raw.match(/https?:\/\/(?:[a-z]{2,3}\.)?(?:linkedin\.com\/(?:in|company|school)|xing\.com\/(?:profile|pages|companies))\/[^\s)\]>"'<*]+/gi) || [])];
-  return {ways: ways.filter(w => !refused.includes(w)), only, refused, said: said.filter(s => s !== email).map(s => s.length > 240 ? s.slice(0, 237).replace(/\s\S*$/, '') + '…' : s).slice(0, 4), email, whatsapp, phone: phones.find(p => p !== whatsapp) || '', person, links, questions: questions.slice(0, 2), byMail: byMail && !noMail, mailAsked};
+  return {...(ignored.length && {ignored}), ways: ways.filter(w => !refused.includes(w)), only, refused, said: said.filter(s => s !== email).map(s => s.length > 240 ? s.slice(0, 237).replace(/\s\S*$/, '') + '…' : s).slice(0, 4), email, whatsapp, phone: phones.find(p => p !== whatsapp) || '', person, links, questions: questions.slice(0, 2), byMail: byMail && !noMail, mailAsked};
 }
 
 // ---- Recruiters found by a search ----

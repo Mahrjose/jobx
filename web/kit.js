@@ -47,7 +47,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   /** What the ad says, with what the reading of the ad found where the text itself has nothing. */
   function wayOf(which){
     const found = which.details?.way || howToApply([jobValue(which, 'text'), which.url].join('\n')), a = apply(which);
-    return {...found, email: found.email || a.email || '', phone: found.phone || (a.phone !== found.whatsapp && a.phone) || '', person: found.person || (a.person ? {name: a.person, form: '', email: ''} : null)};
+    return {...found, email: found.email || (!found.ignored?.includes(a.email) && a.email) || '', phone: found.phone || (a.phone !== found.whatsapp && a.phone) || '', person: found.person || (a.person ? {name: a.person, form: '', email: ''} : null)};
   }
   const plainName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
   /** The contact of the ad together with what was found about it, or the first person who recruits for the company. */
@@ -82,8 +82,8 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
       const cv = await textOf(o.cv);
       if (cv.length < 80 && kind === 'cv') throw new Error('The selected CV contains no readable text. Export it as a PDF from Word or Google Docs.');
       if (!contact.name && !contact.email){ contact = {...contactOf(cv, read('jobx-settings')?.profile?.links || '')}; keep('contact', contact, '') }
-      const turn = o.turn + 1, {doc, changes, missing, unsure, removed, model, cost} = await window.jobx.api('kit', {kind, job: about.id, cv, language: o.language, model: o.model, tone: o.tone, length: o.length, points: o.points, channel: o.channel, turn});
-      const made = {doc, changes, missing, unsure, removed, model, cost, ...(kind === 'email' && {to: drafts.email?.to ?? how.email}), ...(kind === 'whatsapp' && {to: o.channel === drafts.whatsapp?.options.channel && drafts.whatsapp.to || numberFor(o.channel)}), at: new Date().toISOString(), source: kind === 'cv' ? cv : undefined, options: {...o, turn}};
+      const turn = o.turn + 1, {doc, changes, missing, unsure, removed, model, instead, cost} = await window.jobx.api('kit', {kind, job: about.id, cv, language: o.language, model: o.model, tone: o.tone, length: o.length, points: o.points, channel: o.channel, turn});
+      const made = {doc, changes, missing, unsure, removed, model, instead, cost, ...(kind === 'email' && {to: drafts.email?.to ?? how.email}), ...(kind === 'whatsapp' && {to: o.channel === drafts.whatsapp?.options.channel && drafts.whatsapp.to || numberFor(o.channel)}), at: new Date().toISOString(), source: kind === 'cv' ? cv : undefined, options: {...o, turn}};
       if (job !== about) await window.jobx.drafts.keep(about.id, kind, made); // the window shows another job by now
       else { drafts[kind] = made; options[kind] = {...made.options}; keep(kind) }
     } catch (error){ if (job === about) tell(error.message, true) }
@@ -137,7 +137,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   /** What is known without a model: when and where it is, who to ask for, and what the company does. */
   function prepFacts(){
     const at = interview(job), when = at instanceof Date && !isNaN(at) ? at : null, firm = known.company || {}, person = contactOfAd(), a = apply(job);
-    return [['Time', when ? when.toLocaleString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}) : 'Not set. It can be added in the job details.'], ['Address', job.remote ? 'Remote' : a.address || firm.address || job.place], ['Contact', person && [[person.form, person.name].filter(Boolean).join(' '), person.phone || how.phone].filter(Boolean).join(', ')], ['Company', [firm.about, ...(firm.facts || [])].filter(Boolean).map(t => t.replace(/\.?\s*$/, '.')).join(' ')]].filter(([, v]) => v);
+    return [['Time', when ? when.toLocaleString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}) : 'Not set. It can be added in the job details.'], ['Location', job.remote ? 'Remote' : a.address || firm.address || job.place], ['Contact', person && [[person.form, person.name].filter(Boolean).join(' '), person.phone || how.phone].filter(Boolean).join(', ')], ['Company', [firm.about, ...(firm.facts || [])].filter(Boolean).map(t => t.replace(/\.?\s*$/, '.')).join(' ')]].filter(([, v]) => v);
   }
   function prepSheet(d){
     const {doc} = d, points = path => make('ul', {}, ...at(doc, path).map((p, i) => mark(field([...path, i], 'li'), p, {unsure: d.unsure}))), part = (name, ...rows) => rows.length ? [make('h3', {}, name), ...rows] : [];
@@ -190,7 +190,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   }
   function foot(){
     if (tab === 'apply') return [make('p', {className: wrong ? 'bad' : '', role: 'status'}, message || 'Read automatically from the ad. Check the ad before applying.')];
-    const d = drafts[tab], made = d && `Created with ${models().find(([id]) => id === d.model)?.[1] || d.model}${d.cost ? `, $${(+d.cost).toFixed(3)}` : ''}.`;
+    const d = drafts[tab], made = d && `Created with ${models().find(([id]) => id === d.model)?.[1] || d.model}${d.cost ? `, $${(+d.cost).toFixed(3)}` : ''}.${d.instead ? ` ${models().find(([id]) => id === d.instead.model)?.[1] || d.instead.model} was not available: ${d.instead.error}.` : ''}`;
     const out = [make('p', {className: wrong ? 'bad' : '', role: 'status'}, message || (d ? [made, hint(d)].filter(Boolean).join(' ') : ''))];
     if (!d || busy === tab) return out;
     const copy = async done => { try { await navigator.clipboard.writeText(tab === 'prep' ? prepText(d) : plain(d)); tell(done) } catch { tell('Copying was blocked by the browser.', true) } };
