@@ -1,0 +1,13 @@
+/* The Extension tab of the Manage page, see extension.js. */
+#extension h3{font-size:16px;margin:20px 0 0}
+#extension .addr small{display:block;font-size:14px;color:var(--soft);font-weight:400}
+.xsecret{border:1px solid var(--blue);border-radius:10px;padding:12px 14px;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.xsecret p{margin:0;flex-basis:100%}
+.xsecret code{flex:1;min-width:200px;overflow-wrap:anywhere;font-size:14px;user-select:all}
+.xown{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:start}
+.xown :is(input,textarea){width:100%;font-size:16px}
+#extension ol{margin:10px 0 0;padding-left:20px;color:var(--soft);font-size:15px}
+#extension ol li{margin:4px 0}
+#extension ol b{color:var(--ink);font-weight:500}
+@media(max-width:640px){.xown{grid-template-columns:minmax(0,1fr)}.xown button{justify-self:start}}
+#extension a.main{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--blue);border-radius:8px;text-decoration:none}

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/busy.css">
 <link rel="stylesheet" href="/notifications.css">
+<link rel="stylesheet" href="/extension.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#121419);--panel:light-dark(#fff,#1c1f26);--ink:light-dark(#0c0f14,#f0f2f6);--soft:light-dark(#525a66,#a9b1be);--rule:light-dark(#cdd2da,#363c47);--blue:light-dark(#1c5bd9,#6d9eff);--onblue:light-dark(#fff,#0c1220);--pale:light-dark(#dfe9ff,#1d3157)}
 *{box-sizing:border-box;min-width:0}
@@ -538,6 +539,15 @@ h2{display:flex;align-items:center;gap:10px}
   <dialog id="mailbox" aria-label="Preview"></dialog>
 </section>
 
+<section id="extension" hidden>
+  <div class="card"><h2>Browser Extension</h2><p class="hint">Saves jobs from any website and fills in application forms. It only reads a page after a click and never submits a form.</p>
+    <div class="row" id="xinstall"></div>
+    <ol><li><b>Install</b> the extension and confirm the message of the browser.</li><li><b>Create a key</b> below and enter it in the extension.</li><li><b>Open a job</b> or an application form and click the jobx icon.</li></ol></div>
+  <div class="card"><h2>Access</h2><p class="hint">Each browser has its own key. A key can add jobs, read the answers on this page and the CVs, and mark a job as applied. Nothing else.</p><div id="xkeys"></div><p class="hint" id="xfiles"></p></div>
+  <div class="card"><h2>Application Forms</h2><p class="hint">Answers for the usual questions. Empty fields are left open in a form and highlighted there. Grey values are taken from the contact details of the CVs.</p><div id="xforms"></div></div>
+  <div class="card"><h2>Further Questions</h2><p class="hint">Used when a form asks the same question.</p><div id="xown" class="entries"></div><div class="row"><button type="button" id="xadd" class="addbtn">Add Question</button></div></div>
+</section>
+
 <section id="data" hidden>
   <div class="card">
     <h2>Stored Data</h2>
@@ -579,6 +589,7 @@ import {HOME, findAddress, getHome} from '/home.js';
 import {fillLogo} from '/logo.js';
 import {press, ring, waiting, working} from '/busy.js';
 import {notifications} from '/notifications.js';
+import {extension} from '/extension.js';
 import {fitOf, orderOf} from '/score.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
 import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, withAllSteps, jobValue, JOB_FIELDS} from '/llm-defaults.js';
@@ -586,7 +597,7 @@ await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', 'jobx-imports', KEY];
-const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['llm','LLM'],['notifications','Notifications'],['data','Data'],['backup','Backup']];
+const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['llm','LLM'],['notifications','Notifications'],['extension','Extension'],['data','Data'],['backup','Backup']];
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const START = {
   active: false, searches: [], sources: {}, details: {}, own: [], // nothing is scanned until you switch it on
@@ -2051,7 +2062,7 @@ function draw(){
     const e = $(id), value = group(part)[id];
     if (e.type === 'checkbox') e.checked = value; else e.value = value;
   }
-  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawHome(); drawMatching(); notices.draw();
+  times(); drawSearches(); readCvs(); drawCvs(); readImports(); drawImports(); drawLlm(); drawProfile(); drawHome(); drawMatching(); notices.draw(); plugin.draw();
 }
 
 let undo = null;
@@ -2099,6 +2110,7 @@ const BADGES = {
   'Mobility': [18, 'M4 16V11l2-5h12l2 5v5zM4 11h16M7 16v3M17 16v3M7.500 13.500v.01M16.500 13.500v.01'],
   'Deal-Breakers': [355, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12'], 'Priorities': [335, 'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500c0 3-2 6.500-9 11.500z'],
   'Additional Preferences': [268, 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4'],
+  'Browser Extension': [215, 'M9 4a2 2 0 0 1 4 0v3h5v5h-2a2 2 0 0 0 0 4h2v4H4V7h5z'], 'Access': [40, 'M14 10a4 4 0 1 0-4 4l1-1 2 2 2-1 1 2h3v-3l-5-4z'], 'Application Forms': [160, 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3'], 'Further Questions': [265, 'M4 5h16v11H9l-5 4zM10 9a2 2 0 1 1 2 2M12 13h.01'],
   'Notifications': [215, 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'], 'Channels': [200, 'M21 4L3 11l6 2 2 6 3-4 5 4z'], 'Notification Types': [255, 'M3 6h18v13H3zM3 7l9 7 9-7'], 'Quiet Hours': [265, 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z'], 'Delivery History': [160, 'M12 7v5l3 2M4 12a8 8 0 1 0 3-6M4 4v4h4'],
   'Collection': [215, 'M12 3v11M7 10l5 5 5-5M4 20h16'], 'Schedule': [38, 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   'Connected': [145, 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5'], 'Company Career Pages': [215, 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3'], 'Available': [18, 'M9 7V3M15 7V3M6 7h12v4a6 6 0 0 1-12 0zM12 17v4'],
@@ -2284,6 +2296,7 @@ function show(tab){
   $('tabs').scrollLeft = active.offsetLeft - $('tabs').offsetLeft - 40;
   if (tab === 'data') loadData();
   if (tab === 'notifications') notices.load();
+  if (tab === 'extension') plugin.load();
   if (tab === 'llm' && window.jobx){ checkKey(); loadModels() }
   if (tab === 'scanning') openRuns();
   if (tab === 'sources'){ loadIntake(); loadFirms() }
@@ -2312,6 +2325,7 @@ function start(){
   draw();
 }
 const notices = notifications({$, make, sketch, say, foot, closed, get: () => settings.notify, set: value => { settings.notify = value; save() }, api: window.jobx?.api});
+const plugin = extension({$, make, say, get: () => settings.forms, set: value => { settings.forms = value; save() }, cloud: window.jobx?.extension, home: getHome, contact: async () => (await window.jobx.drafts.of('')).contact || null});
 // Every tab has its own address, like /manage/llm. The first one is /manage.
 function pathOf(key){ return key === TABS[0][0] ? '/manage' : '/manage/' + key }
 function tabNow(){ return TABS.find(([key]) => pathOf(key) === location.pathname)?.[0] || TABS[0][0] }
