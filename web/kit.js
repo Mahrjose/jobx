@@ -6,11 +6,12 @@ import {pdfText} from '/parse.js';
 import {LLM_START, WRITERS, jobValue} from '/llm-defaults.js';
 import {TITLES, cvPdf, headOf, letterPdf, span} from '/write-pdf.js';
 
-const TABS = [['apply', 'How to Apply', 'M4 11l17-7-7 17-3-7zM11 14L21 4'], ['cv', 'CV', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['letter', 'Cover Letter', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h4'], ['email', 'Email', 'M3 6h18v13H3zM3 7l9 7 9-7'], ['whatsapp', 'Message', 'M4 5h16v11H9l-5 4z']];
+const TABS = [['apply', 'How to Apply', 'M4 11l17-7-7 17-3-7zM11 14L21 4'], ['cv', 'CV', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['letter', 'Cover Letter', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h4'], ['email', 'Email', 'M3 6h18v13H3zM3 7l9 7 9-7'], ['whatsapp', 'Message', 'M4 5h16v11H9l-5 4z'], ['prep', 'Interview', 'M4 5h11v8H8l-4 3zM18 9h2v11l-4-3h-6v-1']];
 const PATHS = {close: 'M6 6l12 12M18 6L6 18', make: 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700z', again: 'M5 12a7 7 0 1 0 2-5M4 4v5h5', load: 'M12 4v11M7 10l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', call: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6 8-6s8 2 8 6', post: 'M3 6h18v13H3zM3 7l9 7 9-7', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', whatsapp: 'M4 5h16v11H9l-5 4z', firm: 'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2'};
-const WHAT = {cv: ['CV for This Job', 'Create CV'], letter: ['Cover Letter', 'Create Cover Letter'], email: ['Application Email', 'Create Email'], whatsapp: ['Message', 'Create Message']};
-const ABOUT = {cv: 'Reorders and rewords the selected CV for this ad. Nothing is invented.', letter: 'Written from the CV, the profile and the ad. No input is required.', email: 'A short email that accompanies the CV.', whatsapp: 'A brief message to the employer or the recruiter.'};
+const WHAT = {cv: ['CV for This Job', 'Create CV'], letter: ['Cover Letter', 'Create Cover Letter'], email: ['Application Email', 'Create Email'], whatsapp: ['Message', 'Create Message'], prep: ['Interview Preparation', 'Prepare Interview']};
+const ABOUT = {cv: 'Reorders and rewords the selected CV for this ad. Nothing is invented.', letter: 'Written from the CV, the profile and the ad. No input is required.', email: 'A short email that accompanies the CV.', whatsapp: 'A brief message to the employer or the recruiter.', prep: 'Likely questions with points for the answers, gaps to address and questions to ask. Based on the CV, the profile and the ad.'};
 const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } };
+const ROLE = kind => ({cv: 'tailor', prep: 'prep'})[kind] || 'write', KINDS_OF = {about: 'About the Applicant', experience: 'Experience', technical: 'Technical', situation: 'Situation', practical: 'Practical'};
 const EMPTY = {name: '', email: '', phone: '', town: '', links: []};
 
 /** Name, email, phone, town and links from the text of a CV. They never go to a model. */
@@ -27,10 +28,10 @@ export function mailLink({to = '', subject = '', body = ''}, phone){
 /** Opens the chat with the text typed in. Without a number, WhatsApp asks for the recipient. */
 export const chatLink = (channel, to, text) => channel === 'sms' ? `sms:${international(to) && '+' + international(to)}?&body=${encodeURIComponent(text)}` : `https://wa.me/${international(to)}?text=${encodeURIComponent(text)}`;
 /** What one text costs about, from what a CV and a letter usually need. */
-const about = (kind, a, b) => { const cost = kind === 'cv' ? (5500 * a + 4500 * b) / 1e6 : (7000 * a + 2200 * b) / 1e6; return cost < 0.01 ? '< $0.01' : `$${cost.toFixed(2)}` };
+const about = (kind, a, b) => { const cost = kind === 'cv' || kind === 'prep' ? (5500 * a + 4500 * b) / 1e6 : (7000 * a + 2200 * b) / 1e6; return cost < 0.01 ? '< $0.01' : `$${cost.toFixed(2)}` };
 
-/** tools: {make, dialog, title(job), apply(job): {email, phone, person}, inside(job): {people, company}, what the pipelines know, language(job)}. Returns open(job). */
-export function applicationKit({make, dialog, title, apply, inside = () => ({people: [], company: {}}), language}){
+/** tools: {make, dialog, title(job), apply(job): {email, phone, person}, inside(job): {people, company}, what the pipelines know, language(job), interview(job): its date, true without one, null if there is none}. Returns open(job, tab). */
+export function applicationKit({make, dialog, title, apply, inside = () => ({people: [], company: {}}), language, interview = () => null}){
   let job = null, how = null, tab = 'apply', drafts = {}, contact = {...EMPTY}, options = {}, busy = null, started = 0, message = '', wrong = false, loading = false, known = {people: [], company: {}}, looking = false;
   const texts = new Map(), waits = {}; // the text of each CV, and what is about to be saved
   const pic = d => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); e.append(p); return e };
@@ -57,7 +58,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   /** The channel to start with: what the ad offers, else LinkedIn for tech and larger places, WhatsApp only if there is a mobile number. */
   const firstChannel = () => how.ways.includes('whatsapp') || isMobile(how.phone) ? 'whatsapp' : 'linkedin';
   const numberFor = channel => channel === 'whatsapp' ? how.whatsapp || (isMobile(how.phone) ? how.phone : '') : how.whatsapp && isMobile(how.whatsapp) ? how.whatsapp : isMobile(how.phone) ? how.phone : '';
-  const start = kind => (read('jobx-settings')?.llm?.steps || LLM_START.steps).find(s => s.key === (kind === 'cv' ? 'tailor' : 'write'))?.model || LLM_START.steps.find(s => s.key === (kind === 'cv' ? 'tailor' : 'write')).model;
+  const start = kind => (read('jobx-settings')?.llm?.steps || LLM_START.steps).find(s => s.key === ROLE(kind))?.model || LLM_START.steps.find(s => s.key === ROLE(kind)).model;
   const opt = kind => options[kind] ||= {language: language(job), model: read('jobx-kit-models')?.[kind] || start(kind), tone: 'natural', length: kind === 'letter' ? 'medium' : 'short', points: '', cv: suited(), turn: 0, ...(kind === 'whatsapp' && {channel: drafts[kind] ? 'whatsapp' : firstChannel()}), ...drafts[kind]?.options};
 
   async function textOf(id){
@@ -77,7 +78,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     const kind = tab, about = job, o = opt(kind);
     busy = kind; started = Date.now(); tell(''); draw(); show();
     try {
-      if (!o.cv && kind === 'cv') throw new Error('Add a CV under Manage → Profile first.');
+      if (!o.cv && (kind === 'cv' || kind === 'prep')) throw new Error('Add a CV under Manage → Profile first.');
       const cv = await textOf(o.cv);
       if (cv.length < 80 && kind === 'cv') throw new Error('The selected CV contains no readable text. Export it as a PDF from Word or Google Docs.');
       if (!contact.name && !contact.email){ contact = {...contactOf(cv, read('jobx-settings')?.profile?.links || '')}; keep('contact', contact, '') }
@@ -133,6 +134,22 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     if (tab === 'email') return make('div', {className: 'sheet'}, make('p', {className: 'kfirst'}, make('b', {}, 'To: '), recipient('Add an email address')), make('p', {}, make('b', {}, 'Subject: '), field(['subject'])), field(['greeting'], 'p'), ...body, field(['closing'], 'p'), make('p', {}, contact.name));
     return make('div', {className: 'sheet'}, ...heading(false), make('p', {style: 'margin-top:26px'}, job.company || ''), make('p', {style: 'text-align:right'}, [contact.town, today(d.options.language)].filter(Boolean).join(', ')), make('p', {}, make('b', {}, field(['subject']))), field(['greeting'], 'p'), ...body, field(['closing'], 'p'), make('p', {}, contact.name));
   }
+  /** What is known without a model: when and where it is, who to ask for, and what the company does. */
+  function prepFacts(){
+    const at = interview(job), when = at instanceof Date && !isNaN(at) ? at : null, firm = known.company || {}, person = contactOfAd(), a = apply(job);
+    return [['Time', when ? when.toLocaleString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}) : 'Not set. It can be added in the job details.'], ['Address', job.remote ? 'Remote' : a.address || firm.address || job.place], ['Contact', person && [[person.form, person.name].filter(Boolean).join(' '), person.phone || how.phone].filter(Boolean).join(', ')], ['Company', [firm.about, ...(firm.facts || [])].filter(Boolean).map(t => t.replace(/\.?\s*$/, '.')).join(' ')]].filter(([, v]) => v);
+  }
+  function prepSheet(d){
+    const {doc} = d, points = path => make('ul', {}, ...at(doc, path).map((p, i) => mark(field([...path, i], 'li'), p, {unsure: d.unsure}))), part = (name, ...rows) => rows.length ? [make('h3', {}, name), ...rows] : [];
+    return make('div', {className: 'kprep'},
+      make('dl', {className: 'kfacts'}, ...prepFacts().flatMap(([name, value]) => [make('dt', {}, name), make('dd', {}, value)])),
+      ...(doc.focus ? part('What Decides This Interview', field(['focus'], 'p', {className: 'kcard'})) : []),
+      ...part('Likely Questions', ...doc.questions.map((q, i) => make('section', {className: 'kcard'}, make('small', {}, KINDS_OF[q.kind] || 'Question'), field(['questions', i, 'question'], 'b'), q.english && make('p', {className: 'ksay'}, q.english), points(['questions', i, 'points'])))),
+      ...part('Gaps to Address', ...doc.gaps.map((g, i) => make('section', {className: 'kcard warn'}, make('b', {}, g.topic), field(['gaps', i, 'say'], 'p', {ariaLabel: `Answer about ${g.topic}`})))),
+      ...(doc.ask.length ? part('Questions to Ask', make('section', {className: 'kcard'}, points(['ask']))) : []), ...(doc.refresh.length ? part('Topics to Refresh', make('section', {className: 'kcard'}, points(['refresh']))) : []),
+      ...(doc.phrases.length ? part('Useful German Phrases', make('dl', {className: 'kfacts phrases'}, ...doc.phrases.flatMap(p => [make('dt', {lang: 'de'}, p.german), make('dd', {}, p.english)]))) : []));
+  }
+  const prepText = ({doc}) => [[...prepFacts().map(f => f.join(': ')), doc.focus].filter(Boolean).join('\n'), 'LIKELY QUESTIONS', ...doc.questions.map(q => [q.question, q.english && `(${q.english})`, ...q.points.map(p => `- ${p}`)].filter(Boolean).join('\n')), doc.gaps.length && ['GAPS TO ADDRESS', ...doc.gaps.map(g => `- ${g.topic}${g.say && `: ${g.say}`}`)].join('\n'), doc.ask.length && ['QUESTIONS TO ASK', ...doc.ask.map(a => `- ${a}`)].join('\n'), doc.refresh.length && ['TOPICS TO REFRESH', ...doc.refresh.map(a => `- ${a}`)].join('\n'), doc.phrases.length && ['GERMAN PHRASES', ...doc.phrases.map(p => `- ${p.german} (${p.english})`)].join('\n')].filter(Boolean).join('\n\n');
   const plain = d => [tab !== 'whatsapp' && d.doc.greeting, ...d.doc.paragraphs, tab !== 'whatsapp' && [d.doc.closing, contact.name].filter(Boolean).join('\n')].filter(t => t && t.trim()).join('\n\n');
 
   function save(bytes, name){
@@ -159,14 +176,15 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   function side(){
     const o = opt(tab), d = drafts[tab], known = models(), notes = (name, list, look, hint) => list?.length > 0 && make('div', {className: look || ''}, make('h3', {}, name), make('ul', {}, ...list.map(t => make('li', {}, t))), hint && make('p', {className: 'khint'}, hint));
     const points = make('textarea', {value: o.points, maxLength: 1500, placeholder: 'Optional'}); points.addEventListener('input', () => { o.points = points.value });
+    const written = tab !== 'cv' && tab !== 'prep';
     return make('div', {className: 'kside'},
       select('Based on', cvs().map(c => [c.id, c.name]), o.cv, v => { o.cv = v }, true),
-      select('Language', [['en', 'English'], ['de', 'German']], o.language, v => { o.language = v }),
+      select(tab === 'prep' ? 'Interview Language' : 'Language', [['en', 'English'], ['de', 'German']], o.language, v => { o.language = v }),
       tab === 'whatsapp' && select('Send Via', CHANNELS, o.channel, v => { o.channel = v; draw() }, true),
       select('Model', known.map(priced), known.some(([id]) => id === o.model) ? o.model : known[0][0], v => { o.model = v; localStorage.setItem('jobx-kit-models', JSON.stringify({...read('jobx-kit-models'), [tab]: v})) }, true),
-      tab !== 'cv' && select('Tone', [['natural', 'Natural'], ['formal', 'Formal'], ['brief', 'Brief']], o.tone, v => { o.tone = v }),
-      tab !== 'cv' && select('Length', [['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], o.length, v => { o.length = v }),
-      tab !== 'cv' && make('label', {className: 'wide'}, 'Points to mention', points),
+      written && select('Tone', [['natural', 'Natural'], ['formal', 'Formal'], ['brief', 'Brief']], o.tone, v => { o.tone = v }),
+      written && select('Length', [['short', 'Short'], ['medium', 'Medium'], ['long', 'Long']], o.length, v => { o.length = v }),
+      tab !== 'cv' && make('label', {className: 'wide'}, tab === 'prep' ? 'Notes on the interview' : 'Points to mention', points),
       d && notes('Please Verify', d.unsure, 'warn', 'Not found in the CV or the profile. Marked in yellow.'),
       d && notes('Changes', d.changes), d && notes('Requested, Not in the CV', d.missing, 'warn', 'Never added automatically.'), d && notes('Removed by the Fact Check', d.removed, 'warn'));
   }
@@ -175,10 +193,11 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     const d = drafts[tab], made = d && `Created with ${models().find(([id]) => id === d.model)?.[1] || d.model}${d.cost ? `, $${(+d.cost).toFixed(3)}` : ''}.`;
     const out = [make('p', {className: wrong ? 'bad' : '', role: 'status'}, message || (d ? [made, hint(d)].filter(Boolean).join(' ') : ''))];
     if (!d || busy === tab) return out;
-    const copy = async done => { try { await navigator.clipboard.writeText(plain(d)); tell(done) } catch { tell('Copying was blocked by the browser.', true) } };
+    const copy = async done => { try { await navigator.clipboard.writeText(tab === 'prep' ? prepText(d) : plain(d)); tell(done) } catch { tell('Copying was blocked by the browser.', true) } };
     out.push(button('Regenerate', 'again', create));
     if (tab !== 'cv') out.push(button('Copy', 'copy', () => copy('Copied.')));
     if (tab === 'cv' || tab === 'letter') out.push(button('Download PDF', 'load', download, {className: 'main'}));
+    else if (tab === 'prep') return out;
     else if (tab === 'email') out.push(link(onPhone() ? 'Open in Mail App' : 'Open in Gmail', 'open', () => mailLink({to: d.to, subject: d.doc.subject, body: plain(d)}, onPhone())));
     else {
       const channel = channelOf(d), name = CHANNELS.find(c => c[0] === channel)?.[1];
@@ -190,11 +209,11 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   }
   /** A page that seems to write itself while the model works. It shows the time that passed, not a made-up progress. */
   function generating(kind){
-    const lines = kind === 'whatsapp' ? [88, 96, 72, 90, 40] : kind === 'cv' ? [38, 62, 0, 24, 96, 90, 94, 58, 0, 24, 92, 97, 70, 0, 24, 84, 60] : kind === 'email' ? [46, 34, 0, 95, 90, 97, 62, 0, 93, 80, 0, 26] : [34, 0, 48, 0, 95, 91, 97, 88, 54, 0, 94, 90, 96, 40, 0, 92, 66, 0, 24];
+    const lines = kind === 'whatsapp' ? [88, 96, 72, 90, 40] : kind === 'cv' ? [38, 62, 0, 24, 96, 90, 94, 58, 0, 24, 92, 97, 70, 0, 24, 84, 60] : kind === 'email' ? [46, 34, 0, 95, 90, 97, 62, 0, 93, 80, 0, 26] : kind === 'prep' ? [30, 92, 74, 0, 58, 88, 80, 0, 62, 90, 71, 0, 54, 86, 78, 0, 40, 82] : [34, 0, 48, 0, 95, 91, 97, 88, 54, 0, 94, 90, 96, 40, 0, 92, 66, 0, 24];
     const time = make('span', {}, '0 s'), tick = setInterval(() => { if (!time.isConnected && Date.now() - started > 900) return clearInterval(tick); time.textContent = `${Math.round((Date.now() - started) / 1000)} s` }, 500);
     const page = make('div', {className: `kgen ${kind}`}, make('div', {className: 'kglow', ariaHidden: 'true'}, make('i'), make('i'), make('i')), make('div', {className: 'klines', ariaHidden: 'true'}, ...lines.map((w, i) => { const l = make('i', {className: w ? w < 30 ? 'khead1' : '' : 'gap'}); l.style.setProperty('--w', w + '%'); l.style.setProperty('--n', i); return l })), make('div', {className: 'kscan', ariaHidden: 'true'}));
     page.style.setProperty('--all', lines.length);
-    return make('div', {className: 'kmaking', role: 'status'}, page, make('p', {}, pic(PATHS.make), make('b', {}, `Creating the ${WHAT[kind][0]}`), time), make('p', {className: 'ksmall'}, 'Usually 10 to 40 seconds. Other tabs can be used in the meantime.'));
+    return make('div', {className: 'kmaking', role: 'status'}, page, make('p', {}, pic(PATHS.make), make('b', {}, kind === 'prep' ? 'Preparing the Interview' : `Creating the ${WHAT[kind][0]}`), time), make('p', {className: 'ksmall'}, 'Usually 10 to 40 seconds. Other tabs can be used in the meantime.'));
   }
   /** What has to be known before this one is sent. */
   function hint(d){
@@ -237,8 +256,8 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   }
   function draw(){
     const d = drafts[tab], close = button('', 'close', () => dialog.close(), {ariaLabel: 'Close'});
-    const tabs = make('div', {className: 'ktabs', role: 'tablist'}, ...TABS.map(([id, name, d2]) => { const b = make('button', {type: 'button', role: 'tab'}, busy === id ? ring() : pic(d2), name, drafts[id] && make('i', {title: 'Created'})); b.setAttribute('aria-selected', tab === id); b.dataset.tab = id; b.addEventListener('click', () => { tab = id; message = ''; wrong = false; draw(); dialog.querySelector(`[data-tab="${id}"]`).focus() }); return b }));
-    const view = make('div', {className: 'kview'}, tab === 'apply' ? applyView() : busy === tab ? generating(tab) : loading ? working('Loading', '') : d ? (tab === 'cv' ? cvSheet(d) : textSheet(d))
+    const tabs = make('div', {className: 'ktabs', role: 'tablist'}, ...TABS.filter(([id]) => id !== 'prep' || drafts.prep || tab === 'prep' || interview(job)).map(([id, name, d2]) => { const b = make('button', {type: 'button', role: 'tab'}, busy === id ? ring() : pic(d2), name, drafts[id] && make('i', {title: 'Created'})); b.setAttribute('aria-selected', tab === id); b.dataset.tab = id; b.addEventListener('click', () => { tab = id; message = ''; wrong = false; draw(); dialog.querySelector(`[data-tab="${id}"]`).focus() }); return b }));
+    const view = make('div', {className: 'kview'}, tab === 'apply' ? applyView() : busy === tab ? generating(tab) : loading ? working('Loading', '') : d ? (tab === 'cv' ? cvSheet(d) : tab === 'prep' ? prepSheet(d) : textSheet(d))
       : make('div', {className: 'kempty'}, make('b', {}, WHAT[tab][0]), ABOUT[tab], make('br'), button(WHAT[tab][1], 'make', create, {disabled: !!busy})));
     dialog.replaceChildren(make('div', {className: 'kbox'}, make('div', {className: 'khead'}, make('div', {}, make('h2', {}, 'Application Kit'), make('p', {}, [title(job), job.company].filter(Boolean).join(' · '))), close), tabs, make('div', {className: tab === 'apply' ? 'kbody whole' : 'kbody'}, tab !== 'apply' && side(), view), make('div', {className: 'kfoot'}, ...foot())));
   }
@@ -247,11 +266,11 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     try { const found = await window.jobx.api('contacts', {job: which.id}); if (job === which && found?.people) known = {people: found.people, company: {...known.company, ...found.company}} } catch { /* what is known already stays */ }
     if (job !== which) return;
     looking = false;
-    if (dialog.open && tab === 'apply') draw();
+    if (dialog.open && (tab === 'apply' || (tab === 'prep' && !dialog.contains(document.activeElement?.closest?.('[contenteditable]') || null)))) draw();
   }
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() });
-  return async function open(which){
-    job = which; how = wayOf(which); tab = 'apply'; drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; known = inside(which); looking = !!window.jobx?.api;
+  return async function open(which, first = 'apply'){
+    job = which; how = wayOf(which); tab = first; drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; known = inside(which); looking = !!window.jobx?.api;
     draw(); dialog.showModal();
     look(which);
     try { const {contact: head, ...rest} = await window.jobx.drafts.of(which.id); if (job !== which) return; drafts = rest; if (head) contact = {...EMPTY, ...head} } catch { if (job === which) tell('Saved documents could not be loaded.', true) }

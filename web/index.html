@@ -799,7 +799,7 @@ function detailView(job){
 }
 const more = job => make('div', {className:'more'}, ...detailView(job));
 // The picture on each button. A button that is not in the list has none.
-const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Prepare Application': 'kit', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Interview Scheduled': 'weekend', 'Offer Received': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
+const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Prepare Application': 'kit', 'Prepare Interview': 'kit', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Interview Scheduled': 'weekend', 'Offer Received': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
 function button(text, onClick, main){
   const b = make('button', {type:'button', className: main ? 'main' : ''}, ...(SIGNS[text] ? [icon(SIGNS[text])] : []), text);
   b.addEventListener('click', onClick);
@@ -877,7 +877,7 @@ function head(job, extra){
 let boxJob = null, noteOpen = false, guest = null; // guest: opened by its address, but not in any list
 const jobOf = id => jobs.find(j => j.id === id) || (guest?.id === id ? guest : undefined);
 const box = $('jobbox');
-const prepare = applicationKit({make, dialog: $('kit'), title: job => cleanTitle(job.title), apply: job => detailsOf(job).apply, inside: job => { const {people, company} = detailsOf(job); return {people, company} }, language: job => isGerman(job) ? 'de' : 'en'});
+const prepare = applicationKit({make, dialog: $('kit'), title: job => cleanTitle(job.title), apply: job => detailsOf(job).apply, inside: job => { const {people, company} = detailsOf(job); return {people, company} }, language: job => isGerman(job) ? 'de' : 'en', interview: job => { const {stage, when} = marks[job.id] ? progress(job) : {}; return stage === 'interview' ? when || true : null }});
 let helper = null; // the Assistant, only with the backend
 /** Opens the Application Kit for this job. Only with the backend. */
 function prepareButton(job){
@@ -1078,7 +1078,7 @@ function application(job, inBox){
   const gotInterview = () => { moveTo(job, 'interview', 'Interview scheduled'); show(job) };
   const rejected = () => moveTo(job, 'rejected', 'Rejected');
   if (stage === 'waiting') acts.append(button('Mark Followed Up', followUp, group === 'due'), button('Interview Scheduled', gotInterview), button('Rejected', rejected));
-  if (stage === 'interview') acts.append(button('Offer Received', () => moveTo(job, 'offer', 'Offer received'), when && when < new Date()), button('Rejected', rejected), button('Declined', () => moveTo(job, 'declined', 'Declined')));
+  if (stage === 'interview') acts.append(button('Prepare Interview', () => prepare(job, 'prep'), !when || when > new Date()), button('Offer Received', () => moveTo(job, 'offer', 'Offer received'), when && when < new Date()), button('Rejected', rejected), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   if (CLOSED[stage]) acts.append(button('Reopen', () => moveTo(job, 'waiting', 'Reopened')));
   return finish(li, acts, job, applicationDetails, inBox);
