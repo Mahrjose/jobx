@@ -1084,7 +1084,9 @@ function application(job, inBox){
   const gotInterview = () => { moveTo(job, 'interview', 'Interview scheduled'); show(job) };
   const rejected = () => moveTo(job, 'rejected', 'Rejected');
   if (stage === 'waiting') acts.append(button('Mark Followed Up', followUp, group === 'due'), button('Interview Scheduled', gotInterview), button('Rejected', rejected));
-  if (stage === 'interview') acts.append(button('Prepare Interview', () => prepare(job, 'prep'), !when || when > new Date()), button('Offer Received', () => moveTo(job, 'offer', 'Offer received'), when && when < new Date()), button('Rejected', rejected), button('Declined', () => moveTo(job, 'declined', 'Declined')));
+  // For a click by mistake: as if the interview had never been noted.
+  const noInterview = () => { const log = history(m), i = log.findLastIndex(e => e.text === 'Interview scheduled'); setMark(job, {...m, stage: 'waiting', stageAt: null, interview: null, log: i > 0 ? log.toSpliced(i, 1) : log}, 'Moved to Applied') };
+  if (stage === 'interview') acts.append(button('Prepare Interview', () => prepare(job, 'prep'), !when || when > new Date()), button('Offer Received', () => moveTo(job, 'offer', 'Offer received'), when && when < new Date()), button('Rejected', rejected), button('Declined', () => moveTo(job, 'declined', 'Declined')), button('Move Back to Applied', noInterview));
   if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   if (CLOSED[stage]) acts.append(button('Reopen', () => moveTo(job, 'waiting', 'Reopened')));
   return finish(li, acts, job, applicationDetails, inBox);
