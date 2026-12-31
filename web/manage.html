@@ -701,7 +701,7 @@ const BUILT_IN = [
   {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job. The site refuses automatic visitors.', type: 'hand'},
   {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.', type: 'file', feed: 'https://www.amazon.jobs/en/search.json?loc_query=Koblenz%2C+Germany&latitude=50.35357&longitude=7.57883&radius=50km&city=Koblenz&country=DEU&result_limit=100'}
 ];
-const BY_SERVICE = ['linkedin', 'indeed', 'xing'];
+const BY_SERVICE = ['linkedin', 'indeed', 'xing', 'adzuna']; // read through a service, so there is no address to connect and nothing to look at again
 const TYPES = [['', 'Detect automatically'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
 const TYPE_HINTS = {'': 'The address is opened to detect the type.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
   search: 'Every site searches differently, so this type needs its own connector.', hand: 'Not scannable, for example because of a login or an app. Its ads can be imported in the Data tab.'};
