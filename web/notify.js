@@ -21,7 +21,7 @@ const euro = n => String(Math.round(n * 100) / 100).replace(/(\.\d)$/, '$10');
 const pay = j => j.pay_min == null ? '' : `${euro(j.pay_min)}${j.pay_max > j.pay_min ? '–' + euro(j.pay_max) : ''} €${j.pay_unit ? ' / ' + j.pay_unit : ''}`;
 const place = j => j.remote ? 'Remote' : [[j.place, j.city && j.city !== j.place && `near ${j.city}`].filter(Boolean).join(', '), j.km != null && `${Math.round(j.km)} km`].filter(Boolean).join(' · ');
 const facts = j => [place(j), range(j.hours_min, j.hours_max) && `${range(j.hours_min, j.hours_max)} h / week`, pay(j), j.days != null && `Posted ${days(j.days)}`].filter(Boolean).join(' · ');
-const LABELS = {first: 'Apply First', good: 'Worth Applying'};
+const LABELS = {first: 'Best Match', good: 'Good Match'};
 const link = j => j.id ? `/job/${encodeURIComponent(j.id)}` : '';
 const jobValues = j => ({title: named(j.title), company: j.company || 'Company N/A', city: j.remote ? 'Remote' : j.city || j.place || 'Place N/A', source: j.source || ''});
 /** One job as a box. show: which parts. */
@@ -40,7 +40,7 @@ const WAS = new Set(['New job: {title}, {company}', 'A new job that fits', '{dat
 /** Every kind of message. start: what counts until it is changed. sample: made-up data for the preview. body: the parts of the email. */
 export const MAILS = {
   job: {name: 'Job Recommendations', about: 'New jobs that closely match the profile', start: {on: true, when: 'now', limit: 3, jobs: 'good', group: 'all', together: true},
-    fields: [['when', 'Delivery', EVERY], ['limit', 'Daily Limit', LIMITS], ['jobs', 'Selection', [['good', 'Apply First and Worth Applying'], ['first', 'Apply First Only'], ['every', 'All New Jobs']]], ['group', 'Job Group', [['all', 'All Groups'], ['tech', 'Tech'], ['service', 'Service']]], ['together', 'Multiple Jobs', [[true, 'Combined in One Email'], [false, 'Separate Emails']]]],
+    fields: [['when', 'Delivery', EVERY], ['limit', 'Daily Limit', LIMITS], ['jobs', 'Selection', [['good', 'Best and Good Matches'], ['first', 'Best Matches Only'], ['every', 'All New Jobs']]], ['group', 'Job Group', [['all', 'All Groups'], ['tech', 'Tech'], ['service', 'Service']]], ['together', 'Multiple Jobs', [[true, 'Combined in One Email'], [false, 'Separate Emails']]]],
     subject: 'New job match: {title} at {company}', heading: 'New Job Match', text: 'Posted {posted} on {source}.', values: {title: 'Title', company: 'Company', city: 'City', source: 'Source', posted: 'Posting Date', count: 'Number of Jobs'}, parts: JOB_PARTS,
     fill: d => ({...jobValues(d.jobs[0]), posted: days(d.jobs[0].days ?? 0), count: d.jobs.length}), more: d => d.jobs.length - 1,
     body: (d, show) => d.jobs.flatMap(j => [job(j, show), jobButtons(j, show)]), sample: {jobs: [ONE]}},

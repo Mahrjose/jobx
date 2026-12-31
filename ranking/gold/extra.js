@@ -6,11 +6,13 @@ import {SOFT, dateOf} from '../silver/text.js';
 const plain = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), short = t => t && t.length <= 45 ? t : null, unique = list => [...new Set(list)];
 const MARK = /^(?:zwingend )?(?:erforderlich|wünschenswert|von vorteil|nice to have|required)(?:\s*[:,(].{0,40})?$/i; // a sub-heading that looks like a line
 
+const BASIC = /grund|basis|basic|ausreich|einfach|wenig|etwas deutsch|\bA[12]\b/i, COMMAND = /beherrsch|schreiben|schrift|command/i;
 /** The job of silver with the facts only the extra knows, each with its sentence of the ad as proof. */
 export function withExtra(job){
-  const facts = job.extra?.facts;
+  let facts = job.extra?.facts;
   if (!facts) return job;
   const out = {...job, proof: {...job.proof}}, is = name => facts[name]?.value ?? null, take = (when, values, proof, name) => { if (when && is(name) != null){ Object.assign(out, values(is(name))); if (proof) out.proof[proof] = facts[name].quote } };
+  if (is('german') === 'basic' && !BASIC.test(facts.german.quote || '')) facts = {...facts, german: COMMAND.test(facts.german.quote || '') ? {...facts.german, value: 'good'} : null}; // "basic" only if the ad says so
   for (const name of ['german', 'english', 'workplace', 'town']) take(job[name] == null, v => ({[name]: v}), name, name);
   take(!job.company, v => ({company: v}), null, 'employer');
   take(job.hours_min == null, v => ({hours_min: v.min, hours_max: v.max}), 'hours', 'hours_per_week');

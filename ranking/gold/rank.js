@@ -9,7 +9,8 @@ import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 19;
+export const RANKING = 20;
+const TALK = .7, OPEN = .85; // what is left of the fit if the work needs far more German than he speaks, and if a side job names neither its type nor its hours
 const TOP = 50, SUNK = .2, UNKNOWN = .4, PRIORITY = [0, 10, 20]; // the fit of a top match, what is left of a sunk one, what an unknown answer counts, and what a job from a board with a high or the highest priority gets on top in the order
 /** What is left of a job in the order after so many days. Two days are free, in between it is a straight line. Early applications have the best chances. */
 const AGE = [[2, 1], [7, .75], [14, .5], [30, .25], [90, .15]];
@@ -50,35 +51,36 @@ function freeIn(part, {free, uni, busy}){
   return mean(all.slice(0, part === 'weekends' ? 1 : 3));
 }
 /** Also read by the agent pipeline, which then never calls such a job a safe bet. */
-export const PEOPLE = 'You deal with customers or visitors, so you need real German';
+export const PEOPLE = 'Customer contact requires solid German';
 const UNPAID = 'Unpaid';
 const FACTORS = {
   near(job, me, rules){
     if (reach(job, rules.km).few) return [.5, null]; // told below, whatever the weight
     if (job.workplace === 'remote' && !job.proof?.office) return [1, 'Fully remote'];
-    if (job.km == null) return [null, 'where it is'];
+    if (job.km == null) return [null, 'the location'];
     const v = between(1 - .7 * Math.max(0, job.km - 1) / (+rules.km || 50));
     return [v, `${job.near === 'town' ? 'About ' : ''}${job.km < 10 && job.near !== 'town' ? job.km.toFixed(1) : Math.round(job.km)} km from home`]; // "about": only the town is known
   },
   hours(job, me){
     if (![me.times.free, me.times.uni, me.times.busy].some(d => Object.keys(d).length)) return [null, null];
     const parts = job.day_parts || [];
-    if (parts.length){ const v = mean(parts.map(p => freeIn(p, me.times))), fits = v >= .7, said = parts.join(' and ').replace(/^./, c => c.toUpperCase()); return !fits && job.flexible ? [.75, 'Flexible hours'] : [v, fits ? `${said} fit your week` : `${said} are not your preferred times`, fits] }
+    if (parts.length){ const v = mean(parts.map(p => freeIn(p, me.times))), fits = v >= .7, said = parts.join(' and ').replace(/^./, c => c.toUpperCase()); return !fits && job.flexible ? [.75, 'Flexible hours'] : [v, fits ? `${said} match the timetable` : `${said} are outside the preferred times`, fits] }
     return job.flexible ? [.8, 'Flexible hours'] : [null, 'the working times'];
   },
   language(job, me){
     const need = germanOf(job), mine = level(me.german || 'none');
     if (need.from === 'none') return [1, 'No German needed'];
     if (!need.from) return [.9, 'The ad is in English'];
-    if (need.from === 'people') return mine >= level('B1') ? [.7, 'You deal with people in German, and your level should do'] : [.1, PEOPLE];
-    if (need.from === 'language') return mine >= level('B1') ? [.75, 'The ad names no level, yours should do'] : mine >= level('A2') ? [.5, 'The ad is in German, A2 might be enough'] : [.3, 'The ad is in German, so they probably want at least A2'];
+    if (need.from === 'people') return mine >= level('B1') ? [.7, 'Customer contact in German, the level should be sufficient'] : [.1, PEOPLE];
+    if (need.from === 'practice') return level(need.level) > Math.max(mine, 0) + 1 ? [.1, `The tasks likely require German ${need.level}`] : [.6, 'The ad names no level, the current level should be sufficient'];
+    if (need.from === 'language') return mine >= level('B1') ? [.75, 'The ad names no level, the current level should be sufficient'] : mine >= level('A2') ? [.5, 'The ad is in German, A2 may be sufficient'] : [.3, 'The ad is in German, at least A2 is likely expected'];
     const gap = level(job.german) - Math.max(level(me.german || 'none'), 0);
-    return gap <= 0 ? [between(1 - .1 * level(job.german), .7), job.german === 'basic' ? 'Basic German is enough' : `German ${cefr(job.german)} is enough`] : [between(.4 - .1 * gap), `They want German ${cefr(job.german)}`];
+    return gap <= 0 ? [between(1 - .1 * level(job.german), .7), job.german === 'basic' ? 'Basic German is sufficient' : `German ${cefr(job.german)} is sufficient`] : [between(.4 - .1 * gap), `Requires German ${cefr(job.german)}`];
   },
   easy(job){
-    const asks = [[!!job.licence || job.own_car, .3, 'a licence'], [(job.degree || []).length, .6, 'a degree or training'], [job.experience === 'much', .5, 'a lot of experience'], [job.experience === 'some', .25, 'experience'], [level(job.german) > level('B1'), .3, 'good German'], [(job.papers || []).length, .15 * (job.papers || []).length, (job.papers || []).join(', ')]].filter(a => a[0]);
+    const asks = [[!!job.licence || job.own_car, .3, 'a licence'], [(job.degree || []).length, .6, 'a degree or training'], [job.experience === 'much', .5, 'extensive experience'], [job.experience === 'some', .25, 'experience'], [level(job.german) > level('B1'), .3, 'good German'], [(job.papers || []).length, .15 * (job.papers || []).length, (job.papers || []).join(', ')]].filter(a => a[0]);
     const v = between(1 - asks.reduce((s, a) => s + a[1], 0));
-    return [job.experience === 'none' ? Math.max(v, .5) : asks.length ? v : .85, job.experience === 'none' ? 'No experience needed' : asks.length ? `Asks for ${asks.map(a => a[2]).join(' and ')}` : 'Few requirements', job.experience === 'none' || !asks.length];
+    return [job.experience === 'none' ? Math.max(v, .5) : asks.length ? v : .85, job.experience === 'none' ? 'No experience needed' : asks.length ? `Requires ${asks.map(a => a[2]).join(' and ')}` : 'Few requirements', job.experience === 'none' || !asks.length];
   },
   pay(job, me, rules, tech){
     if (job.proof?.unpaid) return [0, UNPAID];
@@ -88,15 +90,15 @@ const FACTORS = {
   },
   skills(job, me){
     const asked = job.skills || [], mine = asked.filter(s => me.skills.includes(s));
-    if (!asked.length) return [null, 'the skills it needs'];
-    return [between(mine.length / asked.length + .1 * Math.min(3, mine.length - 1)), mine.length ? `You know ${mine.slice(0, 5).join(', ')}${asked.length > mine.length ? ` (${mine.length} of ${asked.length} skills)` : ''}` : `Asks for ${asked.slice(0, 4).join(', ')}`];
+    if (!asked.length) return [null, 'the required skills'];
+    return [between(mine.length / asked.length + .1 * Math.min(3, mine.length - 1)), mine.length ? `Matching skills: ${mine.slice(0, 5).join(', ')}${asked.length > mine.length ? ` (${mine.length} of ${asked.length} skills)` : ''}` : `Requires ${asked.slice(0, 4).join(', ')}`];
   },
   level(job, me){
     if (/\b(?:senior|lead|principal|head of|leiter\w*)\b/i.test(job.title || '')) return [0, 'A senior position'];
-    if (job.degree?.includes('master') && !me.master) return [.1, 'Asks for a finished Master'];
-    if (job.experience_years) return [between(1 - .3 * Math.max(0, job.experience_years - me.years)), `Asks for ${job.experience_years} years of experience`];
-    if (job.kinds.some(k => ['werkstudent', 'internship'].includes(k))) return [1, 'Made for students'];
-    return job.experience ? [{none: .9, some: .8, much: .4}[job.experience], job.experience === 'much' ? 'Asks for a lot of experience' : 'Your experience is enough'] : [null, 'how much experience it needs'];
+    if (job.degree?.includes('master') && !me.master) return [.1, 'Requires a completed Master’s degree'];
+    if (job.experience_years) return [between(1 - .3 * Math.max(0, job.experience_years - me.years)), `Requires ${job.experience_years} years of experience`];
+    if (job.kinds.some(k => ['werkstudent', 'internship'].includes(k))) return [1, 'Student position'];
+    return job.experience ? [{none: .9, some: .8, much: .4}[job.experience], job.experience === 'much' ? 'Requires extensive experience' : 'The required experience is covered'] : [null, 'the required experience'];
   }
 };
 const perHour = job => { const pay = job.pay_max && (job.pay_min + job.pay_max) / 2, week = job.hours_max && (job.hours_min + job.hours_max) / 2; return !pay ? null : job.pay_unit === 'hour' ? pay : job.pay_unit === 'day' ? pay / 8 : job.pay_unit === 'month' ? (week || job.load === 'full' ? pay / 4.35 / (week || 40) : null) : pay / 52 / (week || 40) };
@@ -106,8 +108,8 @@ const KIND = {werkstudent: ['werkstudent', 'Werkstudent'], internship: ['interns
 export function sinks(job, me, rules){
   const word = wordIn(`${job.title}\n${job.company || ''}`, rules.avoid), out = [], add = (when, why) => { if (when) out.push(why) }, names = (job.kinds || []).map(k => KIND[k]).filter(Boolean);
   add(job.track === 'other', job.track_why?.replace(/^it wants/, 'Wants').replace(/^./, c => c.toUpperCase()) || 'Another field');
-  add(me.kinds.length && names.length && (job.kinds.includes('phd') || !names.some(([id]) => me.kinds.includes(id))), `You are not looking for: ${names.map(n => n[1]).join(', ')}`);
-  add(job.workplace === 'remote' && !me.remote, 'You are not looking for remote jobs');
+  add(me.kinds.length && names.length && (job.kinds.includes('phd') || !names.some(([id]) => me.kinds.includes(id))), `Job type not selected: ${names.map(n => n[1]).join(', ')}`);
+  add(job.workplace === 'remote' && !me.remote, 'Remote jobs are not selected');
   add(rules.german && level(job.german) > level(rules.german), `Needs German ${cefr(job.german)}`);
   add(reach(job, rules.km).far, reach(job, rules.km).why);
   add(+rules.pay && job.pay_unit === 'hour' && job.pay_max < +rules.pay, `Pays less than ${rules.pay} €`);
@@ -115,7 +117,7 @@ export function sinks(job, me, rules){
   add(rules.nolicence && (job.licence || job.own_car), 'Needs a driving licence');
   add(rules.nonight && job.day_parts?.includes('nights'), 'Has night shifts');
   add(rules.noweekend && job.day_parts?.includes('weekends'), 'Has weekend work');
-  add(word, `You avoid "${word}"`);
+  add(word, `Contains the excluded word “${word}”`);
   add(job.apply_until && job.apply_until < me.today, 'The deadline is over');
   add(job.problem, 'The ad could not be read');
   return [...new Set(out)];
@@ -125,6 +127,7 @@ export function sinks(job, me, rules){
 const TOO_MUCH = {A2: .9, B1: .75, good: .5, B2: .5, 'very good': .35, C1: .35, C2: .3};
 const badness = (job, rules) => (reach(job, rules.km).far ? Math.max(.15, rules.km / job.km) : 1) * (rules.german && level(job.german) > level(rules.german) ? TOO_MUCH[job.german] ?? 1 : 1);
 
+const SIDE = /aushilf|student|mini-?job|neben(?:job|tätigkeit)|ferienjob|teilzeit|part.?time|wochenend/i; // a title that already says it is no full-time job
 /** One job of silver, ranked. fit: how well it matches (0–100), however old it is. shown: the same, but low if it breaks a rule, this is the number on the page. score: only the order. There the fit counts less with every day, and boards he prefers a little more. */
 export function rank(job, me){
   job = filled(job, job.others);
@@ -146,7 +149,9 @@ export function rank(job, me){
   const free = !!job.proof?.unpaid, length = job.proof?.length || job.extra?.facts?.length;
   if (free && !rules.weights.pay) bad.push([2, UNPAID]);
   if ((free || job.kinds.includes('internship')) && job.hours_min == null && !job.load && !length) bad.push([1, 'The time commitment is unclear: neither the hours nor the length are in the ad']);
-  const fit = weights ? 100 * sum / weights : 50, age = Math.max(0, days(me.today, [job.posted_on, job.first_seen && berlin.format(new Date(job.first_seen))].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
+  const talk = ['people', 'practice'].includes(germanOf(job).from) && FACTORS.language(job, me)[0] <= .1, vague = !tech && !job.kinds.length && job.hours_max == null && !job.load && !SIDE.test(job.title || '');
+  if (vague) bad.push([1, 'Neither the job type nor the hours are stated, the position may be full-time']);
+  const fit = (weights ? 100 * sum / weights : 50) * (talk ? TALK : 1) * (vague ? OPEN : 1), age = Math.max(0, days(me.today, [job.posted_on, job.first_seen && berlin.format(new Date(job.first_seen))].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
   // Of two similar jobs the one from the better board comes first, also at the bottom, where the scores are so close that they need a step of their own.
   const board = between(job.priority || 0, 0, 2), left = sunk.length ? SUNK * badness(job, rules) / Math.sqrt(sunk.length) : 1, shown = Math.round(fit * left);
   const score = Math.round(between(fit + PRIORITY[board], 0, 100) * freshness(age) * left + (sunk.length ? board : 0)), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);

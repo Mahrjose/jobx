@@ -353,7 +353,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <p id="empty" hidden></p>
 <div id="pages" class="pages" role="navigation" aria-label="Pages" hidden></div>
 <footer>
-  <p>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Monthly pay and take-home are rough estimates. Check the ad before you apply. <span class="offline-only">Saved jobs and notes stay in this browser.</span></p>
+  <p>Pay, hours, German level and shifts are read automatically from each ad and can be wrong or missing. Monthly pay and take-home are rough estimates. The ad should be checked before applying. <span class="offline-only">Saved jobs and notes stay in this browser.</span></p>
   <p class="me"><span>© 2026 Mirza Meherab Hosen</span>
     <a href="https://github.com/mahrjose" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>GitHub</a>
     <a href="https://www.linkedin.com/in/mirzamahrabhossain/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>LinkedIn</a></p>
@@ -373,12 +373,13 @@ import {ring, waiting} from '/busy.js';
 import {entry, search} from '/search.js';
 import {startAssistant} from '/assistant.js';
 import {international, isMobile} from '/apply.js';
+import {fitOf, orderOf} from '/score.js';
 import {applicationKit} from '/kit.js';
 import {fillLogo} from '/logo.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
-const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Gone']];
+const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Expired']];
 const FIELDS = ['q','where','type','field','pay','source','sort','kind','noqual','nolic','nonight','noweekend'];
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
 let jobs = [], marks = {}, notes = {}, tab = 'new', page = 0, seen = [], undo = null, timer;
@@ -498,9 +499,9 @@ function online(job){
   if (job.first_seen && localDay(job.first_seen) === day) return {at: job.first_seen, found: true};
   return {at: `${day || '1970-01-01'}T12:00:00`};
 }
-const newer = (a, b) => new Date(online(b).at) - new Date(online(a).at) || (b.match?.score ?? 0) - (a.match?.score ?? 0) || a.title.localeCompare(b.title);
+const newer = (a, b) => new Date(online(b).at) - new Date(online(a).at) || orderOf(b) - orderOf(a) || a.title.localeCompare(b.title);
 const SORT = {
-  best: (a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1) || newer(a, b), // fit and age together, see gold/rank.js
+  best: (a, b) => orderOf(b) - orderOf(a) || newer(a, b), // fit and age together, see gold/rank.js
   new: (a, b) => !!a.match?.sunk.length - !!b.match?.sunk.length || newer(a, b), // what breaks a rule comes after everything else
   near: (a, b) => (a.dist ?? 1e4) - (b.dist ?? 1e4) || newer(a, b),
   pay: (a, b) => (hourly(b) ?? 0) - (hourly(a) ?? 0) || newer(a, b)
@@ -572,18 +573,18 @@ function noteIcon(job){
   if (!text) return null;
   const e = make('span', {className:'noted', tabIndex:0}, icon('note'));
   e.setAttribute('role', 'img');
-  e.setAttribute('aria-label', 'You have a note on this job');
+  e.setAttribute('aria-label', 'This job has a note');
   e.dataset.why = text.length > 400 ? text.slice(0, 400) + '…' : text;
   return e;
 }
 let noteBoxes = 0;
 function noteBox(job){
-  const area = make('textarea', {id:'note-' + ++noteBoxes, maxLength:3000, placeholder:'Who you talked to, questions to ask, documents they want…', value: noteOf(job).text});
+  const area = make('textarea', {id:'note-' + ++noteBoxes, maxLength:3000, placeholder:'Contacts, open questions, required documents…', value: noteOf(job).text});
   const status = make('span', {role:'status'}), remove = make('button', {type:'button'}, 'Delete Note');
   let timer, saved = area.value;
   const show = () => {
     const {text, at} = noteOf(job);
-    status.textContent = !text ? 'Saves by itself while you type' : at ? 'Saved ' + new Date(at).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'Saved';
+    status.textContent = !text ? 'Saved automatically' : at ? 'Saved ' + new Date(at).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'Saved';
     remove.hidden = !text;
   };
   const save = () => {
@@ -617,7 +618,7 @@ function noteBox(job){
 function labelNote(opener, job){
   const {text} = noteOf(job);
   opener.classList.toggle('has', !!text);
-  opener.setAttribute('aria-label', text ? 'My Notes, you have one' : 'My Notes');
+  opener.setAttribute('aria-label', text ? 'My Notes, one saved' : 'My Notes');
   if (noteOpen) delete opener.dataset.why; // it would cover the open note
   else opener.dataset.why = text ? (text.length > 400 ? text.slice(0, 400) + '…' : text) : 'Add a note';
 }
@@ -715,7 +716,7 @@ const ruled = e => { e && e.classList.add('rule'); return e };
 function glance(d, job){
   // What is known comes first. The most important unknown facts fill up the last row, the others are only named.
   const known = GLANCE.filter(([key]) => d.glance[key][0]), open = MATTERS.filter(key => !d.glance[key][0]), fill = open.splice(0, known.length ? (4 - known.length % 4) % 4 : 4);
-  const missing = [...GLANCE.filter(([key]) => key !== 'take_home' && open.includes(key)).map(g => g[2].toLowerCase()), !d.must.length && 'requirements', !d.tasks.length && 'tasks', !d.gets.length && 'what you get'].filter(Boolean);
+  const missing = [...GLANCE.filter(([key]) => key !== 'take_home' && open.includes(key)).map(g => g[2].toLowerCase()), !d.must.length && 'requirements', !d.tasks.length && 'tasks', !d.gets.length && 'benefits'].filter(Boolean);
   return make('section', {className:'glance'}, make('div', {}, title('star', 'amber', 'At a Glance'), d.summary ? make('p', {}, d.summary) : ''),
     make('dl', {}, ...[...known, ...fill.map(key => GLANCE.find(g => g[0] === key))].map(([key, sign, name]) => {
       const [fact, extra] = d.glance[key];
@@ -728,11 +729,11 @@ function shouldYou(job){
   const m = job.match, a = job.judge, uniq = list => [...new Set(list.filter(Boolean))];
   const alike = (list, seen = new Set()) => list.filter(t => { const start = t.slice(0, 40); return !seen.has(start) && seen.add(start) }); // the Advisor quotes the same catches
   const cell = (sign, name, list, none) => make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: list.length ? '' : 'na'}, list.length ? points(list) : none));
-  return make('section', {className:'glance'}, make('div', {}, make('h3', {}, make('span', {className:'sign green'}, icon('star')), 'Should You Apply?', make('small', {}, `${job.fits ?? m.score} of 100`)),
+  return make('section', {className:'glance'}, make('div', {}, make('h3', {}, make('span', {className:'sign green'}, icon('star')), 'Assessment', make('small', {}, `${fitOf(job)} of 100`)),
     a ? make('p', {}, label(job), a.why || '') : ''),
-  make('dl', {className:'three'}, cell('check', 'Pros', m.good, 'Nothing stands out'), cell('close', 'Cons', uniq([...m.sunk, ...m.bad]), 'Nothing found'),
-    cell('bell', 'Check First', alike(uniq([a?.careful, daysOnline(job) >= OLD_AD && !/still (?:open|free|available)/i.test(a?.careful || '') && `Online for ${longTime(daysOnline(job))}, so ask if it is still open`, ...(job.details?.checks || []), ...(a?.hints || [])])), 'Nothing special')),
-  m.unknown.length ? make('p', {className:'missing'}, make('b', {}, 'Not in the ad: '), m.unknown.join(', ')) : '');
+  make('dl', {className:'three'}, cell('check', 'Pros', m.good, 'None identified'), cell('close', 'Cons', uniq([...m.sunk, ...m.bad]), 'None identified'),
+    cell('bell', 'Before Applying', alike(uniq([a?.careful, daysOnline(job) >= OLD_AD && !/still (?:open|free|available)/i.test(a?.careful || '') && `Online for ${longTime(daysOnline(job))}. Confirm that the position is still open`, ...(job.details?.checks || []), ...(a?.hints || [])])), 'No open points')),
+  m.unknown.length ? make('p', {className:'missing'}, make('b', {}, 'Not stated: '), m.unknown.join(', ')) : '');
 }
 // ---- A card in English. The model is asked once per ad, and what it said stays on this device ----
 const GERMAN = /[äöüß]|\b(?:und|der|die|das|für|mit|wir|du|sie|eine?|einen|im|zum|zur|bei|auf|als|oder|gesucht|aushilfe|mitarbeiter(?:in)?|werkstudent|verkäufer|lager\w*|helfer)\b/gi;
@@ -766,7 +767,7 @@ async function translate(job){
     english.set(id, {mark: job.mark ?? null, on: true, map: Object.fromEntries(list.map((text, i) => [text, answer.texts[i]]))});
     english = new Map([...english].slice(-400)); // the oldest ones make room
     window.jobx.remember('english', english);
-  } catch (error){ toast(error.message || 'The translation did not work. Try again', null, true) }
+  } catch (error){ toast(error.message || 'The translation failed. Please try again', null, true) }
   translating.delete(id);
   redraw();
 }
@@ -786,19 +787,19 @@ function detailView(job){
   const chat = person?.whatsapp || (isMobile(a.phone) ? a.phone : ''), whatsapp = chat && links([[chat, `https://wa.me/${international(chat)}`]]);
   const linkedin = links([...d.people.filter(p => p.linkedin).slice(0, 3).map(p => [p.name, p.linkedin]), page && [`${c.name || 'Company'} (Company Page)`, page]].filter(Boolean));
   const m = job.match, line = m ? ruled : e => e;
-  return [glance(d, job), m && shouldYou(job), m && make('h3', {className:'starts'}, 'The Job Itself'),
-    line(beside(block(title('check', 'red', 'Requirements'), group('Must have', d.must), group('Nice to have', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
-      block(title('list', 'blue', 'What You Do'), group('Tasks', d.tasks), group('Good to know', d.know, true)))),
+  return [glance(d, job), m && shouldYou(job), m && make('h3', {className:'starts'}, 'Job Description'),
+    line(beside(block(title('check', 'red', 'Requirements'), group('Required', d.must), group('Preferred', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
+      block(title('list', 'blue', 'Responsibilities'), group('Tasks', d.tasks), group('Further details', d.know, true)))),
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person || person && [person.form, person.name].filter(Boolean).join(' ')], ['Phone', a.phone], ['WhatsApp', whatsapp], ['Email', a.email], ['LinkedIn', linkedin], ['Job number', a.number]])))),
-    ruled(d.gets.length && block(title('gift', 'green', 'What You Get'), make('ul', {className:'points gets'}, ...d.gets.map(([what, extra]) => make('li', {}, icon('check'), ...linked(what), extra ? make('small', {}, extra) : ''))))),
-    ruled(d.other.length && block(title('note', 'amber', 'Anything Else'), points(d.other, true))),
-    ruled(beside(block(title('field', 'blue', 'Company'), pairs([['Name', c.name], ['What they do', c.about], ['Industry', c.industry], ['Size', c.size], ['Hired by', c.hired_by], ['Address', c.address], ['Phone', c.phone !== a.phone && c.phone], ['Website', c.website], ['Careers', links([['Career Page', c.careers]])], ['Links', linkRow(c.links)]])),
+    ruled(d.gets.length && block(title('gift', 'green', 'Benefits'), make('ul', {className:'points gets'}, ...d.gets.map(([what, extra]) => make('li', {}, icon('check'), ...linked(what), extra ? make('small', {}, extra) : ''))))),
+    ruled(d.other.length && block(title('note', 'amber', 'Further Information'), points(d.other, true))),
+    ruled(beside(block(title('field', 'blue', 'Company'), pairs([['Name', c.name], ['Business', c.about], ['Industry', c.industry], ['Size', c.size], ['Hired by', c.hired_by], ['Address', c.address], ['Phone', c.phone !== a.phone && c.phone], ['Website', c.website], ['Careers', links([['Career Page', c.careers]])], ['Links', linkRow(c.links)]])),
       block(title('site', 'empty', 'About the Ad'), pairs([['Found on', ad.source], ['Posted', ad.posted], ['First seen', ad.first_seen], ['Last changed', ad.changed], ['Also on', ad.also_on]]))))
   ].filter(Boolean);
 }
 const more = job => make('div', {className:'more'}, ...detailView(job));
 // The picture on each button. A button that is not in the list has none.
-const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Prepare Application': 'kit', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Got Interview': 'weekend', 'Got Offer': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
+const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Prepare Application': 'kit', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Interview Scheduled': 'weekend', 'Offer Received': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
 function button(text, onClick, main){
   const b = make('button', {type:'button', className: main ? 'main' : ''}, ...(SIGNS[text] ? [icon(SIGNS[text])] : []), text);
   b.addEventListener('click', onClick);
@@ -918,7 +919,7 @@ function drawBox(){
     ask.setAttribute('aria-label', 'Ask the Assistant about this job');
     ask.dataset.why = 'Ask about this job';
   }
-  if (said(job)?.on) card.querySelector('.head')?.after(make('p', {className:'late'}, 'Machine translation. The German original is what counts.'));
+  if (said(job)?.on) card.querySelector('.head')?.after(make('p', {className:'late'}, 'Machine translation. The German original is authoritative.'));
   if (waits(job)){
     const late = make('p', {className:'late', role:'status'}, waiting('Loading the ad'));
     card.append(late);
@@ -977,7 +978,7 @@ box.addEventListener('close', () => {
 function row(job, inBox){
   const state = stateOf(job);
   const li = make('li', {}, head(job, job.gone ? 'gone ' + ago(job.gone) : posted(job)), warning(job), facts(job), payEstimate(job));
-  if (!inBox && state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Further down because: '), job.match.sunk.join(' · ')));
+  if (!inBox && state === 'new' && job.match?.sunk.length) li.append(make('p', {className:'low'}, make('b', {}, 'Ranked lower because: '), job.match.sunk.join(' · ')));
   const acts = make('div', {className:'acts'}, adLink(job, true));
   for (const [key, off, on] of [['saved','Save','Saved'],['applied','Mark as Applied','Applied'],['hidden','Hide','Hidden']]){
     const b = button(state === key ? on : off, () => mark(job, state === key ? null : key));
@@ -989,7 +990,7 @@ function row(job, inBox){
 
 // ---- Applied: what stage is each application in, and what comes next? ----
 const FOLLOW_UP_DAYS = 7;
-const CLOSED = {rejected:['Rejected','red'], declined:['Declined','grey'], silent:['No Reply','grey'], accepted:['Accepted','green']};
+const CLOSED = {rejected:['Rejected','red'], declined:['Declined','grey'], silent:['No Response','grey'], accepted:['Accepted','green']};
 const midnight = date => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const daysSince = date => Math.round((midnight(new Date()) - midnight(new Date(date))) / 864e5);
 const short = date => new Date(date).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
@@ -1005,7 +1006,7 @@ function progress(job){
   return {m, stage, last, due, group, when: m.interview ? new Date(m.interview) : null};
 }
 const GROUPS = {
-  applied: [['due', 'Time to Follow Up'], ['waiting', 'Waiting for a Reply']],
+  applied: [['due', 'Time to Follow Up'], ['waiting', 'Awaiting Response']],
   interview: [['offer', 'Offers'], ['interview', 'Interviews'], ['accepted', 'Accepted']],
   rejected: [['closed', '']],
   declined: [['closed', '']]
@@ -1040,17 +1041,17 @@ function timeline(job){
     setMark(job, {...m, at, log: [{...e, at}]}, 'Date changed');
   })));
   const clock = when?.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
-  if (stage === 'waiting') step('Follow Up', group === 'due' ? 'It is time. Call or email them' : `If you hear nothing by ${short(due)}`, 'next-step');
-  if (stage === 'interview') step('Interview', !when ? 'When is it?' : `${short(when)} at ${clock}${when < new Date() ? '. How did it go?' : ''}`, 'next-step',
+  if (stage === 'waiting') step('Follow Up', group === 'due' ? 'Due now. Contact the employer by phone or email' : `If there is no response by ${short(due)}`, 'next-step');
+  if (stage === 'interview') step('Interview', !when ? 'Date and time' : `${short(when)} at ${clock}${when < new Date() ? '. Please record the outcome.' : ''}`, 'next-step',
     dateField('Interview date and time', 'datetime-local', m.interview || '', value => setMark(job, {...m, interview: value}, value ? 'Interview date saved' : 'Interview date removed')));
-  if (stage === 'offer') step('Your Answer', 'Accept or decline the offer', 'next-step');
+  if (stage === 'offer') step('Response to the Offer', 'Accept or decline the offer', 'next-step');
   return list;
 }
 function applicationDetails(job){
   const {m, stage} = progress(job), days = daysSince(m.at), acts = make('div', {className:'acts'});
-  if (stage === 'waiting') acts.append(button('Close: No Reply', () => moveTo(job, 'silent', 'Closed, no reply')), button('Declined', () => moveTo(job, 'declined', 'Declined')));
+  if (stage === 'waiting') acts.append(button('Close: No Response', () => moveTo(job, 'silent', 'Closed, no response')), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   acts.append(button('Move Back to New', () => mark(job, null)));
-  const head = title('send', 'violet', 'Your Application');
+  const head = title('send', 'violet', 'Application');
   if (!CLOSED[stage] && days > 0) head.append(make('small', {}, days === 1 ? '1 day' : days + ' days'));
   return make('div', {className:'more'}, make('section', {className:'glance track'}, make('div', {}, head), timeline(job), acts), ...detailView(job));
 }
@@ -1061,11 +1062,11 @@ function application(job, inBox){
     [stage === 'accepted' ? 'check' : 'close', ...CLOSED[stage]];
   const clock = when?.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
   const next = {
-    due: `Applied ${daysAgo(daysSince(m.at)).toLowerCase()}${count ? `, followed up ${count === 1 ? 'once' : count + ' times'}` : ''}. Call or email them now.`,
-    waiting: `${count ? 'Followed up ' + daysAgo(daysSince(m.followed.at(-1))).toLowerCase() + '. ' : ''}If you hear nothing, follow up on ${short(due)}.`,
-    interview: !when ? 'Add the interview date in Details.' : when < new Date() ? `Interview was on ${short(when)}. How did it go?` : `Interview on ${short(when)} at ${clock}.`,
-    offer: 'There is an offer on the table. Accept or decline it.',
-    accepted: 'Hired. Congratulations.',
+    due: `Applied ${daysAgo(daysSince(m.at)).toLowerCase()}${count ? `, followed up ${count === 1 ? 'once' : count + ' times'}` : ''}. A follow-up by phone or email is due.`,
+    waiting: `${count ? 'Followed up ' + daysAgo(daysSince(m.followed.at(-1))).toLowerCase() + '. ' : ''}If there is no response, follow up on ${short(due)}.`,
+    interview: !when ? 'Add the interview date in Details.' : when < new Date() ? `Interview was on ${short(when)}. Please record the outcome.` : `Interview on ${short(when)} at ${clock}.`,
+    offer: 'An offer has been received. Accept or decline it.',
+    accepted: 'Offer accepted.',
     closed: `Closed ${daysAgo(daysSince(m.stageAt || m.at)).toLowerCase()}.`
   }[group];
   const li = make('li', {className: group === 'closed' ? 'closed' : ''}, head(job, job.gone && 'ad is offline'),
@@ -1074,10 +1075,10 @@ function application(job, inBox){
     !inBox && make('p', {className:'next'}, icon(group === 'due' ? 'bell' : group === 'interview' ? 'weekend' : group === 'waiting' || group === 'closed' ? 'hours' : 'check'), next));
   const acts = make('div', {className:'acts'}, adLink(job));
   const followUp = () => moveTo(job, 'waiting', 'Followed up', {followed: [...(m.followed || []), new Date().toISOString()]});
-  const gotInterview = () => { moveTo(job, 'interview', 'Got an interview'); show(job) };
+  const gotInterview = () => { moveTo(job, 'interview', 'Interview scheduled'); show(job) };
   const rejected = () => moveTo(job, 'rejected', 'Rejected');
-  if (stage === 'waiting') acts.append(button('Mark Followed Up', followUp, group === 'due'), button('Got Interview', gotInterview), button('Rejected', rejected));
-  if (stage === 'interview') acts.append(button('Got Offer', () => moveTo(job, 'offer', 'Got an offer'), when && when < new Date()), button('Rejected', rejected), button('Declined', () => moveTo(job, 'declined', 'Declined')));
+  if (stage === 'waiting') acts.append(button('Mark Followed Up', followUp, group === 'due'), button('Interview Scheduled', gotInterview), button('Rejected', rejected));
+  if (stage === 'interview') acts.append(button('Offer Received', () => moveTo(job, 'offer', 'Offer received'), when && when < new Date()), button('Rejected', rejected), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   if (stage === 'offer') acts.append(button('Accept', () => moveTo(job, 'accepted', 'Accepted the offer'), true), button('Declined', () => moveTo(job, 'declined', 'Declined')));
   if (CLOSED[stage]) acts.append(button('Reopen', () => moveTo(job, 'waiting', 'Reopened')));
   return finish(li, acts, job, applicationDetails, inBox);
@@ -1095,9 +1096,9 @@ function applications(rows){
 const PICKS = 15, RECENT = 30, ROWS = 4; // jobs in one list, days online, and rows you see without scrolling
 let matchNote = '';
 const typingIn = box => box.contains(document.activeElement) && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
-const VERDICT = {first: 'Apply First', good: 'Worth Applying', maybe: 'Maybe', skip: 'Skip It', look: 'Worth a Look'};
-const MEANS = {first: 'Strongest match in this list', good: 'Good match, recommended', maybe: 'Possible match with an open question', skip: 'Weak match, not recommended', look: 'Breaks a rule, but otherwise relevant'};
-const MATCH_GROUPS = [['tech', 'In Your Field', 'code', 'M8 7l-5 5 5 5M16 7l5 5-5 5'], ['service', 'Side Jobs', 'side', 'M4 8h16v12H4zM9 8V5h6v3M4 13h16']];
+const VERDICT = {first: 'Best Match', good: 'Good Match', maybe: 'Possible Match', skip: 'Not Recommended', look: 'Exception'};
+const MEANS = {first: 'The strongest match in this group', good: 'A good match for the profile', maybe: 'A possible match with open questions', skip: 'A weak match for the profile', look: 'Outside the criteria, but otherwise relevant'};
+const MATCH_GROUPS = [['tech', 'Tech Jobs', 'code', 'M8 7l-5 5 5 5M16 7l5 5-5 5'], ['service', 'Side Jobs', 'side', 'M4 8h16v12H4zM9 8V5h6v3M4 13h16']];
 const isOpen = job => stateOf(job) === 'new' && !job.gone, recent = job => daysOnline(job) <= RECENT;
 /** The best of one group, nothing older than a month and nothing to fill it up. What the Advisor recommends comes first, in its order. What it or the selection before it turned down never gets in. */
 function picksOf(track){
@@ -1109,7 +1110,7 @@ function picksOf(track){
 }
 const reasonOf = job => job.judge?.why || job.match.good.slice(0, 3).join(' · ');
 const hide = job => { const b = make('button', {type:'button', className:'off', title:'Hide this job'}, icon('close')); b.setAttribute('aria-label', 'Hide ' + cleanTitle(job.title)); b.addEventListener('click', () => mark(job, 'hidden')); return b };
-/** "Apply First" and so on. Hovering says what it means and why this job got it. */
+/** "Best Match" and so on. Hovering says what it means and why this job got it. */
 function label(job, inButton){
   const v = job.judge?.verdict;
   if (!VERDICT[v]) return null;
@@ -1133,7 +1134,7 @@ function lead(job, n){
   open.setAttribute('aria-haspopup', 'dialog');
   open.addEventListener('click', () => show(job));
   return make('div', {className:'lead'}, ...[make('div', {className:'top'}, make('span', {className:'n'}, String(n)), label(job) || '', posted(job)), make('div', {className:'who'}, logoOf(job), make('div', {}, make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job)))),
-    known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Check First', job.judge?.careful, 'ask'),
+    known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Before Applying', job.judge?.careful, 'ask'),
     make('div', {className:'do'}, open, prepareButton(job), button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
 }
 const full = (job, n) => { const li = make('li', {className:'full'}, lead(job, n)); li.dataset.job = job.id; return li };
@@ -1176,12 +1177,12 @@ function drawMatches(){
   $('matches').hidden = !all.length;
   if (!all.length) return;
   const picked = all.reduce((n, g) => n + g[4].picks.length, 0), of = all.reduce((n, g) => n + g[4].all, 0);
-  $('matchnote').textContent = (picked ? `The best ${picked} of ${of} jobs from the last ${RECENT} days that break none of your rules` : '') + (matchNote ? (picked ? ' · ' : '') + matchNote : '');
+  $('matchnote').textContent = (picked ? `${picked} of ${of} eligible jobs from the last ${RECENT} days` : '') + (matchNote ? (picked ? ' · ' : '') + matchNote : '');
   $('matchcards').classList.toggle('one', all.length === 1);
   const before = Object.fromEntries(all.map(([track]) => [track, listOf(track)?.scrollTop || 0]));
   $('matchcards').replaceChildren(...all.map(([track, name, sign, path, {picks, all}]) => {
     // Both cards are always there. An empty one keeps its place and says so.
-    if (!picks.length) return make('div', {className:'pickers none'}, groupHead(name, sign, path, `0 of ${all}`), make('div', {className:'nothing'}, icon('star'), make('b', {}, 'No Top Matches Right Now'), make('p', {}, `Nothing from the last ${RECENT} days stands out. New ads are compared as they come in.`)));
+    if (!picks.length) return make('div', {className:'pickers none'}, groupHead(name, sign, path, `0 of ${all}`), make('div', {className:'nothing'}, icon('star'), make('b', {}, 'No Top Matches'), make('p', {}, `No suitable jobs in the last ${RECENT} days. New ads are evaluated continuously.`)));
     const now = Math.max(0, picks.findIndex(j => j.id === opened[track])), rows = picks.map((j, i) => i === now ? full(j, i + 1) : runner(j, i + 1, () => openPick(track, j))), first = make('ol', {className:'runners firstone'}, rows[0]), list = rows.length > 1 && make('ol', {className:'runners scrolls', start: 2}, ...rows.slice(1));
     if (list) list.addEventListener('scroll', fitLists, {passive:true});
     const card = make('div', {className:'pickers'}, groupHead(name, sign, path, `${picks.length} of ${all}`), first, list || '');
@@ -1191,7 +1192,7 @@ function drawMatches(){
   fitLists();
   for (const [track] of all) if (before[track] && listOf(track)) listOf(track).scrollTop = before[track];
   $('looks').hidden = !looks.length;
-  $('looks').replaceChildren(...looks.length ? [make('div', {className:'pickers'}, make('h3', {}, 'Break a Rule, but Worth a Look'), make('ol', {className:'runners'}, ...looks.map((j, i) => runner(j, i + 1))))] : []);
+  $('looks').replaceChildren(...looks.length ? [make('div', {className:'pickers'}, make('h3', {}, 'Break a Rule, but Exception'), make('ol', {className:'runners'}, ...looks.map((j, i) => runner(j, i + 1))))] : []);
 }
 
 // ---- Map: the same jobs as in the list, as pins ----
@@ -1310,11 +1311,11 @@ function render(enter){
   drawPages($('pages'), page, onMap || TRACKED.includes(tab) ? 0 : rows.length, to => { page = to; render(true); $('count').scrollIntoView({block:'start'}); $('list').focus({preventScroll:true}) });
   $('empty').hidden = !ready || rows.length > 0;
   $('empty').textContent = !jobs.length ? 'No jobs loaded yet.' : inTab.length ? looked && !matching.length ? `Nothing found for “${f.q}”.` : 'No jobs match these filters.' :
-    {new:'Inbox zero. Every job has been reviewed.', saved:'Nothing saved yet. Press Save on a job to keep it here.', applied:'Nothing here yet. Press “Mark as Applied” after you send an application.', interview:'No interviews yet. Press “Got Interview” on an application to move it here.', rejected:'No rejections. Long may it last. Applications that are turned down or never answered move here.', declined:'Nothing declined yet. Offers turned down move here.', hidden:'No hidden jobs.', gone:'No ads have gone offline yet.'}[tab];
+    {new:'All jobs have been reviewed.', saved:'No saved jobs. Jobs marked with “Save” are listed here.', applied:'No applications yet. Jobs marked as applied are listed here.', interview:'No interviews. Applications with a scheduled interview are listed here.', rejected:'No rejections. Rejected and unanswered applications are listed here.', declined:'No declined offers.', hidden:'No hidden jobs.', gone:'No expired ads.'}[tab];
   if (looked && matching.length && !rows.length){
     const all = make('button', {type:'button', className:'link'}, `Show ${matching.length === 1 ? 'the one job' : `the ${matching.length} jobs`} found without filters`);
     all.addEventListener('click', () => { for (const id of FIELDS) if (id !== 'q') put($(id), DEFAULTS[id]); $('filters').dispatchEvent(new Event('input')) });
-    $('empty').replaceChildren('The filters hide everything that was found. ', all);
+    $('empty').replaceChildren('All results are hidden by the filters. ', all);
   }
   loadTexts();
 }
@@ -1432,7 +1433,7 @@ function lately(){
   const since = Date.now() - 864e5, came = feed.filter(j => !j.gone && new Date(j.first_seen) > since).length, went = feed.filter(j => j.gone && new Date(j.gone) > since).length;
   return [[came, '+', 'came', 'new'], [went, '−', 'went', 'gone']].filter(([n]) => n).flatMap(([n, sign, className, word]) => {
     const e = make('b', {className, tabIndex: 0}, sign + n);
-    e.dataset.why = `${n} ${word === 'new' ? 'new ' : ''}${n === 1 ? 'job' : 'jobs'}${word === 'gone' ? ' gone' : ''} in the last 24 hours`;
+    e.dataset.why = `${n} ${word === 'new' ? 'new ' : ''}${n === 1 ? 'job' : 'jobs'}${word === 'gone' ? ' expired' : ''} in the last 24 hours`;
     e.setAttribute('aria-description', e.dataset.why);
     return [' ', e];
   });
@@ -1460,7 +1461,7 @@ async function openLinked(sure){
   if (!job && !sure) return;
   wanted = '';
   if (!job && window.jobx) { job = guest = await window.jobx.one(id).catch(() => null); measure() }
-  if (!job) return toast('This job is not on the board anymore', null, true);
+  if (!job) return toast('This job is no longer on the board', null, true);
   if (job !== guest){ window.history.replaceState(null, '', pathOf(stateOf(job))); go(stateOf(job)) }
   show(job);
 }
@@ -1504,7 +1505,7 @@ async function loadJobs(){
     $('status').replaceChildren(...updated ? [ticking(updated, () => `Last scanned ${ago(meta.updated)}`, {ariaLive:'off'}), ...lately()] : ['No scan yet']);
     openLinked(true);
   } catch {
-    $('status').textContent = feedReady ? 'Can’t check for new jobs right now.' + (updated ? ` Showing jobs from ${ago(updated)}.` : '') : 'Can’t load the jobs. Reload the page to try again.';
+    $('status').textContent = feedReady ? 'New jobs cannot be checked at the moment.' + (updated ? ` Showing jobs from ${ago(updated)}.` : '') : 'The jobs could not be loaded. Please reload the page.';
     if (feedReady) loadTexts(); // the ones this device kept
   }
   loading = false;

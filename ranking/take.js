@@ -13,7 +13,7 @@ export const wordIn = (text, words) => (words || []).find(w => w.trim() && new R
 export function byWords({title, company}, take){
   if (!title || !take) return null;
   const never = wordIn(`${title}\n${company || ''}`, take.never);
-  return never ? `Has “${never}” in it` : take.only?.some(w => w.trim()) && !wordIn(title, take.only) ? 'None of your words is in the title' : null;
+  return never ? `Contains “${never}”` : take.only?.some(w => w.trim()) && !wordIn(title, take.only) ? 'None of the selected words is in the title' : null;
 }
 /** Why a job is not taken, or null. job: a job of silver with km. */
 export function leftOut(job, take){
@@ -22,8 +22,8 @@ export function leftOut(job, take){
   const words = byWords(job, take), kinds = job.kinds || [], level = l => LEVELS.indexOf(l);
   if (words) return words;
   if (take.kinds?.length && kinds.length && !kinds.some(k => take.kinds.includes(KIND[k]))) return `Is ${kinds.map(k => NAME[k] || k).join(', ')}`;
-  if (take.students && /schüler|pupils/i.test(job.title || '') && !/stud/i.test(job.title)) return 'Is for school pupils';
-  if (take.students && !['werkstudent', 'internship'].some(k => kinds.includes(k)) && !job.enrolled && !/student|studierende/i.test(job.title || '')) return 'Not made for students';
+  if (take.students && /schüler|pupils/i.test(job.title || '') && !/stud/i.test(job.title)) return 'For school pupils only';
+  if (take.students && !['werkstudent', 'internship'].some(k => kinds.includes(k)) && !job.enrolled && !/student|studierende/i.test(job.title || '')) return 'Not a student position';
   if (take.groups?.length && job.track && !take.groups.includes(job.track)) return `Is ${GROUP[job.track]}`;
   if (take.abroad === false && /, \p{Lu}/u.test(job.town || '')) return `Is in ${job.town}`;
   if (take.german && level(job.german) > level(take.german)) return `German above ${take.german}: ${job.german}`;

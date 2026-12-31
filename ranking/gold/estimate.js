@@ -40,10 +40,10 @@ export function estimate(job, year){
     amounts = amounts.map(a => Math.min(a, limit));
     notes.push(`Cut to the mini-job limit of ${limit} € a month.`);
   }
-  if (pay?.net && !stated) return {gross: null, net: amounts.map(a => Math.round(a)), stated: false, why: [...notes, 'The ad states net pay, so nothing is taken off.'].join(' ')};
+  if (pay?.net && !stated) return {gross: null, net: amounts.map(a => Math.round(a)), stated: false, why: [...notes, 'The ad states net pay, so no deductions apply.'].join(' ')};
   const student = !hours || hours.max <= STUDENT_HOURS, net = amounts.map(a => takeHome(a, mini, student, year));
-  notes.push(mini ? 'Up to the mini-job limit: only 3.6% pension is taken off, and you can opt out of that.'
-    : student ? 'Counted as a student working up to 20 hours a week: pension and income tax are taken off. Your own student health insurance is not.'
-    : 'Over 20 hours a week: full social insurance and income tax are taken off.', 'Tax class 1, no church tax. A rough estimate, not a payslip.');
+  notes.push(mini ? 'Up to the mini-job limit: only the pension contribution of 3.6% is deducted, and an exemption is possible.'
+    : student ? 'Calculated as a student working up to 20 hours a week: pension contribution and income tax are deducted. Student health insurance is not included.'
+    : 'Over 20 hours a week: full social insurance and income tax are deducted.', 'Tax class 1, no church tax. This is an estimate.');
   return {gross: amounts.map(a => Math.round(a)), net: net.map(a => Math.round(a)), stated, why: notes.join(' ')};
 }

@@ -143,9 +143,16 @@ export function jobValue(job, field){
 const OLD_READER = []; // sentences of our earlier prompts
 /** Sentences of our earlier prompts and what they say since 29 December 2026. A saved prompt gets the new ones, his own words stay. */
 const SINCE_THEN = {};
+/** Since 31 December 2026 every text on the board is professional and neutral. The sentences about the style in saved prompts are replaced, everything else in them stays. */
+const STYLE = {};
+function styled(step){
+  const system = (STYLE[step.key] || []).reduce((text, [before, now]) => text.replace(before, () => now), step.system || '');
+  return system === (step.system || '') ? step : {...step, system, versions: [{at: '2026-12-31T01:00:00Z', system: step.system, user: step.user, note: 'before the professional style'}, ...(step.versions || [])].slice(0, 20)};
+}
+export const upgraded = step => styled(earlier(step));
 /** Saved settings may be from before a role existed. Those get our start for it. */
 export const withAllSteps = steps => [...steps.map(upgraded), ...LLM_START.steps.filter(s => !steps.some(x => x.key === s.key)).map(s => structuredClone(s))];
-export function upgraded(step){
+function earlier(step){
   // Until 30 December 2026 the takeaways talked like a friend and told him to add skills he may not have.
   if (step.key === 'market' && step.system.includes('Write like a friend who knows numbers')) return {...step, system: MARKET_SYSTEM, versions: [{at: '2026-12-30T05:00:00Z', system: step.system, user: step.user, note: 'before the report style'}, ...(step.versions || [])].slice(0, 20)};
   if (step.key === 'read' && (!step.schema?.includes('"insights"') || OLD_READER.some(t => step.system.includes(t)))){
@@ -162,7 +169,7 @@ export function upgraded(step){
     let system = changed.reduce((text, [before, now]) => text.replace(before, () => now), step.system.replace(/^- label_why:.*\n?/m, '')); // an earlier version of this line goes
     const before = (place, line) => { if (!system.includes(line.trim())) system = system.includes(place) ? system.replace(place, () => line + place) : `${system}\n\n${line.trim()}` };
     before('- preferred_board:', age);
-    before(step.key === 'match' ? '- Write why and careful the way you would text a friend' : '- Use the numbers of the jobs.', added);
+    before(step.key === 'match' ? system.includes('- why and careful: professional') ? '- why and careful: professional' : '- Write why and careful the way you would text a friend' : '- Use the numbers of the jobs.', added);
     return {...step, system, schema, max: Math.max(step.max || 0, max), timeout: Math.max(step.timeout || 0, timeout), versions: [{at: '2026-12-29T18:30:00Z', system: step.system, user: step.user, note: 'before up to 15 Top Matches'}, ...(step.versions || [])].slice(0, 20)};
   }
   if (!['cv', 'file'].includes(step.key) || step.schema) return step;

@@ -324,7 +324,7 @@ h2{display:flex;align-items:center;gap:10px}
     </div>
     <p id="times" aria-live="polite"></p>
     <h3>Per Source</h3>
-    <p class="hint">Fast-moving boards can be scanned more often than sleepy ones.</p>
+    <p class="hint">Individual intervals for sources that change more or less often.</p>
     <div id="plans"></div>
   </div>
 </section>
@@ -343,10 +343,10 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Available</h2>
-    <p class="hint">Connect checks whether the jobs of a site can be read. Some sites politely decline.</p>
+    <p class="hint">Connect checks whether the jobs of a site can be read. Some sites do not allow automated access.</p>
     <div id="others"></div>
     <details id="deleted" hidden><summary>Deleted sources</summary><div id="deletedlist"></div></details>
-    <form class="add" id="addsource" novalidate><input id="sourcename" aria-label="Name of the new source" placeholder="Name" autocomplete="off"><input id="sourceurl" type="url" aria-label="Address of the new source" placeholder="https://…" autocomplete="off"><select id="sourcetype" aria-label="Type of the new source"><option value="">Not sure<option value="file">File<option value="page">Web page<option value="search">Search<option value="hand">By hand</select><button class="addbtn">Add Source</button></form>
+    <form class="add" id="addsource" novalidate><input id="sourcename" aria-label="Name of the new source" placeholder="Name" autocomplete="off"><input id="sourceurl" type="url" aria-label="Address of the new source" placeholder="https://…" autocomplete="off"><select id="sourcetype" aria-label="Type of the new source"><option value="">Detect automatically<option value="file">File<option value="page">Web page<option value="search">Search<option value="hand">By hand</select><button class="addbtn">Add Source</button></form>
     <p class="hint" id="sourcemsg" role="status"></p>
   </div>
 </section>
@@ -354,7 +354,7 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="profile">
   <div class="card">
     <h2>CVs</h2>
-    <p class="hint">One per kind of job: tech for the desk, service for the tray. <span class="offline-only">Stored in this browser only.</span><span class="online-only">Stored privately.</span></p>
+    <p class="hint">Separate CVs for tech and service jobs. <span class="offline-only">Stored in this browser only.</span><span class="online-only">Stored privately.</span></p>
     <div id="cvs"></div>
     <div class="drop"><button type="button" id="addcv" class="addbtn">Add CV</button><p>or drop a PDF here, up to 1 MB</p><input type="file" id="cvfile" accept="application/pdf,.pdf" hidden></div>
     <p class="hint" id="cvmsg" role="status"></p>
@@ -374,7 +374,7 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Work Experience</h2>
-    <p class="hint">From engineering to waiting tables. Everything counts.</p>
+    <p class="hint">All professional experience, including side jobs.</p>
     <div data-list="experience"></div>
   </div>
   <div class="card">
@@ -393,7 +393,7 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Languages</h2>
-    <p class="hint">A certificate turns a claim into a verified level.</p>
+    <p class="hint">Levels with a certificate are marked as verified.</p>
     <div data-list="languages"></div>
   </div>
   <div class="card">
@@ -432,17 +432,17 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2>Mobility</h2>
-    <p class="hint">Everything available for the commute or the job itself.</p>
+    <p class="hint">Licences, vehicles and tickets for the commute or the work.</p>
     <div class="inline"><label class="tick"><input type="checkbox" id="licence">Driving licence</label><span id="rides" class="inline"></span></div>
   </div>
   <div class="card">
     <h2>Working Conditions</h2>
-    <p class="hint">What is acceptable in a side job. Cold storage is not for everyone.</p>
+    <p class="hint">Conditions that are acceptable in a side job.</p>
     <div id="finewith" class="inline"></div>
   </div>
   <div class="card">
     <h2><label for="extra">Additional Information</label></h2>
-    <p class="hint">Awards, volunteering, and whatever else the sections above miss.</p>
+    <p class="hint">Awards, volunteering and other relevant information.</p>
     <div class="col"><textarea id="extra"></textarea></div>
   </div>
 </section>
@@ -473,7 +473,7 @@ h2{display:flex;align-items:center;gap:10px}
   </div>
   <div class="card">
     <h2><label for="wishes">Additional Preferences</label></h2>
-    <p class="hint">For everything a dropdown cannot express. The Advisor reads it with every comparison.</p>
+    <p class="hint">Preferences in free text. The Advisor considers them in every comparison.</p>
     <div class="col"><textarea id="wishes"></textarea></div>
   </div>
 </section>
@@ -540,7 +540,7 @@ h2{display:flex;align-items:center;gap:10px}
 <section id="backup" hidden>
   <div class="card">
     <h2>Backup</h2>
-    <p class="hint">Everything in one file: saved jobs, applications, notes, filters, home, CVs, certificates, imports and settings. It contains personal data, so it belongs somewhere safe.</p>
+    <p class="hint">Everything in one file: saved jobs, applications, notes, filters, home, CVs, certificates, imports and settings. It contains personal data and should be stored securely.</p>
     <div class="row"><button type="button" class="main" id="download">Download Backup</button><button type="button" id="restore">Restore Backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     <p id="backupmsg" class="hint" role="status"></p>
   </div>
@@ -559,6 +559,7 @@ import {pdfText, plainText, fillProfile} from '/parse.js';
 import {HOME, findAddress, getHome} from '/home.js';
 import {press, ring, waiting, working} from '/busy.js';
 import {notifications} from '/notifications.js';
+import {fitOf, orderOf} from '/score.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
 import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, withAllSteps, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
@@ -671,7 +672,7 @@ const BUILT_IN = [
   {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.', type: 'search'},
   {id: 'sidejobs', name: 'Side Jobs Koblenz', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'Mini-jobs, warehouses, parcels, cleaning, shops and hotels within 20 km, also DHL, DPD, GLS, Hermes and agencies like Tempton and STUDENTpartout. Read from the Arbeitsagentur.', type: 'page'},
   {id: 'arbeitnow', name: 'Arbeitnow', url: 'https://www.arbeitnow.com/', about: 'Many jobs in English. Student jobs and internships that are remote or around Koblenz, plus all jobs of Zenjob, Wolt, Lieferando and Uber.', type: 'page'},
-  {id: 'getinit', name: 'get in IT: Debeka', url: 'https://www.get-in-it.de/jobsuche?company=137', about: 'IT jobs of the Debeka in Koblenz. Only the ones for students.', type: 'page'},
+  {id: 'getinit', name: 'get in IT: Debeka', url: 'https://www.get-in-it.de/jobsuche?company=137', about: 'IT jobs of the Debeka in Koblenz. Student positions only.', type: 'page'},
   {id: 'wolt-office', name: 'Wolt Jobs', url: 'https://careers.wolt.com/en/jobs', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
   {id: 'lieferando-office', name: 'Lieferando Jobs', url: 'https://careers.justeattakeaway.com/de/de/germany', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
   {id: 'careers', name: 'Company Career Pages', url: 'https://jobs.meherabhosen.com/insights/companies', about: 'Student jobs, internships and theses from the career pages of selected employers, and side jobs around Koblenz.', type: 'page'},
@@ -683,7 +684,7 @@ const BUILT_IN = [
   {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job. The site refuses automatic visitors.', type: 'hand'},
   {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.', type: 'file', feed: 'https://www.amazon.jobs/en/search.json?loc_query=Koblenz%2C+Germany&latitude=50.35357&longitude=7.57883&radius=50km&city=Koblenz&country=DEU&result_limit=100'}
 ];
-const TYPES = [['', 'Not sure'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
+const TYPES = [['', 'Detect automatically'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
 const TYPE_HINTS = {'': 'The address is opened to detect the type.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
   search: 'Every site searches differently, so this type needs its own connector.', hand: 'Not scannable, for example because of a login or an app. Its ads can be imported in the Data tab.'};
 const PARTS_OF_A_JOB = [['title','Title'],['company','Company'],['place','Town'],['street','Street'],['zip','Postcode'],['remote','Remote'],['types','Job type'],['pay','Pay as text'],['pay_from','Pay from'],['pay_to','Pay to'],['pay_per','Pay per'],['posted','Posted on'],['ends','Last day'],['url','Link'],['text','Text'],['id','ID']];
@@ -802,7 +803,7 @@ function takeForm(source){
   first.value = String(rulesOf(source).priority || 0);
   first.addEventListener('change', () => setRules(source, {priority: +first.value || null}));
   box.append(make('h3', {}, 'Priority'), make('label', {}, 'Jobs from this source', first), make('p', {className:'hint'}, 'Between two similar jobs, the source with the higher priority wins. Deal-breakers still apply.'),
-    make('h3', {}, 'Take Only'), make('p', {className:'hint'}, 'Everything else from this source stays off the board. Without a selection, everything is taken. Ads that do not state something get the benefit of the doubt.'),
+    make('h3', {}, 'Take Only'), make('p', {className:'hint'}, 'Everything else from this source stays off the board. Without a selection, everything is taken. Missing information does not exclude an ad.'),
     pills('kinds', 'Kind of job', TAKE_KINDS), pills('groups', 'Group', TAKE_GROUPS), make('label', {className:'tick wide'}, students, 'Only jobs made for students'),
     pick('german', 'German up to', [['', 'Any level'], ...['A1','A2','B1','B2'].map(l => [l, l])]), pick('km', 'Not farther than', [['', 'Any distance'], ...[5,10,15,25,50,100].map(n => [n, n + ' km'])]),
     words('only', 'The title has one of these words', 'student, aushilfe, …'), words('never', 'Never with these words in the title or company', 'call center, promoter, …'),
@@ -839,8 +840,8 @@ function connectForm(source){
     if (r.error){ says.textContent = r.error + '.'; result.replaceChildren(); return }
     says.textContent = !r.total ? 'No jobs could be read yet.' : r.jobs.length ? `${r.total} ${r.total === 1 ? 'job' : 'jobs'} found${r.total > r.jobs.length ? ', for example:' : ':'}` : `${r.total} job pages found.`;
     const pay = p => p && `${p.min === p.max ? p.min : `${p.min}–${p.max}`} €/${p.unit}`;
-    const jobs = make('ul', {}, ...r.jobs.map(j => make('li', {}, make('b', {}, j.title), make('small', {}, [j.company, j.place && j.place + (j.km ? ` (${j.km} km)` : ''), pay(j.pay), j.hours && `${j.hours.min === j.hours.max ? j.hours.min : `${j.hours.min}–${j.hours.max}`} h/week`, j.posted && 'posted ' + j.posted].filter(Boolean).join(' · ') || 'Nothing else is known'))));
-    const parts = r.columns && make('details', {open: !r.total}, make('summary', {}, 'Which part is what'), make('div', {className:'edit'}, ...PARTS_OF_A_JOB.map(([key, label]) => {
+    const jobs = make('ul', {}, ...r.jobs.map(j => make('li', {}, make('b', {}, j.title), make('small', {}, [j.company, j.place && j.place + (j.km ? ` (${j.km} km)` : ''), pay(j.pay), j.hours && `${j.hours.min === j.hours.max ? j.hours.min : `${j.hours.min}–${j.hours.max}`} h/week`, j.posted && 'posted ' + j.posted].filter(Boolean).join(' · ') || 'No further information'))));
+    const parts = r.columns && make('details', {open: !r.total}, make('summary', {}, 'Column Assignment'), make('div', {className:'edit'}, ...PARTS_OF_A_JOB.map(([key, label]) => {
       const pick = make('select', {}, new Option('–', ''), ...r.columns.map(c => new Option(c.sample ? `${c.path}: ${c.sample.slice(0, 40)}` : c.path, c.path)));
       if (r.map.fields[key]?.includes(' + ')) pick.add(new Option(r.map.fields[key], r.map.fields[key]));
       pick.value = r.map.fields[key] || '';
@@ -1003,9 +1004,9 @@ const drop = $('addcv').closest('.drop');
 for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) drop.addEventListener(type, event => { event.preventDefault(); drop.classList.toggle('over', type === 'dragenter' || type === 'dragover'); if (type === 'drop' && event.dataTransfer.files[0]) addCv(event.dataTransfer.files[0]) });
 async function addCv(file){
   const say = text => { $('cvmsg').textContent = text };
-  if (file.size > CV_LIMIT) return say('That file is larger than 1 MB. Export a smaller PDF.');
+  if (file.size > CV_LIMIT) return say('The file is larger than 1 MB. Export a smaller PDF.');
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') return say('That is not a PDF. Export the CV as a PDF first.');
+  if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') return say('The file is not a PDF. Export the CV as a PDF first.');
   let text = '';
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
   say('');
@@ -1046,7 +1047,7 @@ function drawLinks(){
 $('addlink').addEventListener('submit', event => {
   event.preventDefault();
   const href = linkOf($('link').value.trim()), have = settings.profile.links.split('\n').map(l => linkOf(l.trim()));
-  $('linkmsg').textContent = !href ? 'That is not a web address. Example: github.com/name' : have.includes(href) ? 'This link is already listed.' : '';
+  $('linkmsg').textContent = !href ? 'This is not a valid web address. Example: github.com/name' : have.includes(href) ? 'This link is already listed.' : '';
   if ($('linkmsg').textContent) return $('link').focus();
   settings.profile.links = [settings.profile.links.trim(), href].filter(Boolean).join('\n');
   $('link').value = '';
@@ -1068,7 +1069,7 @@ async function lookUp(q, then){
   $('homemsg').replaceChildren(waiting('Looking up the address'));
   try {
     const hit = await findAddress(q);
-    if (hit) then(hit); else sayHome('That address was not found. Check it, or enter latitude and longitude directly.');
+    if (hit) then(hit); else sayHome('The address was not found. Please check it or enter latitude and longitude directly.');
   } catch { sayHome('The lookup failed. Try again, or enter latitude and longitude directly.') }
 }
 $('homeform').addEventListener('submit', event => {
@@ -1223,7 +1224,7 @@ const LISTS = {
       ['thesis', e => e.degree === 'phd' ? 'Research topic' : 'Thesis','text','', e => ['master','bachelor','phd','diploma'].includes(e.degree)],
       ['text', e => STUDY[e.degree]?.text || 'Description','area']]},
   projects: {add:'Add Project', title: e => e.name || 'New project', sub: e => [e.tools, span(e.from, e.to, false)],
-    fields: [['name','Name','text'],['tools','Tools used','text','Python, PyTorch…'],['link','Link','text','https://…'],['from','From','month'],['to','Until','month'],['text','What it does, and the own contribution','area']]},
+    fields: [['name','Name','text'],['tools','Tools used','text','Python, PyTorch…'],['link','Link','text','https://…'],['from','From','month'],['to','Until','month'],['text','Purpose and own contribution','area']]},
   languages: {add:'Add Language', title: e => [e.name || 'New language', e.level].filter(Boolean).join(' '), sub: e => [e.note], verified: e => e.cert && [e.cert, e.score].filter(Boolean).join(' '),
     fields: [['name','Language','text','English'],['level','Level','select',['','A1','A2','B1','B2','C1','C2','Native']],['note','Remarks','text','For example only spoken'],
       ['cert','Certificate','text','IELTS, Goethe, telc…'],['score','Score or grade','text'],['when','Date of the test','month'],['file','Certificate file','file']]},
@@ -1265,7 +1266,7 @@ const FILES = 'jobx-files', FILE_LIMIT = 1024 * 1024;
 const readFiles = () => { try { return JSON.parse(localStorage.getItem(FILES)) || {} } catch { return {} } };
 const KNOWN = [['application/pdf', '%PDF-'], ['image/png', '\x89PNG'], ['image/jpeg', '\xff\xd8\xff']];
 async function readFile(file){
-  if (file.size > FILE_LIMIT) throw 'That file is larger than 1 MB.';
+  if (file.size > FILE_LIMIT) throw 'The file is larger than 1 MB.';
   const bytes = new Uint8Array(await file.arrayBuffer());
   let text = '';
   for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -1364,7 +1365,7 @@ function drawList(box, kind){
             try { localStorage.setItem(FILES, JSON.stringify(next)) } catch { throw 'The storage of this browser is full.' }
             change(key, id);
             redraw(here + ' .filebox button');
-          } catch (error){ message.textContent = typeof error === 'string' ? error : 'That file could not be read.' }
+          } catch (error){ message.textContent = typeof error === 'string' ? error : 'The file could not be read.' }
         });
         const choose = make('button', {type:'button', className:'addbtn'}, 'Add File');
         choose.addEventListener('click', () => input.click());
@@ -1409,7 +1410,7 @@ const TABLES = {
   jobs: {name:'Jobs', rows: () => (feedJobs || []).map(j => ({id: j.id, record: j, job: j})), columns: [
     ['Title', r => r.record.title], ['Company', r => r.record.company], ['Type', r => tagText(r.record, 'type')], ['Field', r => tagText(r.record, 'field')],
     ['Place', r => r.record.remote ? 'Remote' : r.record.place], ['km', r => r.record.km], ['German', r => r.record.german], ['Pay', r => r.record.pay?.max && `${r.record.pay.max} €/${r.record.pay.unit}`, r => r.record.pay?.unit === 'hour' ? r.record.pay.max : null],
-    ['Hours', r => r.record.hours?.max], ['Match', r => r.record.fits ?? r.record.match?.score], ['Posted', r => r.record.posted], ['First seen', r => day(r.record.first_seen)], ['Gone', r => day(r.record.gone)]]},
+    ['Hours', r => r.record.hours?.max], ['Match', r => fitOf(r.record)], ['Posted', r => r.record.posted], ['First seen', r => day(r.record.first_seen)], ['Gone', r => day(r.record.gone)]]},
   imported: {name:'Imported', rows: () => importedJobs(), columns: [
     ['Title', r => r.record.title], ['Company', r => r.record.company], ['Place', r => r.record.place], ['Type', r => r.record.type], ['Pay', r => r.record.pay], ['Hours', r => r.record.hours], ['Posted', r => r.record.posted], ['File', r => r.record.file]]},
   mine: {name:'Saved and Applied', rows: () => Object.entries(readMine().marks).map(([id, m]) => { const job = m.job || known(id); return {id, record: m, job} }), columns: [
@@ -1669,7 +1670,7 @@ function freeName(base, taken){ let name = base, n = 2; while (taken.includes(na
 
 // Everything a prompt can use. Real values come from your profile and from a job on the board.
 function values(step, job){
-  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', texts: '(the German texts of the card)', query: '(what is searched for)', jobs: '(the best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', applications: '(your applications, with dates)', notes: '(your notes)', looking_at: '(the job you have open)', ads: '(the full text of the ads it reads)', talk: '(your conversation)', questions: '1: Does it need a car?', market: '(the numbers of all ads)', company: '(website and ads of the company)', growth: '(numbers of the ads and the applications)', cv: '(the text of the selected CV, without contact details)', ad: '(the job ad)', kind: '(cover letter, email or message)', size: '(number of words)', form: '(structure of the document)', example: '(a sample text)', name: '(name used by the applicant)', tone: 'natural', language: 'English', points: '(points to mention)', person: '(contact person)', place: '(place and distance)', group: 'tech', turn: '1', today: new Date().toISOString().slice(0, 10)};
+  const out = {...aboutMe(settings.profile, settings.match, cvs), 'file.text': '(text of the file)', texts: '(the German texts of the card)', query: '(what is searched for)', jobs: '(the best jobs, with what the Reader found)', problem: '(what is wrong)', log: '(the last warnings)', before: '(the page before)', now: '(the page now)', applications: '(your applications, with dates)', notes: '(your notes)', looking_at: '(the open job)', ads: '(the full text of the ads it reads)', talk: '(your conversation)', questions: '1: Does it need a car?', market: '(the numbers of all ads)', company: '(website and ads of the company)', growth: '(numbers of the ads and the applications)', cv: '(the text of the selected CV, without contact details)', ad: '(the job ad)', kind: '(cover letter, email or message)', size: '(number of words)', form: '(structure of the document)', example: '(a sample text)', name: '(name used by the applicant)', tone: 'natural', language: 'English', points: '(points to mention)', person: '(contact person)', place: '(place and distance)', group: 'tech', turn: '1', today: new Date().toISOString().slice(0, 10)};
   for (const f of JOB_FIELDS) out['job.' + f] = job ? jobValue(job, f) : `(${f} of the job)`;
   for (const b of llm().blocks) out['text.' + b.name] = b.text;
   for (const s of before(step)) out[s.key + '.output'] = `(result of “${s.name}”)`;
@@ -1685,9 +1686,9 @@ function problems(step){
   if (!step.user.trim()) out.push('The message is empty.');
   const unknown = [...new Set([...(step.system + step.user).matchAll(VAR)].map(m => m[1]).filter(n => !(n in map)))];
   if (unknown.length) out.push(`Unknown: ${unknown.map(n => `{{${n}}}`).join(', ')}. A result of another step only works if this one runs after it.`);
-  if (step.format === 'json' && step.schema.trim()) try { JSON.parse(step.schema) } catch { out.push('The JSON schema has a mistake.') }
+  if (step.format === 'json' && step.schema.trim()) try { JSON.parse(step.schema) } catch { out.push('The JSON schema is invalid.') }
   if (step.backup && !step.backupModel) out.push('The backup needs a model.');
-  if (step.after && before(step).some(s => s.id === step.id)) out.push('The steps wait for each other in a circle.');
+  if (step.after && before(step).some(s => s.id === step.id)) out.push('The steps depend on each other in a circle.');
   if (before(step).some(s => !s.on) && step.on) out.push('A step before this one is off.');
   return out;
 }
@@ -1867,7 +1868,7 @@ function stepForm(s, describe){
       b.addEventListener('click', () => { const e = lastArea || body.querySelector('[name=user]'); e.setRangeText(`{{${n}}}`, e.selectionStart, e.selectionEnd, 'end'); e.dispatchEvent(new Event('input')); e.focus() });
       return b;
     }));
-    const versions = make('select', {}, new Option(s.versions.length ? 'Go back to…' : 'No saved versions', ''), ...s.versions.map((v, n) => new Option(`${new Date(v.at).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}${v.note ? ' · ' + v.note : ''}`, n)));
+    const versions = make('select', {}, new Option(s.versions.length ? 'Restore a version…' : 'No saved versions', ''), ...s.versions.map((v, n) => new Option(`${new Date(v.at).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}${v.note ? ' · ' + v.note : ''}`, n)));
     versions.disabled = !s.versions.length;
     const keepVersion = note => { const last = s.versions[0]; if (!last || last.system !== s.system || last.user !== s.user) s.versions = [{at: new Date().toISOString(), system: s.system, user: s.user, ...(note && {note})}, ...s.versions].slice(0, 20) };
     versions.addEventListener('change', () => { if (versions.value === '') return; const v = s.versions[versions.value]; keepVersion('before going back'); Object.assign(s, {system: v.system, user: v.user}); save(); drawSteps() });
@@ -1877,20 +1878,20 @@ function stepForm(s, describe){
       make('div', {className:'full'}, 'Click to insert', insert), make('fieldset', {className:'full'}, 'Versions', make('div', {className:'filebox'}, keepButton, versions)));
   }
   if (stepTab === 'model') body.append(option('connection', 'Provider', pick('connection', providers, true)), option('model', 'Model', pick('model', modelsOf(s.connection))),
-    option('backup', 'If it fails, use', pick('backup', [['', 'Nothing'], ...providers], true)), ...(s.backup ? [option('backupModel', 'Backup model', pick('backupModel', modelsOf(s.backup)))] : []),
-    option('max', 'Longest answer in tokens', number('max', 1, 200000)), option('effort', 'Thinking effort', pick('effort', [['','Default'],['none','Off'],['low','Low'],['medium','Medium'],['high','High']])), option('temperature', 'Temperature', number('temperature', 0, 2, true), 'Lower is steadier. Not every model supports it.'),
-    option('retries', 'Tries after an error', number('retries', 0, 10)), option('timeout', 'Give up after seconds', number('timeout', 5, 900)), option('parallel', 'At the same time', number('parallel', 1, 50)),
+    option('backup', 'Fallback', pick('backup', [['', 'Nothing'], ...providers], true)), ...(s.backup ? [option('backupModel', 'Backup model', pick('backupModel', modelsOf(s.backup)))] : []),
+    option('max', 'Maximum answer in tokens', number('max', 1, 200000)), option('effort', 'Thinking effort', pick('effort', [['','Default'],['none','Off'],['low','Low'],['medium','Medium'],['high','High']])), option('temperature', 'Temperature', number('temperature', 0, 2, true), 'Lower values give more consistent answers. Not supported by every model.'),
+    option('retries', 'Retries after an error', number('retries', 0, 10)), option('timeout', 'Timeout in seconds', number('timeout', 5, 900)), option('parallel', 'At the same time', number('parallel', 1, 50)),
     make('div', {className:'full inline'}, tick('reuse', 'Reuse the last result if nothing changed')));
   if (stepTab === 'output') body.append(option('format', 'Answer as', pick('format', [['json','Data (JSON)'],['text','Text']], true)), ...(s.format === 'json' ? [option('schema', 'JSON schema', area('schema'), 'The exact shape of the answer. Anything else counts as an error and is retried.', true)] : []));
   if (stepTab === 'test'){
-    const jobs = [...(feedJobs || [])].sort((a, b) => (b.match?.score || 0) - (a.match?.score || 0)).slice(0, 40), choose = make('select', {}, ...jobs.map(j => new Option(`${j.title} · ${j.company}`.slice(0, 90), j.id)));
+    const jobs = [...(feedJobs || [])].sort((a, b) => orderOf(b) - orderOf(a)).slice(0, 40), choose = make('select', {}, ...jobs.map(j => new Option(`${j.title} · ${j.company}`.slice(0, 90), j.id)));
     const system = make('pre'), message = make('pre'), cost = make('p', {className:'full'});
     const show = () => {
       const job = jobs.find(j => j.id === choose.value);
       if (textless(job)) fillTexts([job], show);
       const map = values(s, job), a = fill(s.system, map), b = fill(s.user, map), n = tokens(a + b + (s.format === 'json' ? s.schema : '')), dollars = price(s, n, s.max / 2);
       system.textContent = a; message.textContent = b;
-      cost.textContent = `About ${n.toLocaleString('en')} tokens in` + (dollars == null ? '. Add prices to the model to see the cost.' : `, roughly $${dollars.toFixed(5)} per run, or $${(dollars * 15 * 30).toFixed(2)} a month with 15 ads a day. A rough guess that counts half of the longest answer.`);
+      cost.textContent = `About ${n.toLocaleString('en')} tokens in` + (dollars == null ? '. Add prices to the model to see the cost.' : `, roughly $${dollars.toFixed(5)} per run, or $${(dollars * 15 * 30).toFixed(2)} a month with 15 ads a day. An estimate based on half of the maximum answer length.`);
     };
     choose.addEventListener('change', show);
     body.append(option('testjob', 'With this job', choose, feedJobs ? '' : 'Loading jobs…', true), cost, make('div', {className:'full'}, 'System prompt', system), make('div', {className:'full'}, 'Message', message), make('p', {className:'full hint'}, 'A preview of the filled-in prompt. Nothing is sent.'));
@@ -1989,7 +1990,7 @@ $('file').addEventListener('change', async () => {
     for (const key of MINE) if (found.includes(key)) localStorage.setItem(key, data[key]); else localStorage.removeItem(key);
     start();
     $('backupmsg').textContent = 'Backup restored.';
-  } catch { $('backupmsg').textContent = 'That is not a jobx backup, or the file is damaged. Nothing was changed.' }
+  } catch { $('backupmsg').textContent = 'The file is not a valid jobx backup. No changes were made.' }
 });
 
 // A small picture in front of each heading. These are the only places with their own colour: everything inside stays blue and grey.
@@ -2047,7 +2048,7 @@ function runParts({scan, llm}){
   const parts = (list || []).map(s => make('div', {}, make('b', {}, s.name || sourceName(s.id)), ' ',
     s.error ? small(s.error, true) : small(line([s.found != null && `${plural(s.found, 'ad')} found`, `${s.new || 0} new`, s.changed && `${s.changed} changed`, s.gone && `${s.gone} gone`, s.unread && `${s.unread} left out by title`, s.expired && `${s.expired} past the last day`, s.active != null && `${s.active} online`, s.note])),
     s.detail && small(s.detail), ...(s.ads || []).map(a => small(`Left out: “${a.ad || 'an ad without any text'}”, ${a.why}`, true)), s.broken > (s.ads?.length || 0) && small(`${s.broken - (s.ads?.length || 0)} more left out`, true), small(`Took ${took(s.ms)}`)));
-  if (scan && !list && scan.status !== 'running') parts.push(make('div', {}, small('This scan is from before details were recorded.')));
+  if (scan && !list && scan.status !== 'running') parts.push(make('div', {}, small('No details were recorded for this scan.')));
   if (list && !list.length) parts.push(make('div', {}, small(scan.what === 'gold' ? 'The jobs could not be ranked. The board shows the last ranking.' : scan.counts.note || 'No source was read.')));
   if (llm && llm.status !== 'running') parts.push(make('div', {}, make('b', {}, 'LLM'), llm.status === 'failed' ? small(llm.error, true) : small(llmText(llm.counts) || 'Nothing new to read'), llm.counts.note && llm.counts.note !== llm.error && small(llm.counts.note), llm.finished_at && small(`Took ${took(new Date(llm.finished_at) - new Date(llm.started_at))}`)));
   return make('div', {className:'parts'}, ...parts);
@@ -2229,7 +2230,7 @@ file('settings').then(s => { original = merge(START, s); if (!document.activeEle
 function refreshFacts(){ file('meta').then(m => {
   $('last').textContent = !m.updated ? 'No scan yet' : new Date(m.updated).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
   $('total').textContent = m.jobs ?? 'Unknown';
-}).catch(() => { $('last').textContent = $('total').textContent = 'Unknown right now' }) }
+}).catch(() => { $('last').textContent = $('total').textContent = 'Currently unknown' }) }
 refreshFacts();
 }
 </script>

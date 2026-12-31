@@ -2,7 +2,7 @@
 // It never changes or sends anything. It offers buttons, and you press them.
 const START = {
   board: ['Where should I apply first?', 'Which jobs could I do with little German?', 'What do I need to follow up on?'],
-  job: ['Could I really do this job?', 'Draft an application', 'What should I ask them?']
+  job: ['Do I meet the requirements for this job?', 'Draft an application', 'What should I ask the employer?']
 };
 const DO = {save: ['saved', 'Save', 'Saved'], applied: ['applied', 'Mark as Applied', 'Applied'], hide: ['hidden', 'Hide', 'Hidden']};
 const KEPT = 'jobx-chat'; // only in this tab, and gone when it is closed
@@ -63,7 +63,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
   const button = (text, press, className = '') => { const b = make('button', {type:'button', className}, text); b.addEventListener('click', press); return b };
   const round = (name, label, press, className) => { const b = button(icon(name), press, className); b.setAttribute('aria-label', label); return b };
 
-  const list = make('div', {id:'talk'}), area = make('textarea', {rows:1, maxLength:4000, placeholder:'Ask anything about your jobs'}), send = make('button', {className:'send', disabled:true}, icon('send')), topic = make('p', {className:'about'});
+  const list = make('div', {id:'talk'}), area = make('textarea', {rows:1, maxLength:4000, placeholder:'Questions about jobs and applications'}), send = make('button', {className:'send', disabled:true}, icon('send')), topic = make('p', {className:'about'});
   const form = make('form', {}, topic, make('div', {className:'write'}, area, send)), fresh = button('New Chat', () => { talk = []; about = null; keep(); draw(); area.focus() }, 'fresh');
   const panel = make('aside', {id:'chat', hidden:true}, make('div', {className:'top'}, make('h2', {}, 'Assistant'), fresh, round('close', 'Close Assistant', () => open(false), 'round')), list, form);
   const opener = round('language', 'Open Assistant', () => open(true));
@@ -71,7 +71,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
   panel.tabIndex = -1;
   panel.setAttribute('aria-label', 'Assistant');
   list.setAttribute('role', 'log');
-  area.setAttribute('aria-label', 'Your question');
+  area.setAttribute('aria-label', 'Question');
   send.setAttribute('aria-label', 'Send');
   document.body.append(opener, panel);
 
@@ -104,7 +104,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
       try { await navigator.clipboard.writeText(german); copy.textContent = 'Copied' } catch { getSelection().selectAllChildren(text); copy.textContent = 'Press Ctrl+C' }
       setTimeout(() => { copy.textContent = 'Copy' }, 2000);
     }), text = make('span', {}, german);
-    return make('div', {className:'draft'}, make('div', {className:'copy'}, make('span', {}, 'To send'), copy), missing.length > 0 && make('p', {className:'missing'}, make('b', {}, 'They ask for, but not in your profile: '), missing.join(', ')), make('div', {}, subject && make('b', {}, subject), text), english && make('div', {}, make('b', {}, 'What it says'), english));
+    return make('div', {className:'draft'}, make('div', {className:'copy'}, make('span', {}, 'To send'), copy), missing.length > 0 && make('p', {className:'missing'}, make('b', {}, 'Required, but not in the profile: '), missing.join(', ')), make('div', {}, subject && make('b', {}, subject), text), english && make('div', {}, make('b', {}, 'Translation'), english));
   }
   function offer({do: what, job: id}){
     const job = findJob(id), [state, name, done] = DO[what] || [];
@@ -120,7 +120,7 @@ export function startAssistant({make, icon, findJob, titleOf, stateOf, show, mar
     topic.hidden = !job;
     if (job) topic.replaceChildren(make('span', {}, 'About: ' + titleOf(job)), button('All Jobs', () => { about = null; keep(); draw(); area.focus() }));
     list.replaceChildren(...talk.length ? talk.map(t => t.role === 'you' ? make('div', {className:'you'}, t.text) : make('div', {className: t.wrong ? 'wrong' : ''}, ...textOf(t.text), t.draft && draftOf(t.draft), offers(t).length > 0 && make('div', {className:'acts'}, ...offers(t))))
-      : [make('p', {className:'hello'}, job ? 'It has read this ad, your profile and your applications.' : 'It knows your jobs, your profile and your applications. It never sends or changes anything by itself.'), make('div', {className:'first'}, ...START[job ? 'job' : 'board'].map(q => button(q, () => ask(q))))]);
+      : [make('p', {className:'hello'}, job ? 'Based on this ad, the profile and the applications.' : 'Based on the jobs on the board, the profile and the applications. Nothing is sent or changed automatically.'), make('div', {className:'first'}, ...START[job ? 'job' : 'board'].map(q => button(q, () => ask(q))))]);
     if (waiting) list.append(make('div', {className:'wait'}, make('i'), make('i'), make('i')));
     down();
   }
