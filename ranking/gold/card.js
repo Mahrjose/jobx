@@ -88,7 +88,7 @@ function alerts(job){
   const out = [], trained = job.title.match(TRAINED), need = job.degree || [];
   if (job.licence || job.own_car) out.push(tag('alert', job.own_car ? 'Own Car Required' : 'Driving Licence Required', 'alert', says(job, job.licence ? 'licence' : 'own_car')));
   if (need.length) out.push(tag('alert', need.includes('master') ? 'Master Required' : need.every(d => d === 'training') ? 'Ausbildung Required' : 'Degree Required', 'alert', says(job, 'degree')));
-  else if (job.track === 'other') out.push(tag('alert', 'Other Field of Study', 'alert', `For students of ${(job.study_fields || []).join(', ')}`));
+  else if (job.track === 'other') out.push(job.study_fields?.length && !/^the title/.test(job.track_why || '') ? tag('alert', 'Other Field of Study', 'alert', `For students of ${job.study_fields.join(', ')}`) : tag('alert', 'Other Field', 'alert', job.track_why?.replace(/^./, c => c.toUpperCase()) + '.'));
   else if (trained) out.push(tag('alert', 'Trained Profession', 'alert', `“${trained[0]}” is a trained profession in Germany, even if the ad does not mention it.`));
   return out;
 }

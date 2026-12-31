@@ -21,7 +21,7 @@ export function reach(job, limit){
   const {workplace: at, km} = job, told = officeDays(job.office || job.proof?.office), office = ['hybrid', 'remote'].includes(at) ? told : null, days = office && office.days * (office.share && job.kinds?.includes('werkstudent') ? .5 : 1); // a Werkstudent works half a week
   if (!+limit || km == null || +km <= +limit || (at === 'remote' && !office)) return {far: false};
   if (!told && job.track === 'tech' && at !== 'onsite' && trainHours(job) <= HOURS) return {far: false, ask: `Ask about office days: not stated, about ${hours(trainHours(job))}`};
-  if (!office || days > FEW) return {far: true, why: `${km < +limit + 1 ? (+km).toFixed(1) : Math.round(km)} km away, the limit is ${limit}`};
+  if (!office || days > FEW) return {far: true, why: `${km < +limit + 1 ? (+km).toFixed(1) : Math.round(km)} km away${job.track === 'tech' && trainHours(job) <= HOURS ? `, about ${hours(trainHours(job))}` : ''}, the limit is ${limit}`};
   const h = trainHours(job);
   return h <= HOURS ? {far: false, few: `Office only ${often(days)}, about ${hours(h)}`} : {far: true, why: `${Math.round(km)} km away, the limit is ${HOURS} h by train`};
 }
