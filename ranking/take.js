@@ -8,7 +8,7 @@ import {reach, trainHours} from './gold/reach.js';
 import {LEVELS} from './silver/levels.js';
 
 const KIND = {werkstudent: 'werkstudent', internship: 'internship', mini: 'mini', part: 'part', full: 'full', shifts: 'shifts', short: 'holiday'};
-const NAME = {werkstudent: 'Werkstudent', internship: 'internship', mini: 'mini-job', part: 'part-time', full: 'full-time', shifts: 'single shifts', short: 'semester break job', phd: 'PhD position'}, GROUP = {service: 'service', tech: 'tech', other: 'for another field of study'};
+const NAME = {free: 'freelance', werkstudent: 'Werkstudent', internship: 'internship', mini: 'mini-job', part: 'part-time', full: 'full-time', shifts: 'single shifts', short: 'semester break job', phd: 'PhD position'}, GROUP = {service: 'service', tech: 'tech', other: 'for another field of study'};
 /** "promoter" finds "Promoterin" too, but "hr" does not find "Lehrer". */
 export const wordIn = (text, words) => (words || []).find(w => w.trim() && new RegExp(`(?<![\\p{L}\\d])${w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(text));
 
