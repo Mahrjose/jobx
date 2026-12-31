@@ -4,7 +4,10 @@ const r = String.raw;
 const NOISE = rx(r`\((?:[mwfdxi]|gn|all genders?)(?:\s*[\/|,*]\s*(?:[mwfdxi]|gn))*\)|\b[mwfdx](?:\s*[\/|]\s*[mwfdx]){1,2}\b|[:*_\/](?:in|innen|r|n)\b|\b(?:mini-?\s?job\w*|teilzeit|vollzeit|part-?time|full-?time|gesucht|ab sofort|auf|basis|in|im|als|für|und|oder|the|for|and|der|die|das|den|am|an|bei|mit|zur|zum|altstadt|innenstadt|stadtmitte|raum|umgebung|nähe|\d+\s*%?)\b`, 'gi');
 const LEGAL = rx(r`\b(?:g?gmbh|mbh|co|kg|ag|se|ug|ohg|e\.?\s?v|ltd|inc|haftungsbeschränkt|deutschland|germany|gruppe|group)\b\.?`, 'gi');
 const words = t => (t || '').toLowerCase().match(/[\p{L}\d+#]+/gu) || [];
-const titleOf = job => { const town = new Set(words(job.town)); return new Set(words((job.title || '').replace(NOISE, ' ')).filter(w => w.length > 1 && !town.has(w))) }, companyOf = job => words((job.company || '').replace(LEGAL, ' ')).join(' ');
+const WERK = rx(r`\bworking[\s-]?students?\b|\bwerkstudent(?:[:*_\/]?in(?:nen)?|en)?\b`, 'gi'); // the same word in both languages
+const titleOf = job => { const town = new Set(words(job.town)); return new Set(words((job.title || '').replace(WERK, ' werkstudent ').replace(NOISE, ' ')).filter(w => w.length > 1 && !town.has(w))) }, companyOf = job => words((job.company || '').replace(LEGAL, ' ')).join(' ');
+/** "Muster" and "Muster Care GmbH": sites shorten names. Only counts next to the same title. */
+const shorter = (a, b) => { const [x, y] = [companyOf(a), companyOf(b)].sort((p, q) => p.length - q.length); return x.length >= 4 && y.startsWith(x + ' ') };
 const common = (a, b) => [...a].filter(x => b.has(x)).length;
 
 /** How much of two texts is the same, from 0 to 1, by their fingerprints (see printOf). null if one has no text. */
@@ -32,16 +35,17 @@ export function sameJob(a, b){
   if (differ(a.town?.toLowerCase(), b.town?.toLowerCase()) || differ(a.postcode, b.postcode) || differ(street(a), street(b))) return null;
   if ((a.pay_unit === b.pay_unit && apart(a, b, 'pay')) || apart(a, b, 'hours') || differ(a.workplace === 'remote', b.workplace === 'remote') && a.town !== b.town) return null;
   if (a.kinds?.length && b.kinds?.length && !a.kinds.some(k => b.kinds.includes(k))) return null; // the same work as a mini-job and as a full-time job are two jobs
-  const text = alike(a.print, b.print), company = companyOf(a) && companyOf(a) === companyOf(b);
+  const text = alike(a.print, b.print), company = companyOf(a) && companyOf(a) === companyOf(b) || title >= .8 && shorter(a, b), translated = a.language && b.language && a.language !== b.language;
   if (title >= .6 && text >= .7) return 'nearly the same text';
-  if (title >= .6 && company && a.town && a.town === b.town && (a.source_id !== b.source_id || text >= .4)) return 'same company, title and town'; // two ads on one site are more likely two jobs
+  if (title >= .6 && company && a.town && a.town === b.town && (a.source_id !== b.source_id || text >= .4 || translated && title >= .8)) return 'same company, title and town'; // two ads on one site are more likely two jobs
   if (street(a) && street(a) === street(b) && a.pay_min != null && +a.pay_min === +b.pay_min && a.hours_min != null && +a.hours_min === +b.hours_min) return 'same title, address, pay and hours'; // an agency writes its own text
   return null;
 }
 const FACTS = ['company', 'town', 'street', 'pay_min', 'hours_min', 'german', 'workplace', 'posted_on', 'apply_until'];
 const id = j => `${j.source_id}/${j.ad_key}`;
-/** Who stands for the group: an ad that is online, not from an agency, that says the most, and was there first. */
-const order = (a, b) => b.online - a.online || a.agency - b.agency || FACTS.filter(f => b[f] != null).length - FACTS.filter(f => a[f] != null).length || String(a.first_seen).localeCompare(String(b.first_seen)) || id(a).localeCompare(id(b));
+const COPIES = new Set(['linkedin', 'indeed', 'xing']); // they mostly repeat what is on the page of the employer or on another board
+/** Who stands for the group: an ad that is online, not from an agency, not from one of the three large sites, that says the most, and was there first. */
+const order = (a, b) => b.online - a.online || a.agency - b.agency || COPIES.has(a.source_id) - COPIES.has(b.source_id) || FACTS.filter(f => b[f] != null).length - FACTS.filter(f => a[f] != null).length || String(a.first_seen).localeCompare(String(b.first_seen)) || id(a).localeCompare(id(b));
 /** [{source_id, ad_key, same_source, same_ad, why}] for every ad that another one stands for. */
 export function twins(jobs){
   const byWord = new Map(), out = [], taken = new Set(), sorted = jobs.map(j => ({...j, agency: /personal(?:dienst|vermittlung|service|management|leasing)|zeitarbeit|staffing|randstad|adecco|manpower/i.test(j.company || '')})).sort(order);
