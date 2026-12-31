@@ -2,7 +2,7 @@
 import {rx} from '../silver/text.js';
 const r = String.raw;
 const NOISE = rx(r`\((?:[mwfdxi]|gn|all genders?)(?:\s*[\/|,*]\s*(?:[mwfdxi]|gn))*\)|\b[mwfdx](?:\s*[\/|]\s*[mwfdx]){1,2}\b|[:*_\/](?:in|innen|r|n)\b|\b(?:mini-?\s?job\w*|teilzeit|vollzeit|part-?time|full-?time|gesucht|ab sofort|auf|basis|in|im|als|für|und|oder|the|for|and|der|die|das|den|am|an|bei|mit|zur|zum|altstadt|innenstadt|stadtmitte|raum|umgebung|nähe|\d+\s*%?)\b`, 'gi');
-const LEGAL = rx(r`\b(?:g?gmbh|mbh|co|kg|ag|se|ug|ohg|e\.?\s?v|ltd|inc|haftungsbeschränkt|deutschland|germany|gruppe|group)\b\.?`, 'gi');
+const LEGAL = rx(r`\b(?:g?gmbh|mbh|co|kg|ag|se|ug|ohg|e\.?\s?v|ltd|inc|haftungsbeschränkt|deutschland|germany|gruppe|group|holding|konzern)\b\.?`, 'gi');
 const words = t => (t || '').toLowerCase().match(/[\p{L}\d+#]+/gu) || [];
 const WERK = rx(r`\bworking[\s-]?students?\b|\bwerkstudent(?:[:*_\/]?in(?:nen)?|en)?\b`, 'gi'); // the same word in both languages
 const titleOf = job => { const town = new Set(words(job.town)); return new Set(words((job.title || '').replace(WERK, ' werkstudent ').replace(NOISE, ' ')).filter(w => w.length > 1 && !town.has(w))) }, companyOf = job => words((job.company || '').replace(LEGAL, ' ')).join(' ');
