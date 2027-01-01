@@ -2351,7 +2351,21 @@ async function showNow(){ const s = await updates.watch(); if (s && !s.step) now
 function pathOf(key){ return key === TABS[0][0] ? '/manage' : '/manage/' + key }
 function tabNow(){ return TABS.find(([key]) => pathOf(key) === location.pathname)?.[0] || TABS[0][0] }
 addEventListener('popstate', () => show(tabNow()));
-addEventListener('jobx-changed', () => { if (!document.activeElement?.matches('input,textarea,select')) start() });
+// Changed in another tab or on another device: this page has to know, or its next change would bring the old settings back. What is being typed right now is finished first.
+let typing = false, behind = false;
+function catchUp(){
+  if (typing){ behind = true; return }
+  const at = document.activeElement?.id;
+  behind = false;
+  start();
+  if (at && $(at) !== document.activeElement) $(at)?.focus({preventScroll: true});
+}
+const typed = () => { typing = false; if (behind) setTimeout(catchUp) };
+addEventListener('input', () => { typing = true });
+addEventListener('change', typed);
+addEventListener('focusout', typed);
+addEventListener('jobx-changed', catchUp);
+addEventListener('storage', event => { if (MINE.includes(event.key)) catchUp() });
 show(tabNow());
 start();
 if (location.hash === '#knowledge') setTimeout(() => $('knowledge').scrollIntoView({block: 'start'}), 300);
