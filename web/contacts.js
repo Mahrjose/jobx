@@ -24,8 +24,8 @@ export function contactsOf(rows, now = new Date()){
   }
   // Of a large company only the first three are offered, everybody who was written to stays.
   const offered = {}, few = out.filter(e => e.group !== 'open' || (offered[e.job] = (offered[e.job] || 0) + 1) <= 3);
-  // Who recruits for several of the jobs stands there once, and not at all if there was a message already.
-  const who = e => `${plain(e.name)}|${plain(e.company)}`, asked = new Set(few.filter(e => e.group !== 'open').map(who)), once = new Map(), kept = few.filter(e => { if (e.group !== 'open') return true; if (asked.has(who(e))) return false; const first = once.get(who(e)); if (first){ first.more = (first.more || 0) + 1; return false } once.set(who(e), e); return true });
+  // Who recruits for several of the jobs stands there once, also if one ad says "Muster" and the next "Muster-Gesellschaft", and not at all if there was a message already.
+  const who = e => `${plain(e.name)}|${plain(e.company).split(/[^\p{L}\d]+/u).find(Boolean) || ''}`, asked = new Set(few.filter(e => e.group !== 'open').map(who)), once = new Map(), kept = few.filter(e => { if (e.group !== 'open') return true; if (asked.has(who(e))) return false; const first = once.get(who(e)); if (first){ first.more = (first.more || 0) + 1; return false } once.set(who(e), e); return true });
   const by = {due: (a, b) => a.remind < b.remind ? -1 : 1, waiting: (a, b) => a.written < b.written ? 1 : -1, answered: (a, b) => a.written < b.written ? 1 : -1, open: (a, b) => (b.state === 'applied') - (a.state === 'applied')};
   return Object.fromEntries(Object.keys(by).map(g => [g, kept.filter(e => e.group === g).sort(by[g])]));
 }
