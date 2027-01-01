@@ -197,7 +197,8 @@ button.turn .ring{margin:0;font-size:18px}
 #toast span{flex:1;overflow-wrap:anywhere}
 #toast svg{width:22px;height:22px;flex:none;fill:none;stroke:light-dark(#0f8a48,#6fdc9d);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #toast.bad svg{stroke:light-dark(#c4161c,#ff8f88)}
-#toast button{background:none;border:0;color:var(--blue);font-weight:700}
+#toast button{flex:none;background:none;border:0;color:var(--blue);font-weight:700}
+#toast .shut{display:grid;place-items:center;width:40px;min-height:40px;padding:0;margin-left:-6px;border-radius:50%;color:var(--soft)}#toast .shut:hover{color:var(--ink);background:light-dark(#e9ecf1,#2a2f39)}#toast .shut svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.2}
 #asksent{position:fixed;z-index:8;right:20px;bottom:20px;width:min(380px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:14px 16px;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
 #asksent p{margin:0 0 10px;overflow-wrap:anywhere}#asksent p b,#asksent p small{display:block}#asksent p small{color:var(--soft);font-size:14px}
 #asksent div{display:flex;gap:8px}#asksent button{flex:1}#asksent .main{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0c1220)}
@@ -375,7 +376,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <dialog id="jobbox" aria-label="Job" tabindex="-1"><div id="jobinside"></div></dialog>
 <div id="tip" role="tooltip"></div>
 <div id="asksent" role="region" aria-label="Application" hidden><p></p><div><button type="button" class="main">Mark as Applied</button><button type="button">Not Yet</button></div></div>
-<div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
+<div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button" class="undo">Undo</button><button type="button" class="shut" aria-label="Close message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
 <script src="/config.js"></script>
 <script src="/sync.js"></script>
@@ -736,7 +737,7 @@ function glance(d, job){
     make('dl', {}, ...[...known, ...fill.map(key => GLANCE.find(g => g[0] === key))].map(([key, sign, name]) => {
       const [fact, extra] = d.glance[key];
       return make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: fact ? '' : 'na'}, fact || 'N/A', key === 'place' && fact && directions(job) || '', extra ? make('small', {}, extra) : ''));
-    })), window.jobx?.public ? make('p', {className:'missing'}, 'The complete text with tasks, requirements and benefits is in the original ad.') : missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
+    })), window.jobx?.public ? make('p', {className:'missing'}, 'The full job description is available in the original ad.') : missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
 }
 /** Everything about whether it is worth it, in one box like "At a Glance". What follows is only the ad. */
 const OLD_AD = 30, longTime = days => days < 60 ? `${days} days` : days < 730 ? `${Math.round(days / 30.4)} months` : `${Math.floor(days / 365)} years`;
@@ -1441,7 +1442,7 @@ function toast(text, onUndo, bad = false){
   box.classList.toggle('bad', bad);
   box.querySelector('span').textContent = text;
   undo = onUndo || null;
-  box.lastElementChild.hidden = !undo;
+  box.querySelector('.undo').hidden = !undo;
   box.querySelector('svg').style.display = text.includes('did not') ? 'none' : '';
   box.classList.remove('leave');
   box.hidden = true;
@@ -1473,7 +1474,8 @@ if (window.jobx && !window.jobx.public){
     if (now) show(job);
   }}));
 }
-$('toast').lastElementChild.addEventListener('click', () => { $('toast').hidden = true; undo?.() });
+$('toast').querySelector('.undo').addEventListener('click', () => { $('toast').hidden = true; undo?.() });
+$('toast').querySelector('.shut').addEventListener('click', () => { clearTimeout(timer); $('toast').hidden = true });
 $('filters').addEventListener('submit', e => { e.preventDefault(); if (matchMedia('(hover: none)').matches) $('q').blur() }); // puts the keyboard of a phone away
 let typing = null;
 $('filters').addEventListener('input', event => {

@@ -38,7 +38,7 @@ header a:hover{color:var(--blue)}
 #saved:empty{display:none}
 #saved::before{content:"✓" / "";display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;font-size:14px;font-weight:700;background:light-dark(#d9f3e1,#163a29);color:light-dark(#0a6a38,#8fe3b3)}
 #saved.bad::before{content:"!" / "";background:light-dark(#fde3e3,#4b2325);color:light-dark(#a80f17,#ffb1ac)}
-#saved button{margin-right:-10px}
+#saved .shut{display:grid;place-items:center;flex:none;width:36px;min-height:36px;padding:0;margin:0 -6px 0 -2px;border:0;border-radius:50%;background:none;color:var(--soft)}#saved .shut:hover{color:var(--ink);background:light-dark(#e9ecf1,#2a2f39)}#saved .shut svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 @keyframes arrive{from{opacity:0;transform:translateX(60px)}}
 .hint.bad{color:light-dark(#b3261e,#ff9d94)}
 .secret{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:12px 0 0;padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg)}
@@ -637,7 +637,9 @@ const file = async name => { if (window.jobx) return window.jobx.file(name); con
 let timer;
 /** Says in the corner what just happened, wherever the page is scrolled to. undo: takes it back. */
 function say(text, bad = false, undo = null){
-  $('saved').replaceChildren(text, ...(undo ? [quiet('Undo', () => { $('saved').replaceChildren(); undo() }, 'link')] : []));
+  const shut = make('button', {type:'button', className:'shut', ariaLabel:'Close message'}, sketch('M6 6l12 12M18 6L6 18'));
+  shut.addEventListener('click', () => { clearTimeout(timer); $('saved').replaceChildren() });
+  $('saved').replaceChildren(text, ...(undo ? [quiet('Undo', () => { $('saved').replaceChildren(); undo() }, 'link')] : []), shut);
   $('saved').classList.toggle('bad', bad);
   clearTimeout(timer);
   timer = setTimeout(() => $('saved').replaceChildren(), undo ? 8000 : bad ? 6000 : 2500);
