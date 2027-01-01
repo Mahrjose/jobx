@@ -1,5 +1,5 @@
 // How an ad wants to be answered: read from its text, without a model. Text in, data out. Used by the Application Kit and by the backend.
-const PHONE = String.raw`(?:\+\s?49|0049|\(?0(?=[\d\s/()-]*\d))[\d \t\u00a0/()–-]{6,}\d`, MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
+const PHONE = String.raw`(?!\d{1,2}[/-]\d{1,2}[/-](?:19|20)\d\d(?!\d))(?:\+\s?49|0049|\(?0(?=[\d\s/()-]*\d))[\d \t\u00a0/()–-]{6,}\d`, MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
 const ONLINE = /online|formular|button|karriere-?(?:seite|web|portal)|web-?seite|website|homepage|\bportal|(?:bewerb\w*|job)-?portal|\bform\b|\blink\b|careers? (?:page|site)|jetzt bewerben|apply now/i, APPLY = /bewerb|bewirb|appl(?:y|ication)|lebenslauf|unterlagen|upload|lade |fülle/i;
 const REACH = /bewerb|bewirb|appl(?:y|ication)|lebenslauf|melde|kontakt|contact|schreib|nachricht|message|send|schick|informier|erreich|gern|interesse|unter\b/i;
 /** Help for applicants with a disability. Its address takes no applications. */
