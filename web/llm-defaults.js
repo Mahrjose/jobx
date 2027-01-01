@@ -1,5 +1,8 @@
 // What the LLM tab starts with: providers, prompts and steps. Also used by tests/llm/compare.mjs.
 // ready: the server can already talk to it.
+import {RULES_TEXT, READ_SYSTEM, READ_USER, READ_SCHEMA, MATCH_SYSTEM, SHORT_SYSTEM, SHORT_USER, SHORT_SCHEMA, LOOKUP_SYSTEM, LOOKUP_USER, LOOKUP_SCHEMA, MATCH_USER, MATCH_SCHEMA, CV_SYSTEM, CV_SCHEMA, FILE_SYSTEM, FILE_SCHEMA, WATCH_SYSTEM, WATCH_USER, WATCH_SCHEMA, ASK_SYSTEM, ASK_USER, ASK_SCHEMA, MARKET_SYSTEM, MARKET_USER, MARKET_SCHEMA, TRANSLATE_SYSTEM, TRANSLATE_SCHEMA, TAILOR_SYSTEM, TAILOR_USER, TAILOR_SCHEMA, WRITE_SYSTEM, WRITE_USER, WRITE_SCHEMA, PREP_SYSTEM, PREP_USER, PREP_SCHEMA, COMPANY_SYSTEM, COMPANY_USER, COMPANY_SCHEMA, FINDER_SYSTEM, FINDER_USER, GROWTH_SYSTEM, GROWTH_USER, GROWTH_SCHEMA, OLD_READER, SINCE_THEN, STYLE} from './prompts.js';
+export {INDUSTRIES} from './prompts.js';
+
 export const KINDS_LLM = {
   anthropic: {name:'Anthropic (Claude)', url:'https://api.anthropic.com', secret:'ANTHROPIC_API_KEY'},
   openai: {name:'OpenAI', url:'https://api.openai.com/v1', secret:'OPENAI_API_KEY'},
@@ -7,59 +10,6 @@ export const KINDS_LLM = {
   openrouter: {name:'OpenRouter', ready: true, url:'https://openrouter.ai/api/v1', secret:'OPENROUTER_API_KEY', hint:'One key for models of many companies. Model names look like company/model.'},
   custom: {name:'Own server (OpenAI compatible)', url:'', secret:'CUSTOM_LLM_API_KEY', hint:'For LiteLLM, vLLM, Ollama and similar. It has to be reachable from the internet, not only from your computer.'}
 };
-const RULES_TEXT = 'Part of the private version.';
-const READ_SYSTEM = 'Part of the private version.';
-const READ_USER = 'Part of the private version.';
-const READ_SCHEMA = '{}';
-// Since 29 December 2026 the age of an ad counts. Saved prompts get these lines too, see SINCE_THEN.
-const AGE_MATCH = 'Part of the private version.';
-const AGE_SHORT = 'Part of the private version.';
-const VERDICTS_MATCH = 'Part of the private version.';
-const LABEL_WHY = 'Part of the private version.';
-const ALL_SHORT = 'Part of the private version.';
-const MATCH_SYSTEM = 'Part of the private version.';
-const SHORT_SYSTEM = 'Part of the private version.';
-const SHORT_USER = 'Part of the private version.';
-const SHORT_SCHEMA = '{}';
-const LOOKUP_SYSTEM = 'Part of the private version.';
-const LOOKUP_USER = 'Part of the private version.';
-const LOOKUP_SCHEMA = '{}';
-const MATCH_USER = 'Part of the private version.';
-const MATCH_SCHEMA = '{}';
-const CV_SYSTEM = 'Part of the private version.';
-const CV_SCHEMA = '{}';
-const FILE_SYSTEM = 'Part of the private version.';
-const FILE_SCHEMA = '{}';
-const WATCH_SYSTEM = 'Part of the private version.';
-const WATCH_USER = 'Part of the private version.';
-const WATCH_SCHEMA = '{}';
-const ASK_SYSTEM = 'Part of the private version.';
-const ASK_USER = 'Part of the private version.';
-const ASK_SCHEMA = '{}';
-const MARKET_SYSTEM = 'Part of the private version.';
-const MARKET_USER = 'Part of the private version.';
-const MARKET_SCHEMA = '{}';
-const TRANSLATE_SYSTEM = 'Part of the private version.';
-const TRANSLATE_SCHEMA = '{}';
-const TAILOR_SYSTEM = 'Part of the private version.';
-const TAILOR_USER = 'Part of the private version.';
-const T_ = {type: 'string'}, LIST_ = {type: 'array', items: T_}, OBJ_ = props => ({type: 'object', properties: props, required: Object.keys(props)}), ROWS_ = props => ({type: 'array', items: OBJ_(props)});
-const TAILOR_SCHEMA = '{}';
-const WRITE_SYSTEM = 'Part of the private version.';
-const WRITE_USER = 'Part of the private version.';
-const WRITE_SCHEMA = '{}';
-const PREP_SYSTEM = 'Part of the private version.';
-const PREP_USER = 'Part of the private version.';
-const PREP_SCHEMA = '{}';
-export const INDUSTRIES = ['Retail', 'Food & Bakery', 'Hospitality & Events', 'Health & Care', 'Staffing', 'Logistics & Transport', 'Cleaning & Facility', 'IT & Software', 'Telecom & Internet', 'Manufacturing', 'Construction & Trades', 'Finance & Insurance', 'Public Sector & Research', 'Education', 'Energy & Environment', 'Media & Marketing', 'Professional Services', 'Leisure & Sports', 'Security', 'Real Estate', 'Non-Profit'];
-const COMPANY_SYSTEM = 'Part of the private version.';
-const COMPANY_USER = 'Part of the private version.';
-const COMPANY_SCHEMA = '{}';
-const FINDER_SYSTEM = 'Part of the private version.';
-const FINDER_USER = 'Part of the private version.';
-const GROWTH_SYSTEM = 'Part of the private version.';
-const GROWTH_USER = 'Part of the private version.';
-const GROWTH_SCHEMA = '{}';
 /** The models one can pick in the Application Kit, besides those of the LLM tab: id, name, dollars for a million tokens in and out (OpenRouter, 30 December 2026). Only for the estimate, the real cost comes with each answer. */
 export const WRITERS = [['anthropic/claude-sonnet-5.6', 'Claude Sonnet 5.6', 2, 10], ['anthropic/claude-haiku-5.5', 'Claude Haiku 5.5', 0.1, 0.5], ['anthropic/claude-opus-5.6', 'Claude Opus 5.6', 4, 20], ['google/gemini-4-neon', 'Gemini 4 Neon', 3, 15], ['openai/gpt-6.3-astra', 'GPT-6.3 Astra', 8, 40], ['mistralai/mistral-5-flash', 'Mistral 5 Flash', 0.084, 0.24], ['deepseek/deepseek-v4.1-flash-1214', 'DeepSeek 4.1 Flash', 0.015, 0.06]];
 // Reading is a lot of simple work, so a cheap model does it. Deciding is little work that has to be good.
@@ -142,12 +92,6 @@ export function jobValue(job, field){
   return String(job[field] ?? 'not stated');
 }
 
-/** "Parse CV" and "Read Added Files" were saved without instructions before they worked. Those get ours, your own stay. The Reader has a new task since 28 December 2026: its old prompt is kept as a version. */
-const OLD_READER = []; // sentences of our earlier prompts
-/** Sentences of our earlier prompts and what they say since 29 December 2026. A saved prompt gets the new ones, his own words stay. */
-const SINCE_THEN = {};
-/** Since 31 December 2026 every text on the board is professional and neutral. The sentences about the style in saved prompts are replaced, everything else in them stays. */
-const STYLE = {};
 function styled(step){
   const system = (STYLE[step.key] || []).reduce((text, [before, now]) => text.replace(before, () => now), step.system || '');
   return system === (step.system || '') ? step : {...step, system, versions: [{at: '2026-12-31T01:00:00Z', system: step.system, user: step.user, note: 'before the professional style'}, ...(step.versions || [])].slice(0, 20)};
