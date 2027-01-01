@@ -12,7 +12,7 @@ export function contactsOf(rows, now = new Date()){
   for (const r of rows){
     const about = {job: r.job, title: r.title || 'Job no longer available', company: r.company || '', state: r.state, track: r.track}, seen = new Set(), written = r.written || [];
     const people = [...(r.named?.name ? [{...r.named, name: r.named.name, phone: r.named.phone || r.phone, email: r.named.email || r.email, named: true}] : []), ...[...(r.people || [])].sort((a, b) => !!b.named - !!a.named || BOSS.test(b.headline) - BOSS.test(a.headline))];
-    for (const p of people){
+    for (const p of people.filter(p => !p.tie || p.named)){ // possible referrals are only listed once they were written to
       const key = plain(p.name), last = key.split(' ').at(-1), same = [...seen].find(k => k === key || k.split(' ').at(-1) === last && (k.split(' ').length === 1 || key.split(' ').length === 1));
       if (!key) continue;
       if (same){ const known = out.find(e => e.job === r.job && plain(e.name) === same); for (const k of ['phone', 'email', 'linkedin', 'xing', 'headline', 'whatsapp']) if (known) known[k] ||= p[k]; continue }

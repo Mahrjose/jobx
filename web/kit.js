@@ -1,6 +1,6 @@
 // The Application Kit: how to apply for one job, a CV, a cover letter, an email and a message for it, and the preparation in three steps (prep.js). The backend writes them (server/kit.js), here they are shown, changed, saved and downloaded.
 // It never sends anything. The buttons only open Gmail, the mail app or the messenger with the text in it.
-import {CHANNELS, howToApply, international, isMobile, nearby, nextSteps, peopleSearch, shortCompany} from '/apply.js';
+import {CHANNELS, howToApply, international, isMobile, nearby, networkSearch, nextSteps, peopleSearch, sharedSearch, shortCompany} from '/apply.js';
 import {ring, working} from '/busy.js';
 import {pdfText} from '/parse.js';
 import {LLM_START, WRITERS, jobValue} from '/llm-defaults.js';
@@ -35,7 +35,7 @@ const about = (kind, a, b) => { const cost = kind === 'cv' || kind === 'prep' ? 
 
 /** tools: {make, dialog, stage(job): new, saved, applied or interview, applied(job): marks it, detail(job): with everything the ad says, state(job): in words, title(job), apply(job): {email, phone, person}, inside(job): {people, company}, what the pipelines know, language(job), interview(job): its date, true without one, null if there is none}. Returns open(job, tab). */
 export function applicationKit({make, dialog, title, apply, inside = () => ({people: [], company: {}}), language, interview = () => null, stage = () => '', applied = () => {}, detail = job => job, load = async () => {}, state = () => '', logo = () => ''}){
-  let job = null, how = null, tab = 'apply', drafts = {}, contact = {...EMPTY}, options = {}, busy = null, started = 0, message = '', wrong = false, loading = false, known = {people: [], company: {}}, looking = false, broken = false; // broken: the saved documents could not be loaded, so nothing may be saved over them
+  let job = null, how = null, tab = 'apply', drafts = {}, contact = {...EMPTY}, options = {}, busy = null, started = 0, message = '', wrong = false, loading = false, known = {people: [], company: {}}, looking = false, asking = false, broken = false; // broken: the saved documents could not be loaded, so nothing may be saved over them
   const texts = new Map(), waits = {}; // the text of each CV, and what is about to be saved
   const pic = d => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); e.append(p); return e };
   const button = (text, icon, run, props) => { const b = make('button', {type: 'button', ...props}, icon && pic(PATHS[icon]), text); b.addEventListener('click', run); return b };
@@ -55,9 +55,13 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   const plainName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
   /** The contact of the ad together with what was found about it, or the first person who recruits for the company. */
   const contactOfAd = () => { const found = known.people.find(p => p.named) || (how.person && known.people.find(p => plainName(p.name) === plainName(how.person.name))); return how.person || found ? {...found, ...Object.fromEntries(Object.entries(how.person || {}).filter(([, v]) => v))} : null };
-  const others = () => { const mine = contactOfAd(); return nearby(known.people.filter(p => !p.named && (p.linkedin || p.xing) && plainName(p.name) !== plainName(mine?.name))).slice(0, 3) };
+  const others = () => { const mine = contactOfAd(); return nearby(known.people.filter(p => !p.named && !p.tie && (p.linkedin || p.xing) && plainName(p.name) !== plainName(mine?.name))).slice(0, 3) };
+  /** People at the company who have something in common with the profile. They are only looked for after a click. The closest first. */
+  const TIES = {school: p => `Studied at ${p.tie_at}.`, employer: p => `Worked at ${p.tie_at}.`, team: () => 'Similar work at the company.'}, NEAR = Object.keys(TIES), shared = kind => [...new Set((read('jobx-settings')?.profile?.[kind === 'school' ? 'education' : 'experience'] || []).map(e => String(e?.[kind === 'school' ? 'school' : 'company'] || '').trim()).filter(s => s.length > 2))].slice(0, 3);
+  const referrals = () => known.people.filter(p => TIES[p.tie] && !p.named && (p.linkedin || p.xing)).sort((a, b) => NEAR.indexOf(a.tie) - NEAR.indexOf(b.tie)).slice(0, 8), whom = p => ({name: p.name, tie: p.tie, tie_at: p.tie_at, linkedin: p.linkedin, xing: p.xing});
+  const sentTo = () => drafts.whatsapp?.options?.to;
   /** Where a message on LinkedIn or XING goes: the profile if it is known, else a search. */
-  const profileOn = channel => [contactOfAd(), ...others()].find(p => p?.[channel])?.[channel];
+  const profileOn = channel => sentTo() ? sentTo()[channel] : [contactOfAd(), ...others()].find(p => p?.[channel])?.[channel];
   /** The channel to start with: what the ad offers, else LinkedIn for tech and larger places, WhatsApp only if there is a mobile number. */
   const firstChannel = () => how.ways.includes('whatsapp') || isMobile(how.phone) ? 'whatsapp' : 'linkedin';
   const numberFor = (channel, {whatsapp, phone} = how) => channel === 'whatsapp' ? whatsapp || (isMobile(phone) ? phone : '') : whatsapp && isMobile(whatsapp) ? whatsapp : isMobile(phone) ? phone : '';
@@ -103,7 +107,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
       const cv = await textOf(o.cv);
       if (cv.length < 80 && kind === 'cv') throw new Error('The selected CV contains no readable text. Export it as a PDF from Word or Google Docs.');
       if (!contact.name && !contact.email){ contact = {...contactOf(cv, read('jobx-settings')?.profile?.links || '')}; keep('contact', contact, '') }
-      const turn = o.turn + 1, {doc, changes, missing, unsure, removed, model, instead, cost} = await window.jobx.api('kit', {kind, job: about.id, cv, language: o.language, model: o.model, tone: o.tone, length: o.length, points: o.points, channel: o.channel, turn});
+      const turn = o.turn + 1, {doc, changes, missing, unsure, removed, model, instead, cost} = await window.jobx.api('kit', {kind, job: about.id, cv, language: o.language, model: o.model, tone: o.tone, length: o.length, points: o.points, channel: o.channel, turn, ...(o.to && {to: o.to})});
       const own = here() ? drafts : mine, made = {doc, changes, missing, unsure, removed, model, instead, cost, ...(kind === 'email' && {to: own.email?.to ?? way.email}), ...(kind === 'whatsapp' && {to: o.channel === own.whatsapp?.options?.channel && own.whatsapp.to || numberFor(o.channel, way)}), at: new Date().toISOString(), ...(kind === 'prep' && {progress: freshOf(own.prep?.progress)}), source: kind === 'cv' ? cv : undefined, options: {...o, turn}};
       if (!here()) await window.jobx.drafts.keep(about.id, kind, made); // the window shows another job by now
       else { drafts[kind] = made; options[kind] = {...made.options}; keep(kind) }
@@ -185,6 +189,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     return make('div', {className: 'kside'}, make('h3', {}, pic(PATHS.tune), 'Options'),
       select('Based on', cvs().map(c => [c.id, c.name]), o.cv, v => { o.cv = v }, true),
       select('Language', [['en', 'English'], ['de', 'German']], o.language, v => { o.language = v }),
+      tab === 'whatsapp' && (o.to || referrals().length > 0) && select('Recipient', [['', contactOfAd()?.name || 'Recruiter'], ...[...referrals(), ...(o.to && !referrals().some(p => p.name === o.to.name) ? [o.to] : [])].map(p => [p.name, `${p.name} (Referral)`])], o.to?.name || '', v => { const p = referrals().find(x => x.name === v); o.to = p ? whom(p) : null; if (p) o.channel = p.linkedin ? 'linkedin' : 'xing'; message = ''; wrong = false; draw() }, true),
       tab === 'whatsapp' && select('Send Via', CHANNELS, o.channel, v => { o.channel = v; draw() }, true),
       select('Model', known.map(priced), known.some(([id]) => id === o.model) ? o.model : known[0][0], v => { o.model = v; localStorage.setItem('jobx-kit-models', JSON.stringify({...read('jobx-kit-models'), [tab]: v})) }, true),
       written && select('Tone', [['natural', 'Natural'], ['formal', 'Formal'], ['brief', 'Brief']], o.tone, v => { o.tone = v }),
@@ -224,7 +229,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
       const channel = channelOf(d), name = CHANNELS.find(c => c[0] === channel)?.[1];
       if (byNumber(channel)) out.push(link(`Open ${name}`, 'open', () => wrote(channel, d.to) || chatLink(channel, d.to, plain(d))));
       // These two take no text in an address, so it waits in the clipboard.
-      else if (channel !== 'other') out.push(link(`Copy and Open ${name}`, 'open', () => { const profile = profileOn(channel); wrote(channel); copy(profile ? `Copied. The message can be pasted into the ${name} profile.` : `Copied. ${name} opens with a search, the message can be pasted there.`); return profile || peopleSearch(channel, how.person, job.company) }));
+      else if (channel !== 'other') out.push(link(`Copy and Open ${name}`, 'open', () => { const profile = profileOn(channel); wrote(channel); copy(profile ? `Copied. The message can be pasted into the ${name} profile.` : `Copied. ${name} opens with a search, the message can be pasted there.`); return profile || peopleSearch(channel, sentTo() || how.person, job.company) }));
     }
     return out;
   }
@@ -239,8 +244,8 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   /** What has to be known before this one is sent. */
   function hint(d){
     if (tab === 'whatsapp'){
-      const now = opt(tab).channel, was = channelOf(d), name = id => CHANNELS.find(c => c[0] === id)?.[1];
-      return now !== was ? `Written for ${name(was)}. Regenerate to adapt it to ${name(now)}.` : byNumber(was) && !d.to ? 'The ad names no mobile number.' : was === 'whatsapp' && !how.ways.includes('whatsapp') ? 'The ad does not mention WhatsApp.' : '';
+      const now = opt(tab).channel, was = channelOf(d), name = id => CHANNELS.find(c => c[0] === id)?.[1], to = opt(tab).to?.name;
+      return to !== d.options?.to?.name ? `Written for ${d.options?.to?.name || 'the contact of the job'}. Regenerate to adapt it${to ? ` to ${to}` : ''}.` : now !== was ? `Written for ${name(was)}. Regenerate to adapt it to ${name(now)}.` : byNumber(was) && !d.to ? 'The ad names no mobile number.' : was === 'whatsapp' && !how.ways.includes('whatsapp') ? 'The ad does not mention WhatsApp.' : '';
     }
     if (tab === 'email') return how.refused.includes('email') ? 'The ad does not accept applications by email.' : d.to ? 'The CV has to be attached before sending.' : 'The ad names no email address.';
     return 'Click any text to edit it.';
@@ -252,8 +257,8 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     return a;
   }
   /** A message was opened to be sent: it is noted for Insights → Contacts, with a reminder in a week. A name that is not known is the address or the recruiter. */
-  const wrote = (channel, to = '') => { const p = contactOfAd(), name = channel === 'linkedin' || channel === 'xing' ? (p?.[channel] ? p : others().find(x => x[channel]) || p)?.name : p?.name; window.jobx?.outreach?.wrote(job.id, name || to || 'Recruiter', channel).catch(() => {}) };
-  const go = (to, channel) => () => { tab = to; message = ''; wrong = false; if (channel) opt(to).channel = channel; draw() };
+  const wrote = (channel, to = '') => { const p = contactOfAd(), name = tab === 'whatsapp' && sentTo() ? sentTo().name : channel === 'linkedin' || channel === 'xing' ? (p?.[channel] ? p : others().find(x => x[channel]) || p)?.name : p?.name; window.jobx?.outreach?.wrote(job.id, name || to || 'Recruiter', channel).catch(() => {}) };
+  const go = (to, channel, person = null) => () => { tab = to; message = ''; wrong = false; if (channel) Object.assign(opt(to), {channel, to: person}); draw() };
   /** The first page: what the ad asks for, who can be written to, and its own words. */
   function applyView(){
     const {links, said, questions} = how, person = contactOfAd(), firm = known.company || {}, more = others(), company = shortCompany(job.company), row = (icon, name, text, badge, ...acts) => make('div', {className: 'kstep'}, make('span', {className: 'kicon'}, pic(PATHS[icon] || TABS.find(t => t[0] === icon)[2])), make('div', {}, make('b', {}, name, badge && make('i', {}, badge)), make('p', {}, text)), make('div', {className: 'kacts'}, ...acts.filter(Boolean)));
@@ -269,13 +274,20 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
       looking && make('div', {className: 'kstep klook', role: 'status'}, ring(), make('p', {}, 'Searching for work profiles and company pages.')),
       !person && !more.length && !looking && company && row('person', 'Recruiter', `The ad names no contact, and no recruiter of ${company} was found.`, '', button('Write Message', null, go('whatsapp', 'linkedin')), link('Search on LinkedIn', 'open', () => peopleSearch('linkedin', null, job.company), '')),
       ...links.filter(l => ![person, ...more].some(p => p && [p.linkedin, p.xing].includes(l)) && !(firm.links || []).includes(l)).map(l => row('person', /\/in\/|\/profile\//.test(l) ? 'Profile Linked in the Ad' : `${company || 'Company'} on ${/xing/.test(l) ? 'XING' : 'LinkedIn'}`, l.replace(/^https?:\/\/(?:www\.)?/, ''), '', link('Open', 'open', () => l, '')))].filter(Boolean);
+    // Somebody inside who can pass an application on. Found only on request, and only for jobs of his own field. LinkedIn knows the own connections, jobx does not.
+    const near = referrals(), ties = shared('school'), searches = [link('My Network on LinkedIn', 'open', () => networkSearch(job.company), ''), ...ties.map(s => link(`Alumni: ${s}`, 'open', () => sharedSearch(s, job.company), ''))];
+    const inner = !window.jobx?.api || !company || job.track !== 'tech' ? [] : [
+      ...near.map(p => row('person', p.name, [p.headline && `${p.headline.replace(/\.$/, '')}.`, TIES[p.tie](p)].filter(Boolean).join(' '), '', button('Write Message', null, go('whatsapp', p.linkedin ? 'linkedin' : 'xing', whom(p))), ...profiles(p))),
+      asking ? make('div', {className: 'kstep klook', role: 'status'}, ring(), make('p', {}, 'Searching for alumni, former colleagues and similar roles.'))
+        : known.searched ? row('firm', near.length ? 'More People' : 'No Public Profiles Found', `${near.length ? 'Found by a web search.' : `The web search found nobody at ${company} with a shared background.`} LinkedIn shows own connections and more alumni after signing in.`, '', ...searches)
+        : row('firm', 'Find a Referral', `Alumni, former colleagues and people in similar roles at ${company}. A referral from inside can move an application forward.`, '', button('Find People', null, findReferrals, {className: 'main'}), ...searches)];
     // The company itself: LinkedIn first, then its website and the rest.
     const web = u => /^https?:\/\//.test(u || '') ? u : u && /^[\w-]+(?:\.[\w-]+)+/.test(u) ? `https://${u}` : '', named = [[/linkedin\.com/, 'LinkedIn'], [/xing\.com/, 'XING'], [/instagram\.com/, 'Instagram'], [/facebook\.com|fb\.com/, 'Facebook'], [/youtube\.com/, 'YouTube'], [/kununu\.com/, 'kununu'], [/tiktok\.com/, 'TikTok']];
     const pages = [...(firm.links || []).map(l => [named.find(([p]) => p.test(l))?.[1], web(l)]).filter(([n, l]) => n && l), ['Website', web(firm.website)], ['Career Page', web(firm.careers)]].filter(([, l]) => l).sort(([a], [b]) => (b === 'LinkedIn') - (a === 'LinkedIn') || (b === 'Website') - (a === 'Website') || (b === 'Career Page') - (a === 'Career Page')).filter(([n], i, all) => all.findIndex(x => x[0] === n) === i);
     const numbers = [firm.whatsapp && international(firm.whatsapp) && link('WhatsApp', 'whatsapp', () => chatLink('whatsapp', firm.whatsapp, ''), ''), firm.phone && international(firm.phone) && link('Call', 'call', () => `tel:+${international(firm.phone)}`, '')].filter(Boolean);
     const about = (pages.length || numbers.length) && row('firm', firm.name || job.company, [firm.about?.replace(/\.\s*$/, ''), firm.address, firm.phone, firm.email].filter(Boolean).join(' · '), '', ...pages.map(([n, l]) => link(n, 'open', () => l, '')), ...numbers);
     const quotes = (name, list) => list.length > 0 && [make('h3', {}, name), ...list.map(t => make('blockquote', {}, t))];
-    return make('div', {className: 'kapply'}, make('h3', {}, 'Next Steps'), ...steps, ...(people.length ? [make('h3', {}, 'People to Contact'), ...people] : []), ...(about ? [make('h3', {}, 'Company'), about] : []), ...(quotes('What the Ad Says', said) || []), ...(quotes('For Questions', questions) || []));
+    return make('div', {className: 'kapply'}, make('h3', {}, 'Next Steps'), ...steps, ...(people.length ? [make('h3', {}, 'People to Contact'), ...people] : []), ...(inner.length ? [make('h3', {}, 'Referrals'), ...inner] : []), ...(about ? [make('h3', {}, 'Company'), about] : []), ...(quotes('What the Ad Says', said) || []), ...(quotes('For Questions', questions) || []));
   }
   let shownTab = null;
   function draw(){
@@ -291,14 +303,22 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   }
   /** One look for what is still missing. The answer is kept in the database, so the next time it is there at once. */
   async function look(which){
-    try { const found = await window.jobx.api('contacts', {job: which.id}); if (job === which && found?.people) known = {people: found.people, company: {...known.company, ...found.company}} } catch { /* what is known already stays */ }
+    try { const found = await window.jobx.api('contacts', {job: which.id}); if (job === which && found?.people) known = {people: found.people, searched: found.searched, company: {...known.company, ...found.company}} } catch { /* what is known already stays */ }
     if (job !== which) return;
     looking = false;
     if (dialog.open && (tab === 'apply' || (isPrep(tab) && !writing()))) draw();
   }
+  async function findReferrals(){
+    const which = job;
+    asking = true; tell(''); draw();
+    try { const found = await window.jobx.api('contacts', {job: which.id, referrals: true}); if (job === which && found?.people){ known = {...known, people: found.people, searched: found.searched}; if (!found.searched) tell('The search is not available right now.', true) } } catch (error){ if (job === which) tell(error.message, true) }
+    if (job !== which) return;
+    asking = false;
+    if (dialog.open && tab === 'apply') draw();
+  }
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() });
   async function open(which, first = 'apply'){
-    job = which; how = wayOf(which); tab = first === 'prep' ? 'day' : first; shownTab = null; prep.reset(); drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; known = inside(which); looking = !!window.jobx?.api; broken = false;
+    job = which; how = wayOf(which); tab = first === 'prep' ? 'day' : first; shownTab = null; prep.reset(); drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; known = inside(which); looking = !!window.jobx?.api; asking = false; broken = false;
     draw(); if (!dialog.open) dialog.showModal();
     look(which);
     try { const {contact: head, ...rest} = await window.jobx.drafts.of(which.id); if (job !== which) return; drafts = rest; if (head) contact = {...EMPTY, ...head} } catch { if (job === which) broken = true }
