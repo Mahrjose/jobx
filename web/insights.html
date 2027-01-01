@@ -128,8 +128,8 @@ const stats = rows => `<dl class="stats">${rows.map(([name, value, more]) => `<d
 const bars = (rows, most = Math.max(1, ...rows.map(r => r[1])), unit = '') => `<div class="bars">${rows.map(([name, n, blue]) => `<span>${esc(name)}</span><span class="b"><i class="${blue ? '' : 'm'}" style="width:${n ? Math.max(1, n / most * 78).toFixed(1) : 0}%"></i><em>${n}${unit}</em></span>`).join('')}</div>`;
 /** rows: [name, all of them, the blue ones among them] */
 function split(rows, blue, grey){
-  const most = Math.max(1, ...rows.map(r => r[1])), wide = n => (n / most * 70).toFixed(1);
-  return `<div class="bars">${rows.map(([name, n, part]) => `<span>${esc(name)}</span><span class="b" title="${esc(`${name}: ${n}, ${part} ${blue.toLowerCase()}`)}"><span class="two" style="width:${wide(n)}%">${part ? `<i style="width:${(part / n * 100).toFixed(1)}%"></i>` : ''}${n > part ? '<i class="m" style="flex:1"></i>' : ''}</span><em>${part} / ${n}</em></span>`).join('')}</div>` + legend(blue, grey);
+  const most = Math.max(1, ...rows.map(r => r[1])), wide = n => (n / most).toFixed(3); // the numbers beside the bar always fit
+  return `<div class="bars">${rows.map(([name, n, part]) => `<span>${esc(name)}</span><span class="b" title="${esc(`${name}: ${n}, ${part} ${blue.toLowerCase()}`)}"><span class="two" style="width:calc(min(70%, 100% - 92px) * ${wide(n)})">${part ? `<i style="width:${(part / n * 100).toFixed(1)}%"></i>` : ''}${n > part ? '<i class="m" style="flex:1"></i>' : ''}</span><em>${part} / ${n}</em></span>`).join('')}</div>` + legend(blue, grey);
 }
 const legend = (blue, grey) => `<p class="legend"><span><i></i>${blue}</span><span><i class="m"></i>${grey}</span></p>`;
 const chart = (width, height, label, body) => `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}">${body}</svg>`;
