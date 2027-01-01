@@ -12,7 +12,8 @@ const NAME = {free: 'freelance', werkstudent: 'Werkstudent', internship: 'intern
 /** "promoter" finds "Promoterin" too, but "hr" does not find "Lehrer". */
 export const wordIn = (text, words) => (words || []).find(w => w.trim() && new RegExp(`(?<![\\p{L}\\d])${w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(text));
 
-const NOT_YET = 'The distance is not known yet', THESIS = /stud(?:ent|ierende)|abschlussarbeit|(?:master|bachelor)[\s-]?arbeit|\bthesis\b/i;
+export const NOT_YET = 'The distance is not known yet';
+const THESIS = /stud(?:ent|ierende)|abschlussarbeit|(?:master|bachelor)[\s-]?arbeit|\bthesis\b/i;
 /** The part of the filter that only needs the title and the company, so the ad doesn't have to be opened. Returns the reason, or null. */
 export function byWords({title, company}, take){
   if (!title || !take) return null;

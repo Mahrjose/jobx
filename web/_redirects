@@ -14,8 +14,8 @@
 /manage/llm /manage 200
 /manage/notifications /manage 200
 /manage/extension /manage 200
-/manage/data /manage 200
-/manage/backup /manage 200
+/manage/data /manage 302
+/manage/backup /manage 302
 /insights/you /insights 200
 /insights/companies /insights 200
 /insights/contacts /insights 200
