@@ -493,6 +493,8 @@ h2{display:flex;align-items:center;gap:10px}
   <div class="card">
     <h2>Priorities</h2>
     <div id="weights" style="margin-top:8px"></div>
+    <label class="tick" style="margin-top:14px"><input type="checkbox" id="learn">Learn from saved, applied and hidden jobs</label>
+    <p class="hint">Jobs with the same skills, words or employer move up or down by at most 8 points. The reason is shown on the card.</p>
   </div>
   <div class="card">
     <h2><label for="wishes">Additional Preferences</label></h2>
@@ -657,7 +659,7 @@ function save(){
 // Plain fields: [id, part of the settings, whether it is a number]
 const FIELDS = [['active', null], ['every','scan',1], ['from','scan',1], ['to','scan',1],
   ...['about','extra'].map(id => [id, 'profile']), ['hours','profile',1], ['licence','profile'], ['remote','profile'],
-  ...['german','km','pay','notraining','nolicence','nonight','noweekend','wishes'].map(id => [id, 'rules'])];
+  ...['german','km','pay','notraining','nolicence','nonight','noweekend','learn','wishes'].map(id => [id, 'rules'])];
 // The Matching tab shows one of its two sets at a time.
 let kind = 'service';
 const group = part => part === 'rules' ? settings.match[kind] : part ? settings[part] : settings;

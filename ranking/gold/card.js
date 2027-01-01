@@ -5,6 +5,7 @@ import {rx, timeOf} from '../silver/text.js';
 import {cefr} from '../silver/levels.js';
 import {companyOf} from './company.js';
 import {estimate} from './estimate.js';
+import {doubtOf} from './doubt.js';
 import {checksOf, extraDetails} from './extra.js';
 import {germanOf} from './german.js';
 import {sections} from './sections.js';
@@ -85,7 +86,8 @@ function languages(job){
   return out;
 }
 function alerts(job){
-  const out = [], trained = job.title.match(TRAINED), need = job.degree || [];
+  const out = [], trained = job.title.match(TRAINED), need = job.degree || [], doubt = doubtOf(job);
+  if (doubt) out.push(tag('alert', doubt.level === 'high' ? 'Possible Fake Job' : 'Check the Employer', 'alert', `${doubt.why.join('\n')}\nNo money, bank details or ID copies should be sent before a contract is signed.`));
   if (job.licence || job.own_car) out.push(tag('alert', job.own_car ? 'Own Car Required' : 'Driving Licence Required', 'alert', says(job, job.licence ? 'licence' : 'own_car')));
   if (need.length) out.push(tag('alert', need.includes('master') ? 'Master Required' : need.every(d => d === 'training') ? 'Ausbildung Required' : 'Degree Required', 'alert', says(job, 'degree')));
   else if (job.track === 'other') out.push(job.study_fields?.length && !/^the title/.test(job.track_why || '') ? tag('alert', 'Other Field of Study', 'alert', `For students of ${job.study_fields.join(', ')}`) : tag('alert', 'Other Field', 'alert', job.track_why?.replace(/^./, c => c.toUpperCase()) + '.'));
@@ -108,7 +110,7 @@ export function toCard(job, others, year = new Date().getUTCFullYear()){
   const parted = sections({title: job.title, text}), {glance: more, ...extra} = extraDetails(job, parted);
   return {
     title: job.title, company, url: job.url || '', place, city, exact: !!job.street && job.near === 'street', address: job.street ? [job.street, [job.postcode, job.town].filter(Boolean).join(' ')].filter(Boolean).join(', ') : null, remote, home_office: job.workplace === 'hybrid',
-    pay: monthly, hours, german: job.german, licence: !!(job.licence || job.own_car), night, weekend, specialized: warn.some(a => !/Licence|Car/.test(a.text)), posted: job.posted_on, posted_at: timeOf(job.posted_raw), ends: job.apply_until, start: job.starts_on, contract: null,
+    pay: monthly, hours, german: job.german, licence: !!(job.licence || job.own_car), night, weekend, specialized: warn.some(a => !/Licence|Car|Fake|Check the/.test(a.text)), posted: job.posted_on, posted_at: timeOf(job.posted_raw), ...(job.crowd && {crowd: {n: +job.crowd.applicants, at: job.crowd.at, on: job.crowd.on}}), ends: job.apply_until, start: job.starts_on, contract: null,
     tags, alerts: warn, estimate: estimate({pay: monthly, hours, mini: (job.kinds || []).includes('mini')}, year), sections: parted,
     details: {
       ...extra, checks: checksOf(job), way: howToApply([job.text, job.url].filter(Boolean).join('\n')), // from the whole ad: the sections leave out headings like "Ansprechpartner"

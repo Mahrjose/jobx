@@ -1,7 +1,9 @@
 // Silver -> gold: how well a job fits the profile. Plain arithmetic, no LLM. It takes one job and his settings and returns the ranking, and knows no source and no database.
 // Every question ("factor") gets a value from 0 to 1, or null if the ad doesn't say. The weights of the Matching tab decide how much each one counts.
 // Nothing is ever left out: what breaks a rule of "Never Suggest" or "Looking For" sinks to the bottom, with the reason.
+import {doubtOf} from './doubt.js';
 import {germanOf} from './german.js';
+import {leaning, tasteOf} from './taste.js';
 import {reach} from './reach.js';
 import {filled} from './same.js';
 import {skillsIn} from '../silver/skills.js';
@@ -9,7 +11,7 @@ import {LEVELS, cefr} from '../silver/levels.js';
 import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
-export const RANKING = 30;
+export const RANKING = 31;
 const TALK = .7, OPEN = .85, ASK = .75; // what is left of the fit if the work needs far more German than he speaks, if a side job names neither its type nor its hours, and if a far job doesn't say how often the office is needed
 const TOP = 50, SUNK = .2, UNKNOWN = .4, PRIORITY = [0, 10, 20]; // the fit of a top match, what is left of a sunk one, what an unknown answer counts, and what a job from a board with a high or the highest priority gets on top in the order
 /** What is left of a job in the order after so many days. Two days are free, in between it is a straight line. Early applications have the best chances. */
@@ -29,14 +31,14 @@ const between = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), mean
 const level = l => LEVELS.indexOf(l), days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 
 /** What the ranking needs to know about him, worked out once per run. */
-export function person({profile = {}, match = {}}, today){
+export function person({profile = {}, match = {}, marks = []}, today){
   const month = s => { const [y, m = 1] = String(s).split('-').map(Number); return y * 12 + m }, spans = (profile.experience || []).filter(e => e.from && (e.now || e.to)).map(e => [month(e.from), e.now ? month(today) : month(e.to) + 1]).sort((a, b) => a[0] - b[0]);
   let worked = 0, until = 0;
   for (const [from, to] of spans){ worked += Math.max(0, to - Math.max(from, until)); until = Math.max(until, to) }
   const degrees = (profile.education || []).filter(e => !e.now).map(e => e.degree);
   return {
     rules: Object.fromEntries(['service', 'tech'].map(k => [k, {...START[k], ...match[k], weights: {...START[k].weights, ...match[k]?.weights}}])),
-    kinds: profile.kinds || [], remote: profile.remote !== false, times: {free: profile.free || {}, uni: profile.uni || {}, busy: profile.busy || {}},
+    taste: tasteOf(marks), kinds: profile.kinds || [], remote: profile.remote !== false, times: {free: profile.free || {}, uni: profile.uni || {}, busy: profile.busy || {}},
     german: profile.languages?.find(l => /german|deutsch/i.test(l.name))?.level || null, years: worked / 12, bachelor: degrees.some(d => ['bachelor', 'master', 'phd', 'diploma'].includes(d)), master: degrees.some(d => ['master', 'phd', 'diploma'].includes(d)),
     skills: skillsIn([...(profile.skills || []), ...(profile.experience || []).map(e => e.skills), ...(profile.projects || []).map(e => e.skills)].join('\n')), today
   };
@@ -154,9 +156,13 @@ export function rank(job, me){
   if ((free || job.kinds.includes('internship')) && job.hours_min == null && !job.load && !length) bad.push([1, 'The time commitment is unclear: neither the hours nor the length are in the ad']);
   const talk = ['people', 'practice'].includes(germanOf(job).from) && FACTORS.language(job, me)[0] <= .1, vague = !tech && !job.kinds.length && job.hours_max == null && !job.load && !SIDE.test(job.title || '');
   if (vague) bad.push([1, 'Neither the job type nor the hours are stated, the position may be full-time']);
-  const fit = (weights ? 100 * sum / weights : 50) * (talk ? TALK : 1) * (vague ? OPEN : 1) * (ask ? ASK : 1), age = Math.max(0, days(me.today, [job.posted_on, job.first_seen && berlin.format(new Date(job.first_seen))].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
+  const doubt = doubtOf(job), taste = rules.learn === false ? null : leaning(job, me.taste);
+  if (doubt) bad.push([9, doubt.level === 'high' ? 'Signs of a fake job' : 'The employer should be checked first']);
+  if (taste?.points >= 2) good.push([1.5, `Similar to jobs that were saved: ${taste.like.join(', ')}`]);
+  if (taste?.points <= -2) bad.push([1.5, `Similar to jobs that were hidden: ${taste.avoid.join(', ')}`]);
+  const fit = between((weights ? 100 * sum / weights : 50) * (talk ? TALK : 1) * (vague ? OPEN : 1) * (ask ? ASK : 1) + (taste?.points || 0), 0, 100) * (doubt ? doubt.level === 'high' ? .3 : .7 : 1), age = Math.max(0, days(me.today, [job.posted_on, job.first_seen && berlin.format(new Date(job.first_seen))].filter(Boolean).sort()[0] /* some sites give an old ad a new date */ || me.today)), sunk = sinks(job, me, rules);
   // Of two similar jobs the one from the better board comes first, also at the bottom, where the scores are so close that they need a step of their own.
   const board = between(job.priority || 0, 0, 2), left = sunk.length ? SUNK * badness(job, rules) / Math.sqrt(sunk.length) : 1, shown = Math.round(fit * left);
   const score = Math.round(between(fit + PRIORITY[board], 0, 100) * freshness(age) * left + (sunk.length ? board : 0)), order = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, shown, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : fit >= TOP && !ask && !bad.some(b => b[1] === PEOPLE) ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, near: job.near ?? null, sunk, good: order(good), bad: order(bad), unknown, parts};
+  return {ad_key: job.ad_key, source_id: job.source_id, track: job.track, score, shown, fit: Math.round(fit), verdict: sunk.length ? 'sunk' : fit >= TOP && !ask && !doubt && !bad.some(b => b[1] === PEOPLE) ? 'top' : 'normal', sure: Math.round(100 * (weights ? known / weights : 0)), km: job.km, near: job.near ?? null, sunk, good: order(good), bad: order(bad), unknown, parts};
 }

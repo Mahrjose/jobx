@@ -91,7 +91,7 @@ export const LLM_START = {
     stepOf({id:'write', name:'Application Writer', key:'write', fixed:true, about:'Writes cover letters, emails and messages, only when its button is pressed.', trigger:'manual', model:'anthropic/claude-sonnet-5.6', system: WRITE_SYSTEM, user: WRITE_USER, schema: WRITE_SCHEMA, effort:'medium', max: 8000, timeout: 90, retries: 1, backup:'main', backupModel:'anthropic/claude-haiku-5.5'}),
     stepOf({id:'prep', name:'Interview Coach', key:'prep', fixed:true, about:'Prepares one interview, only when its button is pressed.', trigger:'manual', model:'anthropic/claude-sonnet-5.6', system: PREP_SYSTEM, user: PREP_USER, schema: PREP_SCHEMA, effort:'low', max: 7000, timeout: 90, retries: 1, backup:'main', backupModel:'anthropic/claude-haiku-5.5'}),
     stepOf({id:'cv', name:'Parse CV', key:'cv', fixed:true, about:'Fills your profile from a CV, only when you press the button.', trigger:'manual', system: CV_SYSTEM, user: 'CV:\n{{file.text}}', schema: CV_SCHEMA, effort:'none', max: 10000, timeout: 90}),
-    stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns text and PDF ads you added into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
+    stepOf({id:'file', name:'Read Added Files', key:'file', fixed:true, about:'Turns added text, PDF files and screenshots of ads into jobs.', trigger:'manual', system: FILE_SYSTEM, user: 'File:\n{{file.text}}', schema: FILE_SCHEMA, effort:'none', max: 16000, timeout: 90})
   ],
   limits: {calls: 200, errors: 5}
 };
@@ -110,7 +110,7 @@ export const WEIGHTS = {
   service: [['near','Close to home',''],['hours','Fits the availability',''],['language','English or little German',''],['easy','Low entry barrier','Few requirements, open to beginners'],['pay','Good pay','']],
   tech: [['skills','Skill match',''],['level','Experience level','Not too junior and not too senior'],['language','English or little German',''],['hours','Fits the availability',''],['pay','Good pay',''],['near','Close to home','']]
 };
-const RULES = {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, avoid: [], wishes: ''};
+const RULES = {german: 'A1', km: '10', pay: '', notraining: true, nolicence: true, nonight: false, noweekend: false, learn: true, avoid: [], wishes: ''};
 const MATCH = {
   service: {...RULES, weights: {near: 3, hours: 3, language: 3, easy: 3, pay: 2}},
   tech: {...RULES, km: '50', notraining: false, weights: {skills: 3, level: 2, language: 2, hours: 2, pay: 2, near: 1}}
