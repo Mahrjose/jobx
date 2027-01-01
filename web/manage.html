@@ -1832,7 +1832,7 @@ function drawMoney(){
 }
 // The three limits of a week stay in order: a changed one takes the others along.
 const LIMITS = ['warn', 'budget', 'hard'];
-/** Also for settings from before there were three. */
+/** The same limits as in the database, also for settings from before there were three. */
 function weekLimits(){ const {warn, budget, hard} = settings.match, soft = +budget || 0; return {warn: +(warn ?? soft * .8), budget: soft, hard: Math.max(+hard || 0, soft)} }
 function drawLimits(){
   const now = weekLimits();

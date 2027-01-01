@@ -329,6 +329,7 @@ async function draw(fresh = false){
   const mine = onYours(), tab = tabNow();
   for (const a of document.querySelectorAll('#switch a')) if (a.pathname === '/insights' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   if (tab === '/companies') return companies();
+  if (tab === '/contacts' && window.jobx?.public){ status.textContent = ''; box.innerHTML = '<p class="empty"><b>Contacts</b><br>Contact persons and referrals, with reminders for every message. Personal data is only shown in the private version.</p>'; return window.jobx.gate('contacts') }
   if (tab === '/contacts') return contacts();
   const marks = saved('jobx-mine').marks, y = youOf(marks);
   if (mine){

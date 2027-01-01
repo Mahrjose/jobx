@@ -1,0 +1,1428 @@
+{
+ "updated": "2027-01-01T12:00:00+00:00",
+ "jobs": [
+  {
+   "id": "arbeitsagentur-example-1",
+   "source": "Arbeitsagentur",
+   "track": "tech",
+   "first_seen": "2026-12-31T12:00:00.000Z",
+   "pay": {
+    "min": 17,
+    "max": 19,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Werkstudent",
+     "color": "blue",
+     "why": "For enrolled students, usually up to 20 hours a week during the semester. More in the breaks."
+    },
+    {
+     "icon": "field",
+     "text": "IT",
+     "color": "violet",
+     "why": "Software, data, tech support"
+    },
+    {
+     "icon": "language",
+     "text": "German A2",
+     "color": "amber"
+    },
+    {
+     "icon": "hours",
+     "text": "15–20 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "17–19 €/Hour",
+     "color": "green"
+    },
+    {
+     "icon": "home",
+     "text": "Partly Home Office",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 15,
+    "max": 20
+   },
+   "place": "Koblenz",
+   "title": "Working Student Data Engineering (m/w/d)",
+   "german": "A2",
+   "posted": "2026-12-31",
+   "company": "Nordlicht Data",
+   "estimate": {
+    "gross": [
+     1105,
+     1647
+    ],
+    "net": [
+     1041,
+     1441
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Calculated as a student working up to 20 hours a week: pension contribution and income tax are deducted. Student health insurance is not included. Tax class 1, no church tax. This is an estimate."
+   },
+   "home_office": true,
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.3569,
+   "lon": 7.589,
+   "details": {
+    "summary": "Builds and maintains pipelines that bring sales data into one database."
+   },
+   "facts": {
+    "track": "tech",
+    "kinds": [
+     "werkstudent"
+    ],
+    "workplace": "hybrid",
+    "pay_min": 17,
+    "pay_max": 19,
+    "pay_unit": "hour",
+    "hours_min": 15,
+    "hours_max": 20,
+    "german": "A2",
+    "language": "de",
+    "skills": [
+     "Python",
+     "SQL",
+     "data pipelines"
+    ],
+    "posted_on": "2026-12-31",
+    "needs": {
+     "from": "ad",
+     "level": "A2"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-2",
+   "source": "Company Career Page",
+   "track": "tech",
+   "first_seen": "2026-12-30T12:00:00.000Z",
+   "pay": {
+    "min": 16,
+    "max": 16,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Werkstudent",
+     "color": "blue",
+     "why": "For enrolled students, usually up to 20 hours a week during the semester. More in the breaks."
+    },
+    {
+     "icon": "field",
+     "text": "IT",
+     "color": "violet",
+     "why": "Software, data, tech support"
+    },
+    {
+     "icon": "language",
+     "text": "German B1",
+     "color": "red"
+    },
+    {
+     "icon": "hours",
+     "text": "16–20 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "16 €/Hour",
+     "color": "green"
+    },
+    {
+     "icon": "home",
+     "text": "Partly Home Office",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 16,
+    "max": 20
+   },
+   "place": "Bonn",
+   "title": "Werkstudent Softwareentwicklung (m/w/d)",
+   "german": "B1",
+   "posted": "2026-12-30",
+   "company": "Beispiel Software",
+   "estimate": {
+    "gross": [
+     1109,
+     1387
+    ],
+    "net": [
+     1045,
+     1261
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Calculated as a student working up to 20 hours a week: pension contribution and income tax are deducted. Student health insurance is not included. Tax class 1, no church tax. This is an estimate."
+   },
+   "home_office": true,
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.7379,
+   "lon": 7.098866666666667,
+   "details": {
+    "summary": "Develops new functions for a web application in a team of five."
+   },
+   "facts": {
+    "track": "tech",
+    "kinds": [
+     "werkstudent"
+    ],
+    "workplace": "hybrid",
+    "pay_min": 16,
+    "pay_max": 16,
+    "pay_unit": "hour",
+    "hours_min": 16,
+    "hours_max": 20,
+    "german": "B1",
+    "language": "de",
+    "skills": [
+     "JavaScript",
+     "SQL",
+     "Git"
+    ],
+    "posted_on": "2026-12-30",
+    "needs": {
+     "from": "ad",
+     "level": "B1"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-3",
+   "source": "Company Career Page",
+   "track": "tech",
+   "first_seen": "2026-12-29T12:00:00.000Z",
+   "pay": {
+    "min": 18,
+    "max": 18,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Werkstudent",
+     "color": "blue",
+     "why": "For enrolled students, usually up to 20 hours a week during the semester. More in the breaks."
+    },
+    {
+     "icon": "language",
+     "text": "German Not Mentioned",
+     "color": "blue",
+     "why": "The ad is in English and does not mention German."
+    },
+    {
+     "icon": "hours",
+     "text": "20 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "18 €/Hour",
+     "color": "green"
+    },
+    {
+     "icon": "home",
+     "text": "Remote",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 20,
+    "max": 20
+   },
+   "place": "Cologne",
+   "title": "Working Student Machine Learning",
+   "posted": "2026-12-29",
+   "remote": true,
+   "company": "Muster Vision",
+   "estimate": {
+    "gross": [
+     1560,
+     1560
+    ],
+    "net": [
+     1382,
+     1382
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Calculated as a student working up to 20 hours a week: pension contribution and income tax are deducted. Student health insurance is not included. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "lat": 50.9385,
+   "lon": 6.961633333333333,
+   "details": {
+    "summary": "Trains and tests models that find defects in pictures."
+   },
+   "facts": {
+    "track": "tech",
+    "kinds": [
+     "werkstudent"
+    ],
+    "workplace": "remote",
+    "pay_min": 18,
+    "pay_max": 18,
+    "pay_unit": "hour",
+    "hours_min": 20,
+    "hours_max": 20,
+    "language": "en",
+    "skills": [
+     "Python",
+     "machine learning"
+    ],
+    "posted_on": "2026-12-29",
+    "needs": {
+     "from": null,
+     "level": null
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "arbeitsagentur-example-4",
+   "source": "Arbeitsagentur",
+   "track": "tech",
+   "first_seen": "2026-12-31T12:00:00.000Z",
+   "pay": {
+    "min": 15,
+    "max": 15,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Werkstudent",
+     "color": "blue",
+     "why": "For enrolled students, usually up to 20 hours a week during the semester. More in the breaks."
+    },
+    {
+     "icon": "field",
+     "text": "IT",
+     "color": "violet",
+     "why": "Software, data, tech support"
+    },
+    {
+     "icon": "language",
+     "text": "German B2",
+     "color": "red"
+    },
+    {
+     "icon": "hours",
+     "text": "10–20 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "15 €/Hour",
+     "color": "green"
+    }
+   ],
+   "hours": {
+    "min": 10,
+    "max": 20
+   },
+   "place": "Koblenz",
+   "title": "Werkstudent IT-Support (m/w/d)",
+   "german": "B2",
+   "posted": "2026-12-31",
+   "company": "Rheinnetz Muster",
+   "estimate": {
+    "gross": [
+     650,
+     1300
+    ],
+    "net": [
+     648,
+     1198
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Calculated as a student working up to 20 hours a week: pension contribution and income tax are deducted. Student health insurance is not included. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.3584,
+   "lon": 7.591,
+   "details": {
+    "summary": "Sets up laptops and helps colleagues with questions."
+   },
+   "facts": {
+    "track": "tech",
+    "kinds": [
+     "werkstudent"
+    ],
+    "pay_min": 15,
+    "pay_max": 15,
+    "pay_unit": "hour",
+    "hours_min": 10,
+    "hours_max": 20,
+    "german": "B2",
+    "language": "de",
+    "skills": [
+     "Linux",
+     "Windows"
+    ],
+    "posted_on": "2026-12-31",
+    "needs": {
+     "from": "ad",
+     "level": "B2"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-5",
+   "source": "Company Career Page",
+   "track": "tech",
+   "first_seen": "2026-12-27T12:00:00.000Z",
+   "pay": {
+    "min": 17,
+    "max": 17,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Werkstudent",
+     "color": "blue",
+     "why": "For enrolled students, usually up to 20 hours a week during the semester. More in the breaks."
+    },
+    {
+     "icon": "language",
+     "text": "German B2",
+     "color": "red"
+    },
+    {
+     "icon": "hours",
+     "text": "16–20 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "17 €/Hour",
+     "color": "green"
+    },
+    {
+     "icon": "home",
+     "text": "Partly Home Office",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 16,
+    "max": 20
+   },
+   "place": "Mainz",
+   "title": "Working Student Business Intelligence",
+   "german": "B2",
+   "posted": "2026-12-27",
+   "company": "Musterbank",
+   "estimate": {
+    "gross": [
+     1179,
+     1473
+    ],
+    "net": [
+     1104,
+     1322
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Calculated as a student working up to 20 hours a week: pension contribution and income tax are deducted. Student health insurance is not included. Tax class 1, no church tax. This is an estimate."
+   },
+   "home_office": true,
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 49.9949,
+   "lon": 8.249966666666666,
+   "details": {
+    "summary": "Prepares reports and dashboards for the sales team."
+   },
+   "facts": {
+    "track": "tech",
+    "kinds": [
+     "werkstudent"
+    ],
+    "workplace": "hybrid",
+    "pay_min": 17,
+    "pay_max": 17,
+    "pay_unit": "hour",
+    "hours_min": 16,
+    "hours_max": 20,
+    "german": "B2",
+    "language": "de",
+    "skills": [
+     "SQL",
+     "Excel",
+     "Power BI"
+    ],
+    "posted_on": "2026-12-27",
+    "needs": {
+     "from": "ad",
+     "level": "B2"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-6",
+   "source": "Company Career Page",
+   "track": "tech",
+   "first_seen": "2026-12-28T12:00:00.000Z",
+   "pay": {
+    "min": 14,
+    "max": 14,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Internship",
+     "color": "blue",
+     "why": "For a fixed time, to learn the job. Can be a mandatory part of the studies or voluntary."
+    },
+    {
+     "icon": "field",
+     "text": "IT",
+     "color": "violet",
+     "why": "Software, data, tech support"
+    },
+    {
+     "icon": "language",
+     "text": "German Not Mentioned",
+     "color": "blue",
+     "why": "The ad is in English and does not mention German."
+    },
+    {
+     "icon": "hours",
+     "text": "35–40 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "14 €/Hour",
+     "color": "green"
+    }
+   ],
+   "hours": {
+    "min": 35,
+    "max": 40
+   },
+   "place": "Bonn",
+   "title": "Internship Data Analytics",
+   "posted": "2026-12-28",
+   "company": "Example Analytics",
+   "estimate": {
+    "gross": [
+     2123,
+     2427
+    ],
+    "net": [
+     1558,
+     1736
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Over 20 hours a week: full social insurance and income tax are deducted. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.7399,
+   "lon": 7.101533333333333,
+   "details": {
+    "summary": "Analyses usage data and presents the results."
+   },
+   "facts": {
+    "track": "tech",
+    "kinds": [
+     "internship"
+    ],
+    "pay_min": 14,
+    "pay_max": 14,
+    "pay_unit": "hour",
+    "hours_min": 35,
+    "hours_max": 40,
+    "language": "en",
+    "skills": [
+     "Python",
+     "Excel"
+    ],
+    "experience": "none",
+    "posted_on": "2026-12-28",
+    "needs": {
+     "from": null,
+     "level": null
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "arbeitsagentur-example-7",
+   "source": "Arbeitsagentur",
+   "track": "tech",
+   "first_seen": "2026-12-24T12:00:00.000Z",
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Werkstudent",
+     "color": "blue",
+     "why": "For enrolled students, usually up to 20 hours a week during the semester. More in the breaks."
+    },
+    {
+     "icon": "language",
+     "text": "Some German Likely",
+     "color": "amber",
+     "why": "The ad is in German but names no level. At least A2 is likely expected."
+    },
+    {
+     "icon": "hours",
+     "text": "10–20 h/Week",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 10,
+    "max": 20
+   },
+   "place": "Montabaur",
+   "title": "Werkstudent Web-Entwicklung (m/w/d)",
+   "posted": "2026-12-24",
+   "company": "Agentur Beispiel",
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.4391,
+   "lon": 7.8298,
+   "details": {
+    "summary": "Builds and updates websites for customers in the region."
+   },
+   "facts": {
+    "track": "tech",
+    "kinds": [
+     "werkstudent"
+    ],
+    "hours_min": 10,
+    "hours_max": 20,
+    "language": "de",
+    "skills": [
+     "HTML",
+     "CSS",
+     "JavaScript"
+    ],
+    "posted_on": "2026-12-24",
+    "needs": {
+     "from": "language",
+     "level": null
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-8",
+   "source": "Company Career Page",
+   "track": "service",
+   "first_seen": "2026-12-31T12:00:00.000Z",
+   "pay": {
+    "min": 15.5,
+    "max": 15.5,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Mini-Job",
+     "color": "blue",
+     "why": "A few hours a week up to a monthly limit, almost no deductions."
+    },
+    {
+     "icon": "field",
+     "text": "Warehouse",
+     "color": "violet",
+     "why": "Picking, packing, unloading, shipping"
+    },
+    {
+     "icon": "language",
+     "text": "No German Needed",
+     "color": "green"
+    },
+    {
+     "icon": "hours",
+     "text": "8–12 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "15,50 €/Hour",
+     "color": "green"
+    },
+    {
+     "icon": "weekend",
+     "text": "Weekends",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 8,
+    "max": 12
+   },
+   "place": "Koblenz",
+   "title": "Aushilfe im Lager am Wochenende",
+   "german": "none",
+   "posted": "2026-12-31",
+   "company": "Rheinlager Muster",
+   "weekend": true,
+   "estimate": {
+    "gross": [
+     537,
+     633
+    ],
+    "net": [
+     518,
+     610
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Cut to the mini-job limit of 633 € a month. Up to the mini-job limit: only the pension contribution of 3.6% is deducted, and an exemption is possible. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.360400000000006,
+   "lon": 7.5936666666666675,
+   "details": {
+    "summary": "Picks and packs orders on Saturdays."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "mini"
+    ],
+    "pay_min": 15.5,
+    "pay_max": 15.5,
+    "pay_unit": "hour",
+    "hours_min": 8,
+    "hours_max": 12,
+    "day_parts": [
+     "weekends"
+    ],
+    "german": "none",
+    "language": "de",
+    "experience": "none",
+    "posted_on": "2026-12-31",
+    "needs": {
+     "from": "none",
+     "level": "none"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-9",
+   "source": "Company Career Page",
+   "track": "service",
+   "first_seen": "2026-12-30T12:00:00.000Z",
+   "pay": {
+    "min": 14.6,
+    "max": 14.6,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Mini-Job",
+     "color": "blue",
+     "why": "A few hours a week up to a monthly limit, almost no deductions."
+    },
+    {
+     "icon": "field",
+     "text": "Delivery",
+     "color": "violet",
+     "why": "Bringing parcels, post, papers or food"
+    },
+    {
+     "icon": "language",
+     "text": "German A2",
+     "color": "amber"
+    },
+    {
+     "icon": "hours",
+     "text": "10–20 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "14,60 €/Hour",
+     "color": "green"
+    }
+   ],
+   "hours": {
+    "min": 10,
+    "max": 20
+   },
+   "place": "Koblenz",
+   "title": "Kurierfahrer mit E-Bike (m/w/d)",
+   "german": "A2",
+   "posted": "2026-12-30",
+   "company": "Testkurier",
+   "estimate": {
+    "gross": [
+     633,
+     633
+    ],
+    "net": [
+     610,
+     610
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Cut to the mini-job limit of 633 € a month. Up to the mini-job limit: only the pension contribution of 3.6% is deducted, and an exemption is possible. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.3609,
+   "lon": 7.594333333333334,
+   "details": {
+    "summary": "Delivers food in the city centre."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "mini"
+    ],
+    "pay_min": 14.6,
+    "pay_max": 14.6,
+    "pay_unit": "hour",
+    "hours_min": 10,
+    "hours_max": 20,
+    "flexible": true,
+    "german": "A2",
+    "language": "de",
+    "posted_on": "2026-12-30",
+    "needs": {
+     "from": "ad",
+     "level": "A2"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "arbeitsagentur-example-10",
+   "source": "Arbeitsagentur",
+   "track": "service",
+   "first_seen": "2026-12-28T12:00:00.000Z",
+   "pay": {
+    "min": 14.6,
+    "max": 14.6,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Mini-Job",
+     "color": "blue",
+     "why": "A few hours a week up to a monthly limit, almost no deductions."
+    },
+    {
+     "icon": "field",
+     "text": "Restaurant",
+     "color": "violet",
+     "why": "Kitchen, serving, bar, canteen, café"
+    },
+    {
+     "icon": "language",
+     "text": "German A1",
+     "color": "green"
+    },
+    {
+     "icon": "hours",
+     "text": "8–10 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "14,60 €/Hour",
+     "color": "green"
+    }
+   ],
+   "hours": {
+    "min": 8,
+    "max": 10
+   },
+   "place": "Lahnstein",
+   "title": "Küchenhilfe am Abend (m/w/d)",
+   "german": "A1",
+   "posted": "2026-12-28",
+   "company": "Gasthaus Beispiel",
+   "estimate": {
+    "gross": [
+     506,
+     633
+    ],
+    "net": [
+     488,
+     610
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Up to the mini-job limit: only the pension contribution of 3.6% is deducted, and an exemption is possible. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.3059,
+   "lon": 7.6168000000000005,
+   "details": {
+    "summary": "Washes dishes and helps with simple preparation."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "mini"
+    ],
+    "pay_min": 14.6,
+    "pay_max": 14.6,
+    "pay_unit": "hour",
+    "hours_min": 8,
+    "hours_max": 10,
+    "day_parts": [
+     "evenings"
+    ],
+    "german": "A1",
+    "language": "de",
+    "posted_on": "2026-12-28",
+    "needs": {
+     "from": "ad",
+     "level": "A1"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-11",
+   "source": "Company Career Page",
+   "track": "service",
+   "first_seen": "2026-12-30T12:00:00.000Z",
+   "pay": {
+    "min": 15.2,
+    "max": 15.2,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Part-Time",
+     "color": "blue",
+     "why": "A regular job with fewer hours. For students only up to 20 hours a week in the semester."
+    },
+    {
+     "icon": "field",
+     "text": "Retail",
+     "color": "violet",
+     "why": "Shop work: shelves, checkout, helping customers"
+    },
+    {
+     "icon": "language",
+     "text": "German B1",
+     "color": "red"
+    },
+    {
+     "icon": "hours",
+     "text": "15–25 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "15,20 €/Hour",
+     "color": "green"
+    }
+   ],
+   "hours": {
+    "min": 15,
+    "max": 25
+   },
+   "place": "Neuwied",
+   "title": "Verkäufer in Teilzeit (m/w/d)",
+   "german": "B1",
+   "posted": "2026-12-30",
+   "company": "Kaufhaus Muster",
+   "estimate": {
+    "gross": [
+     988,
+     1647
+    ],
+    "net": [
+     875,
+     1294
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Over 20 hours a week: full social insurance and income tax are deducted. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.433600000000006,
+   "lon": 7.468066666666667,
+   "details": {
+    "summary": "Advises customers and works at the checkout."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "part"
+    ],
+    "pay_min": 15.2,
+    "pay_max": 15.2,
+    "pay_unit": "hour",
+    "hours_min": 15,
+    "hours_max": 25,
+    "german": "B1",
+    "language": "de",
+    "posted_on": "2026-12-30",
+    "needs": {
+     "from": "ad",
+     "level": "B1"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-12",
+   "source": "Company Career Page",
+   "track": "service",
+   "first_seen": "2026-12-31T12:00:00.000Z",
+   "pay": {
+    "min": 15,
+    "max": 15,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Mini-Job",
+     "color": "blue",
+     "why": "A few hours a week up to a monthly limit, almost no deductions."
+    },
+    {
+     "icon": "field",
+     "text": "Cleaning",
+     "color": "violet",
+     "why": "Offices, stairwells, buildings"
+    },
+    {
+     "icon": "language",
+     "text": "German A1",
+     "color": "green"
+    },
+    {
+     "icon": "hours",
+     "text": "6–8 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "15 €/Hour",
+     "color": "green"
+    }
+   ],
+   "hours": {
+    "min": 6,
+    "max": 8
+   },
+   "place": "Koblenz",
+   "title": "Reinigungskraft im Minijob (m/w/d)",
+   "german": "A1",
+   "posted": "2026-12-31",
+   "company": "Muster Gebäudereinigung",
+   "estimate": {
+    "gross": [
+     390,
+     520
+    ],
+    "net": [
+     376,
+     501
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Up to the mini-job limit: only the pension contribution of 3.6% is deducted, and an exemption is possible. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.3624,
+   "lon": 7.596333333333334,
+   "details": {
+    "summary": "Cleans offices early in the morning."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "mini"
+    ],
+    "pay_min": 15,
+    "pay_max": 15,
+    "pay_unit": "hour",
+    "hours_min": 6,
+    "hours_max": 8,
+    "day_parts": [
+     "mornings"
+    ],
+    "german": "A1",
+    "language": "de",
+    "experience": "none",
+    "posted_on": "2026-12-31",
+    "needs": {
+     "from": "ad",
+     "level": "A1"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "arbeitsagentur-example-13",
+   "source": "Arbeitsagentur",
+   "track": "service",
+   "first_seen": "2026-12-26T12:00:00.000Z",
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Mini-Job",
+     "color": "blue",
+     "why": "A few hours a week up to a monthly limit, almost no deductions."
+    },
+    {
+     "icon": "field",
+     "text": "Service",
+     "color": "violet",
+     "why": "Serving or helping people, the ad does not say where"
+    },
+    {
+     "icon": "language",
+     "text": "German B1",
+     "color": "red"
+    },
+    {
+     "icon": "hours",
+     "text": "8–12 h/Week",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 8,
+    "max": 12
+   },
+   "place": "Koblenz",
+   "title": "Servicekraft (m/w/d)",
+   "german": "B1",
+   "posted": "2026-12-26",
+   "company": "Café Muster",
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.3629,
+   "lon": 7.597,
+   "details": {
+    "summary": "Serves guests and prepares coffee."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "mini"
+    ],
+    "hours_min": 8,
+    "hours_max": 12,
+    "flexible": true,
+    "german": "B1",
+    "language": "de",
+    "posted_on": "2026-12-26",
+    "needs": {
+     "from": "ad",
+     "level": "B1"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-14",
+   "source": "Company Career Page",
+   "track": "service",
+   "first_seen": "2026-12-23T12:00:00.000Z",
+   "pay": {
+    "min": 14.6,
+    "max": 14.6,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Mini-Job",
+     "color": "blue",
+     "why": "A few hours a week up to a monthly limit, almost no deductions."
+    },
+    {
+     "icon": "field",
+     "text": "Delivery",
+     "color": "violet",
+     "why": "Bringing parcels, post, papers or food"
+    },
+    {
+     "icon": "language",
+     "text": "Some German Likely",
+     "color": "amber",
+     "why": "The ad is in German but names no level. At least A2 is likely expected."
+    },
+    {
+     "icon": "hours",
+     "text": "5–8 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "14,60 €/Hour",
+     "color": "green"
+    },
+    {
+     "icon": "weekend",
+     "text": "Weekends",
+     "color": "grey"
+    }
+   ],
+   "hours": {
+    "min": 5,
+    "max": 8
+   },
+   "place": "Andernach",
+   "title": "Zusteller für Zeitungen",
+   "posted": "2026-12-23",
+   "company": "Musterblatt",
+   "weekend": true,
+   "estimate": {
+    "gross": [
+     316,
+     506
+    ],
+    "net": [
+     305,
+     488
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Up to the mini-job limit: only the pension contribution of 3.6% is deducted, and an exemption is possible. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.446200000000005,
+   "lon": 7.4103666666666665,
+   "details": {
+    "summary": "Delivers a weekly paper in the own part of town."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "mini"
+    ],
+    "pay_min": 14.6,
+    "pay_max": 14.6,
+    "pay_unit": "hour",
+    "hours_min": 5,
+    "hours_max": 8,
+    "day_parts": [
+     "weekends"
+    ],
+    "language": "de",
+    "posted_on": "2026-12-23",
+    "needs": {
+     "from": "language",
+     "level": null
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "careers-example-15",
+   "source": "Company Career Page",
+   "track": "service",
+   "first_seen": "2026-12-29T12:00:00.000Z",
+   "pay": {
+    "min": 15,
+    "max": 15,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Single Shifts",
+     "color": "blue",
+     "why": "Single days or shifts are booked instead of fixed hours."
+    },
+    {
+     "icon": "language",
+     "text": "German A2",
+     "color": "amber"
+    },
+    {
+     "icon": "pay",
+     "text": "15 €/Hour",
+     "color": "green"
+    }
+   ],
+   "place": "Koblenz",
+   "title": "Inventurhelfer",
+   "german": "A2",
+   "posted": "2026-12-29",
+   "company": "Zählwerk Beispiel",
+   "url": "https://example.com/",
+   "alerts": [],
+   "remote": false,
+   "lat": 50.3639,
+   "lon": 7.598333333333334,
+   "details": {
+    "summary": "Counts goods in shops on single evenings."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "shifts"
+    ],
+    "pay_min": 15,
+    "pay_max": 15,
+    "pay_unit": "hour",
+    "day_parts": [
+     "evenings"
+    ],
+    "german": "A2",
+    "language": "de",
+    "posted_on": "2026-12-29",
+    "needs": {
+     "from": "ad",
+     "level": "A2"
+    },
+    "doubt": null
+   }
+  },
+  {
+   "id": "arbeitsagentur-example-16",
+   "source": "Arbeitsagentur",
+   "track": "service",
+   "first_seen": "2026-12-27T12:00:00.000Z",
+   "pay": {
+    "min": 16,
+    "max": 16,
+    "unit": "hour"
+   },
+   "tags": [
+    {
+     "icon": "type",
+     "text": "Mini-Job",
+     "color": "blue",
+     "why": "A few hours a week up to a monthly limit, almost no deductions."
+    },
+    {
+     "icon": "field",
+     "text": "Delivery",
+     "color": "violet",
+     "why": "Bringing parcels, post, papers or food"
+    },
+    {
+     "icon": "language",
+     "text": "German A2",
+     "color": "amber"
+    },
+    {
+     "icon": "hours",
+     "text": "8–12 h/Week",
+     "color": "grey"
+    },
+    {
+     "icon": "pay",
+     "text": "16 €/Hour",
+     "color": "green"
+    }
+   ],
+   "hours": {
+    "min": 8,
+    "max": 12
+   },
+   "place": "Neuwied",
+   "title": "Fahrer für Auslieferungen (m/w/d)",
+   "alerts": [
+    {
+     "icon": "alert",
+     "text": "Driving Licence Required",
+     "color": "alert"
+    }
+   ],
+   "german": "A2",
+   "posted": "2026-12-27",
+   "company": "Getränke Muster",
+   "licence": true,
+   "estimate": {
+    "gross": [
+     555,
+     633
+    ],
+    "net": [
+     535,
+     610
+    ],
+    "stated": false,
+    "why": "Hourly pay × weekly hours × 4.33 weeks. Cut to the mini-job limit of 633 € a month. Up to the mini-job limit: only the pension contribution of 3.6% is deducted, and an exemption is possible. Tax class 1, no church tax. This is an estimate."
+   },
+   "url": "https://example.com/",
+   "remote": false,
+   "lat": 50.4361,
+   "lon": 7.4714,
+   "details": {
+    "papers": [
+     "Driving licence"
+    ],
+    "summary": "Delivers drinks to private customers."
+   },
+   "facts": {
+    "track": "service",
+    "kinds": [
+     "mini"
+    ],
+    "pay_min": 16,
+    "pay_max": 16,
+    "pay_unit": "hour",
+    "hours_min": 8,
+    "hours_max": 12,
+    "german": "A2",
+    "language": "de",
+    "licence": true,
+    "posted_on": "2026-12-27",
+    "needs": {
+     "from": "ad",
+     "level": "A2"
+    },
+    "doubt": null
+   }
+  }
+ ],
+ "companies": [
+  {
+   "key": "rheinlager muster",
+   "staff": 120,
+   "since": 1998,
+   "profile": {
+    "what": "Stores and ships goods for online shops.",
+    "industry": "Logistics & Transport",
+    "facts": [
+     "Two sites in Koblenz."
+    ]
+   }
+  }
+ ]
+}

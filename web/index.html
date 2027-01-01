@@ -736,7 +736,7 @@ function glance(d, job){
     make('dl', {}, ...[...known, ...fill.map(key => GLANCE.find(g => g[0] === key))].map(([key, sign, name]) => {
       const [fact, extra] = d.glance[key];
       return make('div', {}, make('dt', {}, icon(sign), name), make('dd', {className: fact ? '' : 'na'}, fact || 'N/A', key === 'place' && fact && directions(job) || '', extra ? make('small', {}, extra) : ''));
-    })), missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
+    })), window.jobx?.public ? make('p', {className:'missing'}, 'The complete text with tasks, requirements and benefits is in the original ad.') : missing.length ? make('p', {className:'missing'}, make('b', {}, 'Not found: '), missing.join(', ')) : '');
 }
 /** Everything about whether it is worth it, in one box like "At a Glance". What follows is only the ad. */
 const OLD_AD = 30, longTime = days => days < 60 ? `${days} days` : days < 730 ? `${Math.round(days / 30.4)} months` : `${Math.floor(days / 365)} years`;
@@ -1451,7 +1451,12 @@ function toast(text, onUndo, bad = false){
   timer = setTimeout(() => { box.classList.add('leave'); timer = setTimeout(() => box.hidden = true, 220) }, 5000);
 }
 // "Update" next to the Top Matches: ranks, reads and compares now. It goes on if the page is closed, and is picked up again when it is opened.
-if (window.jobx){
+if (window.jobx?.public){ // the same button, but it leads to the login
+  const refresh = $('refresh');
+  refresh.hidden = false; refresh.textContent = 'AI-Powered Top Matches'; refresh.removeAttribute('data-tip'); window.jobx.mark(refresh);
+  refresh.addEventListener('click', () => window.jobx.gate('intelligence'));
+  $('add').hidden = false; window.jobx.mark($('add')); $('add').addEventListener('click', () => window.jobx.gate('clip'));
+} else if (window.jobx){
   const refresh = $('refresh'), before = [...refresh.childNodes], free = () => { refresh.disabled = false; refresh.replaceChildren(...before) }, STARTED = 'jobx-update';
   const updates = intelligence({api: window.jobx.api, onStep(s){ refresh.disabled = true; refresh.replaceChildren(ring(), stepText(s)) },
     onDone(s){ sessionStorage.removeItem(STARTED); free(); loadJobs(); toast(resultText(s) || 'Top Matches updated', null, !!s.late) }, onError(text){ free(); toast(text, null, true) }});
@@ -1460,7 +1465,7 @@ if (window.jobx){
   if (sessionStorage.getItem(STARTED)) updates.watch();
 }
 // Needs the backend. A job that is new is announced as soon as the pipeline has read it.
-if (window.jobx){
+if (window.jobx && !window.jobx.public){
   $('add').hidden = false;
   $('add').addEventListener('click', addJob({make, dialog: $('addbox'), api: window.jobx.api, one: window.jobx.one, say: toast, onJob(job, state, now){
     if (state === 'saved' && stateOf(job) !== 'saved') setMark(job, {state: 'saved', at: new Date().toISOString()}, null);

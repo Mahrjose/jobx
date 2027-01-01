@@ -1,0 +1,12 @@
+{
+  "name": "jobx",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "npx wrangler@4 dev --assets web --compatibility-date 2026-12-01"
+  }
+}

@@ -100,6 +100,7 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   /** On a phone the options stand above the page, so it goes down to what is being made. */
   const show = () => { if (matchMedia('(max-width:820px)').matches) dialog.querySelector('.kview')?.scrollIntoView({block: 'start'}) };
   async function create(){
+    if (window.jobx?.public) return window.jobx.gate('kit');
     const kind = isPrep(tab) ? 'prep' : tab, about = job, o = opt(kind), way = how, mine = drafts, here = () => job?.id === about.id;
     busy = kind; started = Date.now(); tell(''); draw(); show();
     try {

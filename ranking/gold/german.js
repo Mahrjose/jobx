@@ -14,6 +14,7 @@ function inPractice(job){
 }
 /** {from: 'none' | 'ad' | 'people' | 'practice' | 'language' | null, level, why}. from: who says it. people: the work itself. practice: the Reader, from the tasks. language: only that the ad is written in German. */
 export function germanOf(job){
+  if (job.needs) return job.needs; // worked out before, for a list without the texts of the ads (tools/public-jobs.mjs)
   if (job.german === 'none') return {from: 'none', level: 'none'};
   if (job.german) return {from: 'ad', level: job.german};
   const practice = inPractice(job);

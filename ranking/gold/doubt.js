@@ -19,6 +19,7 @@ const FREE_MAIL = /[\w.+-]+@(?:gmail|googlemail|outlook|hotmail|yahoo|gmx|web|pr
 const hourly = job => job.pay_unit === 'hour' ? +job.pay_max : job.pay_unit === 'day' ? job.pay_max / 8 : 0;
 /** {level: 'high' | 'some', why: [reasons]} or null. job: a job of silver. Text of the ad is only searched, never believed. */
 export function doubtOf(job){
+  if (job.doubt !== undefined) return job.doubt; // worked out before, like in german.js
   const text = `${job.title || ''}\n${tame(job.text || '')}`, hits = list => list.flatMap(([why, pattern]) => { const all = [...text.matchAll(new RegExp(pattern, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g'))].map(m => quote(text, m, 160)).filter(q => !NOT_THEM.test(q)); return all.length ? [{why, quote: all[0]}] : [] });
   const strong = hits(STRONG), weak = hits(WEAK);
   if (!job.company) weak.push({why: 'No employer is named'});
