@@ -18,3 +18,9 @@
 #addbox .main{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0b1220)}
 #add:not([hidden]){margin-left:auto;min-height:40px;padding:0 16px}
 #add:not([hidden])+#views{margin-left:0}
+#addbox .shot{position:relative;place-items:center;gap:4px;padding:34px 16px;border:2px dashed var(--rule);border-radius:12px;text-align:center;cursor:pointer}
+#addbox .shot:hover,#addbox .shot:focus-within{border-color:var(--blue)}
+#addbox .shot b{font-size:1rem}#addbox .shot span{font-weight:400;color:var(--soft)}
+#addbox .shot input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+#addbox .shot.busy{pointer-events:none;border-style:solid;animation:shot 1.4s ease-in-out infinite alternate}@keyframes shot{to{border-color:var(--blue)}}
+#addbox .ways button:nth-child(2):not(:last-child){border-radius:0;border-right:0}
