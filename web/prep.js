@@ -31,9 +31,9 @@ export function preparation(kit){
   /** Only the numbers change after a tick, so nothing jumps. */
   const refresh = () => { for (const e of kit.root().querySelectorAll('[data-ring]')) paint(e); for (const e of kit.root().querySelectorAll('[data-count]')) e.textContent = countOf(e.dataset.count.split(' ')) };
   const countOf = keys => { const real = keys.filter(Boolean); return `${real.filter(done).length} / ${real.length}` };
-  function paint(e){ const keys = e.dataset.ring.split(' ').filter(Boolean), part = keys.length ? keys.filter(done).length / keys.length : 0; e.style.setProperty('--part', part); e.firstChild.textContent = `${Math.round(part * 100)}%` }
+  function paint(e){ const keys = e.dataset.ring.split(' ').filter(Boolean), part = keys.length ? keys.filter(done).length / keys.length : 0; e.style.setProperty('--part', part); e.firstChild.textContent = `${Math.round(part * 100)}%`; e.setAttribute('aria-label', `${e.lastChild.textContent}: ${e.firstChild.textContent}`) }
   function ringOf(keys, name){ const e = make('div', {className: 'pring', role: 'img'}, make('b', {}), make('small', {}, name)); e.dataset.ring = keys.join(' '); paint(e); return e }
-  function partRing(part, text, name){ const e = make('div', {className: 'pring', role: 'img'}, make('b', {}, text), make('small', {}, name)); e.style.setProperty('--part', part); return e }
+  function partRing(part, text, name){ const e = make('div', {className: 'pring', role: 'img', ariaLabel: `${name}: ${text}`}, make('b', {}, text), make('small', {}, name)); e.style.setProperty('--part', part); return e }
   const hero = (tone, kicker, title, text, right, ...more) => make('header', {className: `phero ${tone}`}, make('div', {}, make('p', {className: 'pkick'}, kicker), make('h3', {}, title), make('p', {}, text), ...more), right);
 
   // ---- 1. The knowledge check ----

@@ -182,7 +182,7 @@
 .ptick{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:15px;cursor:pointer}
 .ptick input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--blue)}
 .ptick>span{flex:1;min-width:0}.ptick:has(:checked)>span{color:var(--soft);text-decoration:line-through;text-decoration-color:light-dark(#9aa5b566,#ffffff40)}
-.ptick small{font-size:12.5px;color:light-dark(#178a4c,#6fdba0)}.ptick small.mid{color:light-dark(#b06f00,#ffcf66)}
+.ptick small{font-size:12.5px;color:light-dark(#137a42,#6fdba0)}.ptick small.mid{color:light-dark(#986000,#ffcf66)}
 .pasks{border:1px solid var(--rule);border-radius:10px;overflow:hidden}.pasks details+details{border-top:1px solid var(--rule)}
 .prep .pasks summary{min-height:44px;padding:8px 14px;font-size:15px}.pasks summary::after{content:"+";margin-left:auto;color:var(--soft);font-size:18px}.pasks [open] summary::after{content:"–"}
 .pasks p{padding:0 14px 12px;font-size:15px;color:var(--soft)}
