@@ -2294,7 +2294,8 @@ function show(tab){
   }));
   for (const [key] of TABS) $(key).hidden = key !== tab;
   const active = $('tabs').querySelector('[aria-current]');
-  $('tabs').scrollLeft = active.offsetLeft - $('tabs').offsetLeft - 40;
+  const center = () => { const bar = $('tabs'); bar.scrollLeft = active.offsetLeft - bar.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2 };
+  center(); document.fonts?.ready.then(() => { if (active.isConnected) center() }); // the letters get wider when the font arrives
   if (tab === 'data') loadData();
   if (tab === 'notifications') notices.load();
   if (tab === 'extension') plugin.load();

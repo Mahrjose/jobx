@@ -9,9 +9,11 @@ export const GROUPS = [
   ['Personal Details', 'Name and address as they should appear in applications.', [['first', 'First Name'], ['last', 'Last Name'], ['email', 'Email', 'email'], ['phone', 'Phone', 'tel'], ['street', 'Street and Number'], ['postcode', 'Postcode'], ['town', 'City'], ['country', 'Country', 'text', 'Germany']]],
   ['Links', '', [['linkedin', 'LinkedIn', 'url'], ['github', 'GitHub', 'url'], ['website', 'Website', 'url']]],
   ['Availability', '', [['start', 'Earliest Start Date', 'date'], ['hours', 'Hours per Week', 'number'], ['notice', 'Notice Period'], ['relocate', 'Willing to Relocate', YES], ['travel', 'Willing to Travel', YES], ['source', 'How the Job Was Found']]],
-  ['Studies', 'School, degree and field are taken from the profile.', [['semester', 'Current Semester', 'number'], ['graduation', 'Expected Graduation', 'month'], ['matriculation', 'Student ID Number'], ['enrolled', 'Enrolled at a University', YES]]],
+  ['Studies', 'School, degree and field are taken from the profile.', [['semester', 'Current Semester', 'number'], ['graduation', 'Expected Graduation', 'text', '2028-09 or 2028'], ['matriculation', 'Student ID Number'], ['enrolled', 'Enrolled at a University', YES]]],
   ['Sensitive Questions', 'Only filled in if an answer is saved here. Otherwise the field stays empty and is highlighted.', [['salutation', 'Salutation', [['', '–'], ['mr', 'Mr / Herr'], ['ms', 'Ms / Frau'], ['none', 'Not specified']]], ['birth', 'Date of Birth', 'date'], ['nationality', 'Nationality'], ['permit', 'Permitted to Work in Germany', YES], ['sponsorship', 'Visa Sponsorship Needed', YES], ['salary', 'Salary Expectation'], ['disability', 'Severe Disability', YES]]]
 ];
+/** "09/2028" as the extension needs it: 2028-09. A month picker is missing in Firefox, and a year alone is an answer too. */
+const tidy = (key, v) => { const [, m, y] = key === 'graduation' && v.match(/^(\d{1,2})\s*[./-]\s*(\d{4})$/) || []; return y && m >= 1 && m <= 12 ? `${y}-${m.padStart(2, '0')}` : v };
 const day = at => new Date(at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
 
 /** tools: {$, make, say, get(), set(forms), cloud: jobx.extension or null, contact: the head of the documents, home(): the address in the profile}. Returns {draw, load}. */
@@ -37,7 +39,7 @@ export function extension({$, make, say, get, set, cloud, contact, home}){
   function field([key, label, type = 'text', hint = '']){
     const value = forms().values[key] ?? '', e = Array.isArray(type) ? make('select', {}, ...type.map(([v, text]) => new Option(text, v))) : make('input', {type, placeholder: hint || fallback(key), autocomplete: 'off', maxLength: 300, ...(type === 'number' && {min: 1, max: 60})});
     e.value = value; e.name = key;
-    e.addEventListener('change', () => change(f => { const v = e.value.trim(); if (v) f.values[key] = v; else delete f.values[key] }));
+    e.addEventListener('change', () => change(f => { const v = e.value = tidy(key, e.value.trim()); if (v) f.values[key] = v; else delete f.values[key] }));
     return make('label', {}, label, e);
   }
   /** What the extension uses while a field is empty: the head of the CVs. It is shown in grey. */
