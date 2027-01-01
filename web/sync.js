@@ -112,7 +112,7 @@ const QUIET = {intelligence: {step: null}, scan: {can: true, busy: false, runs: 
 async function api(path, body){
   if (path === 'careers' && !body){
     const own = (await all()).filter(j => j.id.startsWith('careers-') && j.company), known = new Map((await jobsFile()).companies.map(c => [c.key, c]));
-    return {board: own.length, companies: count(own, j => j.company).map(([name, jobs]) => ({key: name.toLowerCase(), name, jobs, online: jobs, state: 'read', system: 'website', site: known.get(name.toLowerCase())?.site || '', towns: []}))};
+    return {board: own.length, companies: count(own, j => j.company).map(([name, jobs]) => ({key: name.toLowerCase(), name, jobs, online: jobs, state: 'read', listed: jobs, system: 'website', site: known.get(name.toLowerCase())?.site || '', towns: []}))};
   }
   if (path === 'sources' && !body){ const jobs = await all(), of = id => jobs.filter(j => j.id.startsWith(id + '-')).length; return Object.fromEntries(Object.keys(SOURCES).map(id => [id, {board: of(id), online: of(id), left: [], unread: 0}])) }
   if (!body && Object.hasOwn(QUIET, path)) return structuredClone(QUIET[path]);
