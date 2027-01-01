@@ -1,4 +1,5 @@
 # Every tab has its own address. 200 means: show this page, but keep the address. (deployed automatically from GitHub)
+/login / 200
 /saved / 200
 /applied / 200
 /interview / 200

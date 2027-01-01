@@ -9,6 +9,7 @@ const sign = d => { const box = document.createElement('span'); box.innerHTML = 
 const LOCK = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3';
 
 document.head.append(make('style', {textContent: `
+.public footer .me{padding-right:72px}.legal{display:flex;gap:20px;padding-top:24px;padding-bottom:36px;font-size:14px}.legal a{color:light-dark(#525a66,#a9b1be);text-decoration:none}.legal a:hover{text-decoration:underline}
 .locking .foot .auto{visibility:hidden}
 #gate{position:fixed;outline:0;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;overflow:auto;border:0}
 #gate::backdrop{background:light-dark(#10182a59,#000000a6);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
@@ -49,7 +50,7 @@ const CONTACT = [['GitHub', github, 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14']
 /** What the login window and a locked page have in common. */
 function inside(what){
   const [title, text] = TEXT[what] || TEXT[SAME[what]] || TEXT.settings;
-  return [sign(LOCK), make('h2', {}, title), make('p', {}, text), make('a', {href: board, target: '_blank', rel: 'noopener', className: 'main'}, 'Log In'),
+  return [sign(LOCK), make('h2', {}, title), make('p', {}, text), make('a', {href: `${board}/login?to=${encodeURIComponent(location.pathname)}`, className: 'main'}, 'Log In'),
     make('div', {className: 'ask'}, make('p', {}, 'Request access'), make('div', {className: 'ways'}, ...CONTACT.map(([name, href, path]) => make('a', {href, title: name, ...(!href.startsWith('mailto') && {target: '_blank', rel: 'noopener'})}, sign(path), make('span', {}, name)))))];
 }
 let gateBox;
@@ -189,7 +190,12 @@ function invite(){
 }
 /** A small lock beside what needs the login. */
 const mark = e => { if (e && !e.querySelector('.lockmark')){ const s = sign(LOCK); s.setAttribute('class', 'lockmark'); e.append(s) } };
-document.addEventListener('DOMContentLoaded', () => { lockPage(); invite(); });
+/** The legal notice has to be one click away on every page. */
+function legal(){
+  const links = ['Legal Notice', 'Privacy'].map((name, i) => make('a', {href: i ? '/legal#privacy' : '/legal'}, name)), row = document.querySelector('footer .me');
+  if (row) row.append(...links); else document.querySelector('main').after(make('footer', {className: 'wrap legal'}, ...links));
+}
+document.addEventListener('DOMContentLoaded', () => { lockPage(); invite(); legal(); });
 window.jobx = {public: true, gate, note, mark, api, drafts, file, ready: Promise.resolve(), cached: async () => null, list: all, texts: async () => {}, text: async () => ({sections: null}), one: async id => (await all()).find(j => j.id === id) || null,
   recall: none.get, remember: () => {}, outreach: {wrote: async () => {}, change: locked('contacts'), remove: locked('contacts')}, extension: {state: async () => ({keys: [], files: []}), create: locked('extension'), remove: locked('extension'), files: async () => {}}};
 })();
