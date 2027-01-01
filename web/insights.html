@@ -75,6 +75,16 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 #groups{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 #groups button{min-height:40px;padding:0 16px;border-radius:20px;font-size:15px}
 #groups button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:700}
+@media(max-width:520px){#switch{width:100%}#switch a{flex:1 1 auto;justify-content:center;padding:0 6px;font-size:15px}}
+.contacts{list-style:none;margin:0;padding:0}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;padding:13px 0;border-top:1px solid var(--rule)}.contact:first-child{border:0;padding-top:0}
+.contact small{display:block;font-size:14px;color:var(--soft)}.contact .late{color:light-dark(#8a4b00,#ffc46b);font-weight:600}
+.contact a{color:var(--blue);text-decoration:none}.contact a:hover{text-decoration:underline}
+.clinks{display:flex;flex-wrap:wrap;gap:4px 16px;margin:5px 0 0;font-size:15px}
+.contact input{width:100%;max-width:440px;min-height:38px;margin-top:8px;padding:0 11px;font:inherit;font-size:16px;color:inherit;background:none;border:1px solid var(--rule);border-radius:7px}
+.cacts{display:flex;flex-wrap:wrap;gap:8px;align-content:start;justify-content:end}.cacts button{min-height:38px;padding:0 13px;border:1px solid var(--rule);border-radius:7px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}.cacts button.main{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0c1220);font-weight:600}
+.count{font-weight:500;color:var(--soft);font-size:15px}
+@media(max-width:520px){.contact{grid-template-columns:minmax(0,1fr)}.cacts{justify-content:start}}
 .steps{list-style:none;margin:0;padding:0}
 .steps li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--rule)}
 .steps li:first-child{border:0;padding-top:0}
@@ -96,7 +106,7 @@ main::before{content:"";display:block;height:2px;background:var(--ink)}
 <body>
 <header><div class="wrap"><h1><a href="/">jobx</a></h1><p id="status" role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Loading</span></p><a class="top" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a><a class="top" href="/insights" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</a><a class="top" href="/manage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"/></svg>Manage</a></div></header>
 <main class="wrap">
-<nav id="switch" aria-label="Which insights"><a href="/insights/you">Applications</a><a href="/insights">Market</a><a href="/insights/companies">Companies</a></nav>
+<nav id="switch" aria-label="Which insights"><a href="/insights/you">Applications</a><a href="/insights">Market</a><a href="/insights/companies">Companies</a><a href="/insights/contacts">Contacts</a></nav>
 <div id="page"></div>
 </main>
 <script src="/config.js"></script>
@@ -106,7 +116,8 @@ import {has, marketOf, ofGroup, youOf} from '/insights.js';
 import {fillLogo} from '/logo.js';
 import {savePicture} from '/picture.js';
 import {companiesPage, details, growthCard, growthOf} from '/companies.js';
-const ICONS = {star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', lang: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5', check: 'M5 13l4 4L19 7', pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10', field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
+import {changeFor, contactsOf, contactsPage} from '/contacts.js';
+const ICONS = {person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.5-7 8-7s8 2.5 8 7', star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z', lang: 'M4 4h16v12H11l-5 4v-4H4zM8 8h8M8 12h5', check: 'M5 13l4 4L19 7', pay: 'M18 6a7 7 0 1 0 0 12M3 10h10M3 14h10', field: 'M4 20V9l8-5 8 5v11M4 20h16M9 20v-6h6v6',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', stop: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12', pin: 'M12 21c5-6 7-9 7-12a7 7 0 0 0-14 0c0 3 2 6 7 12zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', bell: 'M6 17v-6a6 6 0 0 1 12 0v6zM4 17h16M10 20h4'};
 const BLUE = 'var(--blue)', MUTE = 'var(--mute)';
 // Names of companies and skills come from ads, so every text goes through here.
@@ -144,7 +155,7 @@ function market(m, applied){
   `<div class="grid"><div id="says" class="wide" hidden></div>` +
   card('blue', 'list', 'From Ad to Application', `Every ad from ${m.sources} sources since ${short(m.since)}`, bars([['Ads read', m.ads], ['On the board', m.board], ['No deal-breakers', m.fine, true], ['Applied', applied, true]]), true) +
   (m.blocks?.length ? card('red', 'stop', 'Exclusion Reasons', `${m.board - m.fine} of ${m.board} jobs on the board break at least one rule of the Matching settings`, split(m.blocks.map(([why, n, alone]) => [why, n, alone]), 'Only reason', 'One of several reasons'), true) : '') +
-  (m.daily ? card('blue', 'chart', 'New Ads per Day', `By posting date, last 14 days. ${plural(m.fresh, 'new job')} in the last 24 hours`, columns(m.daily.map(([day, n], i, all) => [(all.length - 1 - i) % 3 ? '' : short(day + 'T12:00:00'), n, i === all.length - 1, `${short(day + 'T12:00:00')}: ${plural(n, 'ad')}`, i === all.length - 1 || n === Math.max(...all.map(d => d[1]))]), 'New ads per day')) : '') +
+  (m.daily ? card('blue', 'chart', 'New Ads per Day', `By posting date, last 14 days. ${plural(m.fresh, 'new job')} today`, columns(m.daily.map(([day, n], i, all) => [(all.length - 1 - i) % 3 ? '' : short(day + 'T12:00:00'), n, i === all.length - 1, `${short(day + 'T12:00:00')}: ${plural(n, 'ad')}`, i === all.length - 1 || n === Math.max(...all.map(d => d[1]))]), 'New ads per day')) : '') +
   card('red', 'lang', 'German Requirements', 'All ads, from no German to fluent', bars([['No German needed', g.none, true], ['Basic (A1–A2)', g.little, true], ['Not stated', g.some], ['Conversational (B1)', g.b1], ['Good (B2)', g.b2], ['Fluent (C1)', g.c1]]) + legend('Accessible with A1', 'Higher level expected') + '<p class="legend">“Not stated” ads are written in German without naming a level. Some German is usually expected.</p>') +
   card('green', 'check', 'Skills in Demand', `The ${m.with_skills} ads that name computer skills`, m.skills.length ? bars(m.skills.map(([name, ...rest]) => [name[0].toUpperCase() + name.slice(1), ...rest])) + legend('In the profile', 'Not in the profile') : '<p class="sub">None yet.</p>') +
   card('green', 'pay', 'Pay per Hour', `${m.pay.length} of ${m.ads} ads name an hourly pay. The median is blue`, columns(m.pays.map(([from, n], i) => [i === 12 ? '24+' : from % 2 ? '' : from + ' €', n, from === Math.floor(m.median), `${from}${i === 12 ? ' € or more' : `–${from + 1} €`}: ${plural(n, 'ad')}`, n === payMost]), 'How many ads pay how much per hour')) +
@@ -200,7 +211,7 @@ function nextSteps(list){
 /** Tech and service next to each other. rows of both: [the applications, the market] */
 function compare(tech, service){
   const row = (name, value) => `<tr><th scope="row">${name}</th><td>${value(...tech)}</td><td>${value(...service)}</td></tr>`;
-  return `<table id="compare"><thead><tr><th scope="col"></th><th scope="col">Tech</th><th scope="col">Service</th></tr></thead><tbody>${row('Jobs on the board', (y, m) => m.board)}${row('No deal-breakers', (y, m) => m.fine)}${row('New in the last 24 hours', (y, m) => m.fresh ?? '–')}${row('Median pay per hour', (y, m) => euro(m.median))}${row('Saved', y => y.saved)}${row('Applied', y => y.n)}${row('Response rate', y => share(y.answered, y.n))}${row('Interviews', y => y.interviews)}</tbody></table>`;
+  return `<table id="compare"><thead><tr><th scope="col"></th><th scope="col">Tech</th><th scope="col">Service</th></tr></thead><tbody>${row('Jobs on the board', (y, m) => m.board)}${row('No deal-breakers', (y, m) => m.fine)}${row('New today', (y, m) => m.fresh ?? '–')}${row('Median pay per hour', (y, m) => euro(m.median))}${row('Saved', y => y.saved)}${row('Applied', y => y.n)}${row('Response rate', y => share(y.answered, y.n))}${row('Interviews', y => y.interviews)}</tbody></table>`;
 }
 const SAVE = '<button type="button" class="save" data-save><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Save as PNG</span></button>';
 const OUTCOMES = {'': 'All applications so far', tech: 'All tech applications so far', service: 'All service applications so far'};
@@ -234,7 +245,7 @@ const file = async (name, group) => { if (window.jobx) return window.jobx.file(n
 const box = document.getElementById('page'), status = document.getElementById('status');
 let group = '', mineGroup = '', counted = {}, said = null, asking = false;
 const clock = at => { const d = new Date(at), time = d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === new Date().toDateString() ? `at ${time}` : `on ${short(d)} at ${time}` };
-const TABS = ['/you', '/companies'], tabNow = () => TABS.find(t => location.pathname.replace(/\/$/, '').endsWith(t)) || '', onYours = () => tabNow() === '/you';
+const TABS = ['/you', '/companies', '/contacts'], tabNow = () => TABS.find(t => location.pathname.replace(/\/$/, '').endsWith(t)) || '', onYours = () => tabNow() === '/you';
 const parts = {esc, card, stats, bars};
 let firms = null, coach = null, coaching = false, growing = false;
 const want = {q: '', industry: '', only: '', sort: 'jobs', most: 40};
@@ -252,6 +263,24 @@ async function companies(){
   for (const id of open){ const d = box.querySelector(`[data-company="${CSS.escape(id)}"]`); if (d) d.open = true }
   if (at){ const e = box.querySelector(`.cfind [name="${CSS.escape(at)}"]`); e?.focus(); if (from != null) e?.setSelectionRange(from, from) }
 }
+let people = null;
+/** Who was written to. It is loaded again each time, because the Application Kit adds to it. */
+async function contacts(){
+  if (!people) box.innerHTML = '<p role="status"><span class="waiting"><i class="ring" aria-hidden="true"></i>Loading the contacts</span></p>';
+  try { people = await file('contacts') } catch { if (tabNow() === '/contacts'){ status.textContent = 'The contacts could not be loaded. Reload the page to try again.'; if (!people) box.innerHTML = '' } return }
+  if (tabNow() !== '/contacts') return;
+  status.textContent = 'From saved jobs, applications and sent messages';
+  box.innerHTML = contactsPage(contactsOf(people), parts);
+}
+box.addEventListener('click', async event => {
+  const b = event.target.closest('[data-act]'), li = b?.closest('.contact'), what = b?.dataset.act;
+  if (!b || !window.jobx) return;
+  if (what === 'remove' && b.textContent !== 'Remove?'){ b.textContent = 'Remove?'; return }
+  b.disabled = true;
+  try { await (what === 'wrote' ? window.jobx.outreach.wrote(li.dataset.job, li.dataset.name, 'hand') : what === 'remove' ? window.jobx.outreach.remove(+li.dataset.id) : window.jobx.outreach.change(+li.dataset.id, changeFor(what))); await contacts() }
+  catch { status.textContent = 'The change could not be saved. Please try again.'; b.disabled = false }
+});
+box.addEventListener('change', async event => { const e = event.target; if (e.name === 'note' && window.jobx) try { await window.jobx.outreach.change(+e.closest('.contact').dataset.id, {note: e.value.trim()}); status.textContent = 'Note saved' } catch { status.textContent = 'The note could not be saved. Please try again.' } });
 box.addEventListener('toggle', event => { const d = event.target, body = d.open && d.matches?.('.company') && d.querySelector('.cbody'); if (body && !body.innerHTML) body.innerHTML = details(firms.companies.find(c => c.id === d.dataset.company), esc) }, true);
 let typing;
 box.addEventListener('input', event => { const e = event.target; if (!e.closest('.cfind')) return; want[e.name] = e.value; want.most = 40; clearTimeout(typing); typing = setTimeout(companies, e.name === 'q' ? 180 : 0) });
@@ -300,6 +329,7 @@ async function draw(fresh = false){
   const mine = onYours(), tab = tabNow();
   for (const a of document.querySelectorAll('#switch a')) if (a.pathname === '/insights' + tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   if (tab === '/companies') return companies();
+  if (tab === '/contacts') return contacts();
   const marks = saved('jobx-mine').marks, y = youOf(marks);
   if (mine){
     const profile = saved('jobx-settings').profile, of = id => counted[id]?.ads ? marketOf(counted[id], profile) : null, at = document.activeElement?.dataset?.group, pair = ['tech', 'service'].map(id => [youOf(ofGroup(marks, id)), of(id)]);
@@ -322,7 +352,7 @@ async function draw(fresh = false){
 }
 box.addEventListener('click', event => { const b = event.target.closest('[data-group]'); if (b){ if (onYours()) mineGroup = b.dataset.group; else group = b.dataset.group; draw() } });
 // The numbers are counted again every five minutes, and when somebody comes back to the page.
-const again = () => { if (document.hidden) return; if (tabNow() === '/companies') return; if (onYours()) draw(); else if (Date.now() - (counted[group]?.at || 0) > 6e4) draw(true) };
+const again = () => { if (document.hidden) return; if (tabNow() === '/companies' || (tabNow() === '/contacts' && document.activeElement?.name === 'note')) return; if (onYours()) draw(); else if (Date.now() - (counted[group]?.at || 0) > 6e4) draw(true) };
 setInterval(again, 3e5);
 document.addEventListener('visibilitychange', again);
 document.getElementById('switch').addEventListener('click', event => {

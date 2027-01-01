@@ -219,12 +219,12 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     out.push(button('Regenerate', 'again', create));
     if (tab !== 'cv') out.push(button('Copy', 'copy', () => copy('Copied.')));
     if (tab === 'cv' || tab === 'letter') out.push(button('Download PDF', 'load', download, {className: 'main'}));
-    else if (tab === 'email') out.push(link(onPhone() ? 'Open in Mail App' : 'Open in Gmail', 'open', () => mailLink({to: d.to, subject: d.doc.subject, body: plain(d)}, onPhone())));
+    else if (tab === 'email') out.push(link(onPhone() ? 'Open in Mail App' : 'Open in Gmail', 'open', () => wrote('email', d.to) || mailLink({to: d.to, subject: d.doc.subject, body: plain(d)}, onPhone())));
     else {
       const channel = channelOf(d), name = CHANNELS.find(c => c[0] === channel)?.[1];
-      if (byNumber(channel)) out.push(link(`Open ${name}`, 'open', () => chatLink(channel, d.to, plain(d))));
+      if (byNumber(channel)) out.push(link(`Open ${name}`, 'open', () => wrote(channel, d.to) || chatLink(channel, d.to, plain(d))));
       // These two take no text in an address, so it waits in the clipboard.
-      else if (channel !== 'other') out.push(link(`Copy and Open ${name}`, 'open', () => { const profile = profileOn(channel); copy(profile ? `Copied. The message can be pasted into the ${name} profile.` : `Copied. ${name} opens with a search, the message can be pasted there.`); return profile || peopleSearch(channel, how.person, job.company) }));
+      else if (channel !== 'other') out.push(link(`Copy and Open ${name}`, 'open', () => { const profile = profileOn(channel); wrote(channel); copy(profile ? `Copied. The message can be pasted into the ${name} profile.` : `Copied. ${name} opens with a search, the message can be pasted there.`); return profile || peopleSearch(channel, how.person, job.company) }));
     }
     return out;
   }
@@ -251,6 +251,8 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     a.addEventListener('click', () => { a.href = address() });
     return a;
   }
+  /** A message was opened to be sent: it is noted for Insights → Contacts, with a reminder in a week. A name that is not known is the address or the recruiter. */
+  const wrote = (channel, to = '') => { const p = contactOfAd(), name = channel === 'linkedin' || channel === 'xing' ? (p?.[channel] ? p : others().find(x => x[channel]) || p)?.name : p?.name; window.jobx?.outreach?.wrote(job.id, name || to || 'Recruiter', channel).catch(() => {}) };
   const go = (to, channel) => () => { tab = to; message = ''; wrong = false; if (channel) opt(to).channel = channel; draw() };
   /** The first page: what the ad asks for, who can be written to, and its own words. */
   function applyView(){

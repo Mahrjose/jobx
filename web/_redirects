@@ -17,3 +17,4 @@
 /manage/backup /manage 200
 /insights/you /insights 200
 /insights/companies /insights 200
+/insights/contacts /insights 200
