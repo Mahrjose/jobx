@@ -124,8 +124,12 @@ export function preparation(kit){
     return hours < 0 ? ['Past', 'the date'] : days === 0 ? [hours < 1 ? `${Math.max(1, Math.round(hours * 60))}` : `${Math.floor(hours)}`, hours < 1 ? 'minutes' : 'hours'] : [`${days}`, days === 1 ? 'day' : 'days'];
   }
   async function askRoute(to, early){
+    const about = job().id;
     asking = true; route = null; kit.draw();
-    try { route = await kit.api('route', {to, at: kit.when() ? new Date(kit.when() - early * 6e4).toISOString() : null}); if (route.legs) save(p => { p.route = {...route, to, early} }) } catch (error){ route = {error: error.message} }
+    let found;
+    try { found = await kit.api('route', {to, at: kit.when() ? new Date(kit.when() - early * 6e4).toISOString() : null}); } catch (error){ found = {error: error.message} }
+    if (job().id !== about) return; // another job is open by now
+    route = found; if (route.legs) save(p => { p.route = {...route, to, early} });
     asking = false; kit.draw();
   }
   function way(){

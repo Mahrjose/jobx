@@ -10,7 +10,7 @@ import {TITLES, cvPdf, headOf, letterPdf, span, whole} from '/write-pdf.js';
 const TABS = [['apply', 'How to Apply', 'M4 11l17-7-7 17-3-7zM11 14L21 4'], ['cv', 'CV', 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5'], ['letter', 'Cover Letter', 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h4'], ['email', 'Email', 'M3 6h18v13H3zM3 7l9 7 9-7'], ['whatsapp', 'Message', 'M4 5h16v11H9l-5 4z']];
 /** What stands in the list on the left, in two groups. */
 const GROUPS = [['Application', TABS], ['Preparation', STEPS]], isPrep = id => STEPS.some(s => s[0] === id);
-const PATHS = {down: 'M6 9l6 6 6-6', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', tune: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4', close: 'M6 6l12 12M18 6L6 18', make: 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700z', again: 'M5 12a7 7 0 1 0 2-5M4 4v5h5', load: 'M12 4v11M7 10l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', call: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6 8-6s8 2 8 6', post: 'M3 6h18v13H3zM3 7l9 7 9-7', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', whatsapp: 'M4 5h16v11H9l-5 4z', firm: 'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2'};
+const PATHS = {check: 'M5 13l4 4L19 7', down: 'M6 9l6 6 6-6', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', tune: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4', close: 'M6 6l12 12M18 6L6 18', make: 'M12 3l2.200 6.300L20.500 11l-6.300 2.200L12 19.500l-2.200-6.300L3.500 11l6.300-1.700z', again: 'M5 12a7 7 0 1 0 2-5M4 4v5h5', load: 'M12 4v11M7 10l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', call: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.500-6 8-6s8 2 8 6', post: 'M3 6h18v13H3zM3 7l9 7 9-7', open: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', whatsapp: 'M4 5h16v11H9l-5 4z', firm: 'M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2'};
 const WHAT = {cv: ['CV for This Job', 'Create CV'], letter: ['Cover Letter', 'Create Cover Letter'], email: ['Application Email', 'Create Email'], whatsapp: ['Message', 'Create Message'], prep: ['Personal Guide', 'Create Guide']};
 const ABOUT = {cv: 'Reorders and rewords the selected CV for this ad. Nothing is invented.', letter: 'Written from the CV, the profile and the ad. No input is required.', email: 'A short email that accompanies the CV.', whatsapp: 'A brief message to the employer or the recruiter.'};
 const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } };
@@ -35,7 +35,7 @@ const about = (kind, a, b) => { const cost = kind === 'cv' || kind === 'prep' ? 
 
 /** tools: {make, dialog, stage(job): new, saved, applied or interview, applied(job): marks it, detail(job): with everything the ad says, state(job): in words, title(job), apply(job): {email, phone, person}, inside(job): {people, company}, what the pipelines know, language(job), interview(job): its date, true without one, null if there is none}. Returns open(job, tab). */
 export function applicationKit({make, dialog, title, apply, inside = () => ({people: [], company: {}}), language, interview = () => null, stage = () => '', applied = () => {}, detail = job => job, load = async () => {}, state = () => '', logo = () => ''}){
-  let job = null, how = null, tab = 'apply', drafts = {}, contact = {...EMPTY}, options = {}, busy = null, started = 0, message = '', wrong = false, loading = false, known = {people: [], company: {}}, looking = false;
+  let job = null, how = null, tab = 'apply', drafts = {}, contact = {...EMPTY}, options = {}, busy = null, started = 0, message = '', wrong = false, loading = false, known = {people: [], company: {}}, looking = false, broken = false; // broken: the saved documents could not be loaded, so nothing may be saved over them
   const texts = new Map(), waits = {}; // the text of each CV, and what is about to be saved
   const pic = d => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); e.append(p); return e };
   const button = (text, icon, run, props) => { const b = make('button', {type: 'button', ...props}, icon && pic(PATHS[icon]), text); b.addEventListener('click', run); return b };
@@ -60,7 +60,9 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   const profileOn = channel => [contactOfAd(), ...others()].find(p => p?.[channel])?.[channel];
   /** The channel to start with: what the ad offers, else LinkedIn for tech and larger places, WhatsApp only if there is a mobile number. */
   const firstChannel = () => how.ways.includes('whatsapp') || isMobile(how.phone) ? 'whatsapp' : 'linkedin';
-  const numberFor = channel => channel === 'whatsapp' ? how.whatsapp || (isMobile(how.phone) ? how.phone : '') : how.whatsapp && isMobile(how.whatsapp) ? how.whatsapp : isMobile(how.phone) ? how.phone : '';
+  const numberFor = (channel, {whatsapp, phone} = how) => channel === 'whatsapp' ? whatsapp || (isMobile(phone) ? phone : '') : whatsapp && isMobile(whatsapp) ? whatsapp : isMobile(phone) ? phone : '';
+  /** A new guide has new questions and another project: what was ticked and noted for the old ones goes. */
+  const freshOf = progress => progress && {...progress, ...Object.fromEntries(['done', 'known', 'answers'].map(k => [k, Object.fromEntries(Object.entries(progress[k] || {}).filter(([key]) => !/^(?:g\d+$|own\.)/.test(key)))]))};
   const start = kind => (read('jobx-settings')?.llm?.steps || LLM_START.steps).find(s => s.key === ROLE(kind))?.model || LLM_START.steps.find(s => s.key === ROLE(kind)).model;
   const opt = kind => options[kind] ||= {language: language(job), model: read('jobx-kit-models')?.[kind] || start(kind), tone: 'natural', length: kind === 'letter' ? 'medium' : 'short', points: '', cv: suited(), turn: 0, ...(kind === 'whatsapp' && {channel: drafts[kind] ? 'whatsapp' : firstChannel()}), ...drafts[kind]?.options};
 
@@ -73,12 +75,28 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
   /** Saved a second after the last change. */
   function keep(kind, content = drafts[kind], id = job.id){
     clearTimeout(waits[id + kind]);
-    waits[id + kind] = setTimeout(() => window.jobx.drafts.keep(id, kind, content).catch(() => tell('Changes could not be saved. Check the connection.', true)), 900);
+    waits[id + kind] = setTimeout(async () => {
+      try {
+        // The guide may have been written meanwhile, on another device or with the review. A tick on a page from before must not delete it.
+        if (kind === 'prep' && !content.doc) content = await arrived(id, content) || content;
+        await window.jobx.drafts.keep(id, kind, content);
+      } catch { tell('Changes could not be saved. Check the connection.', true) }
+    }, 900);
   }
+  const writing = () => document.activeElement?.matches?.('#kit :is([contenteditable],textarea,input:not([type=checkbox]))');
+  /** The guide of a job if it is there by now, with what was ticked and noted here. It is shown at once if the window still shows that job. */
+  async function arrived(id, here = drafts.prep){
+    const {prep: there} = await window.jobx.drafts.of(id);
+    if (!there?.doc) return null;
+    const both = {...there, progress: here?.progress || there.progress};
+    if (job?.id === id && !drafts.prep?.doc){ drafts.prep = both; delete options.prep; if (dialog.open && isPrep(tab) && !writing()) draw() }
+    return both;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && dialog.open && drafts.prep?.requested && !drafts.prep.doc) arrived(job.id).catch(() => {}) });
   /** On a phone the options stand above the page, so it goes down to what is being made. */
   const show = () => { if (matchMedia('(max-width:820px)').matches) dialog.querySelector('.kview')?.scrollIntoView({block: 'start'}) };
   async function create(){
-    const kind = isPrep(tab) ? 'prep' : tab, about = job, o = opt(kind);
+    const kind = isPrep(tab) ? 'prep' : tab, about = job, o = opt(kind), way = how, mine = drafts, here = () => job?.id === about.id;
     busy = kind; started = Date.now(); tell(''); draw(); show();
     try {
       if (!o.cv && (kind === 'cv' || kind === 'prep')) throw new Error('Add a CV under Manage → Profile first.');
@@ -86,12 +104,13 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
       if (cv.length < 80 && kind === 'cv') throw new Error('The selected CV contains no readable text. Export it as a PDF from Word or Google Docs.');
       if (!contact.name && !contact.email){ contact = {...contactOf(cv, read('jobx-settings')?.profile?.links || '')}; keep('contact', contact, '') }
       const turn = o.turn + 1, {doc, changes, missing, unsure, removed, model, instead, cost} = await window.jobx.api('kit', {kind, job: about.id, cv, language: o.language, model: o.model, tone: o.tone, length: o.length, points: o.points, channel: o.channel, turn});
-      const made = {doc, changes, missing, unsure, removed, model, instead, cost, ...(kind === 'email' && {to: drafts.email?.to ?? how.email}), ...(kind === 'whatsapp' && {to: o.channel === drafts.whatsapp?.options.channel && drafts.whatsapp.to || numberFor(o.channel)}), at: new Date().toISOString(), ...(kind === 'prep' && {progress: drafts.prep?.progress}), source: kind === 'cv' ? cv : undefined, options: {...o, turn}};
-      if (job !== about) await window.jobx.drafts.keep(about.id, kind, made); // the window shows another job by now
+      const own = here() ? drafts : mine, made = {doc, changes, missing, unsure, removed, model, instead, cost, ...(kind === 'email' && {to: own.email?.to ?? way.email}), ...(kind === 'whatsapp' && {to: o.channel === own.whatsapp?.options?.channel && own.whatsapp.to || numberFor(o.channel, way)}), at: new Date().toISOString(), ...(kind === 'prep' && {progress: freshOf(own.prep?.progress)}), source: kind === 'cv' ? cv : undefined, options: {...o, turn}};
+      if (!here()) await window.jobx.drafts.keep(about.id, kind, made); // the window shows another job by now
       else { drafts[kind] = made; options[kind] = {...made.options}; keep(kind) }
-    } catch (error){ if (job === about) tell(error.message, true) }
+    } catch (error){ if (here()) tell(error.message, true) }
+    if (!here()) return; // another job is open, which may be busy with something of its own
     busy = null;
-    if (job === about && dialog.open){ draw(); if (tab === kind && drafts[kind]) show() }
+    if (dialog.open){ draw(); if (tab === kind && drafts[kind]) show() }
   }
 
   // ---- What can be changed in place ----
@@ -261,9 +280,9 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     const d = drafts[tab], close = button('', 'close', () => dialog.close(), {ariaLabel: 'Close'}), kept = shownTab === tab ? dialog.querySelector('.kview')?.scrollTop : 0, now = stage(job), next = now === 'interview' ? 'day' : now === 'applied' ? 'study' : null;
     const item = ([id, name, d2]) => { const has = isPrep(id) ? id === 'study' && drafts.prep?.doc : drafts[id], b = make('button', {type: 'button', role: 'tab'}, busy === kindOf(id) && (!isPrep(id) || id === 'study') ? ring() : pic(d2), make('span', {}, name), has ? make('i', {title: 'Created'}) : id === next ? make('em', {}, 'Next') : ''); b.setAttribute('aria-selected', tab === id); b.dataset.tab = id; b.addEventListener('click', () => { tab = id; message = ''; wrong = false; draw(); const own = dialog.querySelector(`[data-tab="${id}"]`); own.focus(); own.scrollIntoView({block: 'nearest', inline: 'center'}) }); return b };
     const tabs = make('nav', {className: 'ktabs', role: 'tablist'}, ...GROUPS.map(([name, list]) => make('div', {role: 'presentation'}, make('h3', {}, name), ...list.map(item))));
-    const view = make('div', {className: 'kview'}, tab === 'apply' ? applyView() : busy === tab ? generating(tab) : loading ? working('Loading', '') : isPrep(tab) ? prep.view(tab) : d ? (tab === 'cv' ? cvSheet(d) : textSheet(d))
+    const view = make('div', {className: 'kview'}, tab === 'apply' ? applyView() : busy === tab ? generating(tab) : loading ? working('Loading', '') : broken ? make('div', {className: 'kempty'}, make('b', {}, 'Saved Documents Not Loaded'), 'Check the connection. Nothing was changed.', make('br'), button('Try Again', 'again', () => open(job, tab))) : isPrep(tab) ? prep.view(tab) : d ? (tab === 'cv' ? cvSheet(d) : textSheet(d))
       : make('div', {className: 'kempty'}, make('span', {className: 'kicon'}, pic(TABS.find(x => x[0] === tab)[2])), make('b', {}, WHAT[tab][0]), ABOUT[tab], make('br'), button(WHAT[tab][1], 'make', create, {disabled: !!busy})));
-    const whole = tab === 'apply' || isPrep(tab), said = state(job);
+    const whole = tab === 'apply' || isPrep(tab) || broken, said = state(job);
     dialog.replaceChildren(make('div', {className: 'kbox'}, make('div', {className: 'khead'}, logo(job), make('div', {}, make('h2', {}, title(job)), make('p', {}, [job.company, job.remote ? 'Remote' : job.place].filter(Boolean).join(' · '))), said && make('span', {className: 'kstate'}, said), close), make('div', {className: whole ? 'kbody whole' : 'kbody'}, tabs, view, !whole && side()), make('div', {className: 'kfoot'}, ...foot())));
     if (kept) dialog.querySelector('.kview').scrollTop = kept;
     shownTab = tab;
@@ -273,18 +292,19 @@ export function applicationKit({make, dialog, title, apply, inside = () => ({peo
     try { const found = await window.jobx.api('contacts', {job: which.id}); if (job === which && found?.people) known = {people: found.people, company: {...known.company, ...found.company}} } catch { /* what is known already stays */ }
     if (job !== which) return;
     looking = false;
-    if (dialog.open && (tab === 'apply' || (isPrep(tab) && !document.activeElement?.closest?.('#kit :is([contenteditable],textarea,input)')))) draw();
+    if (dialog.open && (tab === 'apply' || (isPrep(tab) && !writing()))) draw();
   }
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() });
-  return async function open(which, first = 'apply'){
-    job = which; how = wayOf(which); tab = first === 'prep' ? 'day' : first; shownTab = null; prep.reset(); drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; known = inside(which); looking = !!window.jobx?.api;
-    draw(); dialog.showModal();
+  async function open(which, first = 'apply'){
+    job = which; how = wayOf(which); tab = first === 'prep' ? 'day' : first; shownTab = null; prep.reset(); drafts = {}; options = {}; busy = null; message = ''; wrong = false; loading = true; known = inside(which); looking = !!window.jobx?.api; broken = false;
+    draw(); if (!dialog.open) dialog.showModal();
     look(which);
-    try { const {contact: head, ...rest} = await window.jobx.drafts.of(which.id); if (job !== which) return; drafts = rest; if (head) contact = {...EMPTY, ...head} } catch { if (job === which) tell('Saved documents could not be loaded.', true) }
+    try { const {contact: head, ...rest} = await window.jobx.drafts.of(which.id); if (job !== which) return; drafts = rest; if (head) contact = {...EMPTY, ...head} } catch { if (job === which) broken = true }
     if (job !== which) return;
     loading = false; options = {};
     draw();
     prep.open();
     load(which).then(() => { if (job === which && isPrep(tab) && dialog.open) draw() }).catch(() => {});
-  };
+  }
+  return open;
 }
