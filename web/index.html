@@ -195,6 +195,9 @@ button.turn .ring{margin:0;font-size:18px}
 #toast svg{width:22px;height:22px;flex:none;fill:none;stroke:light-dark(#0f8a48,#6fdc9d);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #toast.bad svg{stroke:light-dark(#c4161c,#ff8f88)}
 #toast button{background:none;border:0;color:var(--blue);font-weight:700}
+#asksent{position:fixed;z-index:8;right:20px;bottom:20px;width:min(380px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 10px 32px light-dark(#1b2a4a33,#0009);padding:14px 16px;animation:arrive .32s cubic-bezier(.2,.9,.3,1.15)}
+#asksent p{margin:0 0 10px;overflow-wrap:anywhere}#asksent p b,#asksent p small{display:block}#asksent p small{color:var(--soft);font-size:14px}
+#asksent div{display:flex;gap:8px}#asksent button{flex:1}#asksent .main{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0c1220)}
 #toast.leave{opacity:0;transform:translateX(40px);transition:opacity .2s,transform .2s}
 @keyframes arrive{from{opacity:0;transform:translateX(110%)}}
 .jobs>.group{display:flex;gap:10px;align-items:baseline;cursor:auto;background:var(--bg)!important;padding:20px 0 8px;font-weight:700;font-size:17px}
@@ -366,6 +369,7 @@ button:active,.acts a:active{transform:scale(.96)}
 <dialog id="addbox" aria-label="Add Job"></dialog>
 <dialog id="jobbox" aria-label="Job" tabindex="-1"><div id="jobinside"></div></dialog>
 <div id="tip" role="tooltip"></div>
+<div id="asksent" role="region" aria-label="Application" hidden><p></p><div><button type="button" class="main">Mark as Applied</button><button type="button">Not Yet</button></div></div>
 <div id="toast" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span></span><button type="button">Undo</button></div>
 
 <script src="/config.js"></script>
@@ -860,6 +864,14 @@ function posted(job){
   e.dataset.why = exact ? `Posted on ${time}` : found ? `Found on ${time}. The site only names the day.` : `Posted on ${longDay(fromDay(since(job)))}`;
   return e;
 }
+/** "42 applicants", where a site says it. LinkedIn counts from 25 to 200 only. */
+function crowd(job){
+  const c = job.crowd;
+  if (!(c?.n > 0) || job.gone) return '';
+  const e = make('span', {className:'since'}, c.n <= 25 ? '25 or fewer applicants' : c.n >= 200 ? 'over 200 applicants' : `${c.n} applicants`);
+  e.dataset.why = `According to ${c.on} on ${longDay(new Date(c.at))}. There may be more by now.`;
+  return e;
+}
 const from = job => job.source ? make('span', {className:'from', title: 'Found on ' + job.source}, icon('site'), job.source) : '';
 /** Every job has an address of its own: /job/stellenwerk-281932. */
 const addressOf = id => '/job/' + encodeURIComponent(id);
@@ -877,7 +889,7 @@ function logoOf(job){
 }
 function head(job, extra){
   return make('div', {className:'head'}, logoOf(job), make('h2', {}, linkTo(job), noteIcon(job)),
-    make('p', {className:'by'}, ...whereOf(job), job.source ? '\u2002' : '', from(job), extra ? ' · ' : '', extra));
+    make('p', {className:'by'}, ...whereOf(job), job.source ? '\u2002' : '', from(job), extra ? ' · ' : '', extra, crowd(job) ? ' · ' : '', crowd(job)));
 }
 // ---- The job in a window of its own, on top of the blurred board ----
 let boxJob = null, noteOpen = false, guest = null; // guest: opened by its address, but not in any list
@@ -1142,7 +1154,7 @@ function lead(job, n){
   const open = make('button', {type:'button'}, 'Open Job'), known = job.tags.filter(t => !t.unknown).slice(0, 5);
   open.setAttribute('aria-haspopup', 'dialog');
   open.addEventListener('click', () => show(job));
-  return make('div', {className:'lead'}, ...[make('div', {className:'top'}, make('span', {className:'n'}, String(n)), label(job) || '', posted(job)), make('div', {className:'who'}, logoOf(job), make('div', {}, make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job)))),
+  return make('div', {className:'lead'}, ...[make('div', {className:'top'}, make('span', {className:'n'}, String(n)), label(job) || '', posted(job)), make('div', {className:'who'}, logoOf(job), make('div', {}, make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job), crowd(job) ? ' · ' : '', crowd(job)))),
     known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Before Applying', job.judge?.careful, 'ask'),
     make('div', {className:'do'}, open, prepareButton(job), button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
 }
@@ -1354,6 +1366,29 @@ function mark(job, state){
   return setMark(job, state && {state, at, ...(state === 'applied' && {stage:'waiting', log:[{text:'Applied', at}]})},
     {saved:'Saved', applied:'Moved to Applied', hidden:'Hidden'}[state] || 'Moved back to New');
 }
+// ---- Back from an ad: was the application sent? Asked once per ad, and only after enough time to fill in a form ----
+const VISITED = 'jobx-visited', LONG_ENOUGH = 90e3, TOO_LATE = 12 * 36e5;
+const visited = () => { try { return JSON.parse(localStorage.getItem(VISITED)) || {} } catch { return {} } };
+const noteVisit = v => { try { localStorage.setItem(VISITED, JSON.stringify(v)) } catch { /* then it is not asked */ } };
+const sameLink = url => String(url || '').replace(/^http:/, 'https:').replace(/[#/]+$/, '');
+function leftFor(event){
+  const a = event.target.closest?.('a[href^="http"]');
+  if (!a || (event.type === 'auxclick' && event.button !== 1)) return;
+  const job = jobs.find(j => j.url && sameLink(j.url) === sameLink(a.href)), v = visited();
+  if (job && ['new', 'saved'].includes(stateOf(job)) && !v.asked?.[job.id]) noteVisit({...v, id: job.id, at: Date.now()});
+}
+document.addEventListener('click', leftFor); document.addEventListener('auxclick', leftFor);
+function askSent(){
+  const {id, at, asked = {}} = visited(), away = Date.now() - at, job = id && jobOf(id), bar = $('asksent');
+  if (document.hidden || !job || away < LONG_ENOUGH) return;
+  noteVisit({asked: Object.fromEntries([...Object.entries(asked), [id, 1]].slice(-200))});
+  if (away > TOO_LATE || !['new', 'saved'].includes(stateOf(job))) return;
+  bar.querySelector('p').replaceChildren('Was the application sent?', make('b', {}, titleOf(job)), make('small', {}, job.company || ''));
+  const [yes, no] = bar.querySelectorAll('button');
+  yes.onclick = () => { bar.hidden = true; mark(job, 'applied') };
+  no.onclick = () => { bar.hidden = true };
+  bar.hidden = false;
+}
 // Saves the new mark, shows a message with Undo, and slides the card out if it leaves this list.
 async function setMark(job, value, text){
   const own = ++turn, before = marks[job.id];
@@ -1455,12 +1490,12 @@ function loadMine(){
   measure();
 }
 
-/** What came and went in the last 24 hours: "+13 −2" beside the last scan. A zero is left out. */
+/** What came and went today, since midnight: "+13 −2" beside the last scan. A zero is left out. */
 function lately(){
-  const since = Date.now() - 864e5, came = feed.filter(j => !j.gone && new Date(j.first_seen) > since).length, went = feed.filter(j => j.gone && new Date(j.gone) > since).length;
+  const since = midnight(new Date()), came = feed.filter(j => !j.gone && new Date(j.first_seen) >= since).length, went = feed.filter(j => j.gone && new Date(j.gone) >= since).length;
   return [[came, '+', 'came', 'new'], [went, '−', 'went', 'gone']].filter(([n]) => n).flatMap(([n, sign, className, word]) => {
     const e = make('b', {className, tabIndex: 0}, sign + n);
-    e.dataset.why = `${n} ${word === 'new' ? 'new ' : ''}${n === 1 ? 'job' : 'jobs'}${word === 'gone' ? ' expired' : ''} in the last 24 hours`;
+    e.dataset.why = `${n} ${word === 'new' ? 'new ' : ''}${n === 1 ? 'job' : 'jobs'}${word === 'gone' ? ' expired' : ''} today, since midnight`;
     e.setAttribute('aria-description', e.dataset.why);
     return [' ', e];
   });
@@ -1544,10 +1579,10 @@ if (window.jobx) window.jobx.recall('english').then(kept => { if (kept instanceo
 if (window.jobx) helper = startAssistant({make, icon, stateOf, show, mark, findJob: id => jobs.find(j => j.id === id), titleOf});
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
 addEventListener('jobx-changed', () => { loadMine(); render() });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loadJobs() });
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ loadJobs(); askSent() } });
 setInterval(loadJobs, 5 * 60 * 1000);
 render();
-loadJobs();
+loadJobs().then(askSent, () => {}); // on a phone the page is often loaded again after the visit
 }
 </script>
 </body>
