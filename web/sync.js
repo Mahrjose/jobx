@@ -42,8 +42,7 @@ const TEXT = {
   parse: ['CV Import', 'Profile data extracted from a CV.'],
   source: ['Manage Sources', 'Log in to add or edit sources.'],
   settings: ['Save Changes', 'Log in to save changes.'],
-  llm: ['AI Models', 'Log in to view and configure the models.'],
-  extension: ['Access Key', 'Log in to create an access key.']
+  llm: ['AI Models', 'Log in to view and configure the models.']
 };
 const SAME = {screenshot: 'clip', growth: 'intelligence', market: 'intelligence', connect: 'source', careers: 'source', 'by-claude': 'kit'};
 const CONTACT = [['GitHub', github, 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14'], ['Email', `mailto:${email}`, 'M3 6h18v13H3zM3 7l9 7 9-7'], ['LinkedIn', linkedin, 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.500 3.500-7 8-7s8 2.500 8 7']];
@@ -197,5 +196,5 @@ function legal(){
 }
 document.addEventListener('DOMContentLoaded', () => { lockPage(); invite(); legal(); });
 window.jobx = {public: true, without: ['data', 'backup'], gate, note, mark, api, drafts, file, ready: Promise.resolve(), cached: async () => null, list: all, texts: async () => {}, text: async () => ({sections: null}), one: async id => (await all()).find(j => j.id === id) || null,
-  recall: none.get, remember: () => {}, outreach: {wrote: async () => {}, change: locked('contacts'), remove: locked('contacts')}, extension: {state: async () => ({keys: [], files: []}), create: locked('extension'), remove: locked('extension'), files: async () => {}}};
+  recall: none.get, remember: () => {}, outreach: {wrote: async () => {}, change: locked('contacts'), remove: locked('contacts')}, extension: {local: true}};
 })();

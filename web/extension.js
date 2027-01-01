@@ -56,6 +56,11 @@ export function extension({$, make, say, get, set, cloud, contact, home}){
 
   async function load(){
     if (!cloud) return;
+    if (cloud.local){ // the public version: no key, the extension takes everything from this page
+      $('xaccess').hidden = true;
+      $('xstep').replaceChildren(make('b', {}, 'Import the profile:'), ' click the jobx icon on this page. CVs, answers and saved jobs are included. No key is required, and all data remains in this browser.');
+      return;
+    }
     try {
       [state, head] = await Promise.all([cloud.state(), head || contact().catch(() => null)]);
       drawKeys();

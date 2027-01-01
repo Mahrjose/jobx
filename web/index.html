@@ -803,7 +803,7 @@ function detailView(job){
   const chat = person?.whatsapp || (isMobile(a.phone) ? a.phone : ''), whatsapp = chat && links([[chat, `https://wa.me/${international(chat)}`]]);
   const linkedin = links([...d.people.filter(p => p.linkedin).slice(0, 3).map(p => [p.name, p.linkedin]), page && [`${c.name || 'Company'} (Company Page)`, page]].filter(Boolean));
   const m = job.match, line = m ? ruled : e => e;
-  return [glance(d, job), m && shouldYou(job), m && make('h3', {className:'starts'}, 'Job Description'),
+  return [glance(d, job), m && !job.own && shouldYou(job), m && !job.own && make('h3', {className:'starts'}, 'Job Description'),
     line(beside(block(title('check', 'red', 'Requirements'), group('Required', d.must), group('Preferred', d.nice, true), group('Skills', d.skills, true), group('Papers', d.papers)),
       block(title('list', 'blue', 'Responsibilities'), group('Tasks', d.tasks), group('Further details', d.know, true)))),
     ruled(block(title('send', 'violet', 'How to Apply'), beside(pairs([['Apply via', a.via], ['Send', a.send], ['Not needed', a.not_needed], ['Next step', a.next]]), pairs([['Contact', a.person || person && [person.form, person.name].filter(Boolean).join(' ')], ['Phone', a.phone], ['WhatsApp', whatsapp], ['Email', a.email], ['LinkedIn', linkedin], ['Job number', a.number]])))),
@@ -818,14 +818,15 @@ const more = job => make('div', {className:'more'}, ...detailView(job));
 const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Prepare Application': 'kit', 'Prepare Interview': 'kit', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Interview Scheduled': 'weekend', 'Offer Received': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
 // ---- Apply Later: saves the job, and an email asks for the application every few hours. The tick under the filters shows all of them ----
 const everyHours = () => { try { return JSON.parse(localStorage.getItem('jobx-settings')).notify.messages.later.when || 12 } catch { return 12 } };
+const reminds = !window.jobx?.public; // the public version sends no emails
 const isLater = job => !!later[job.id] && ['new', 'saved'].includes(stateOf(job));
 function setLater(job, on){
   try { keep('later', job.id, on ? {at: new Date().toISOString()} : null) } catch { return toast('The browser blocked saving', null, true) }
-  if (on && stateOf(job) === 'new') return setMark(job, {state: 'saved', at: new Date().toISOString()}, `Saved with a reminder every ${everyHours()} hours`);
+  if (on && stateOf(job) === 'new') return setMark(job, {state: 'saved', at: new Date().toISOString()}, reminds ? `Saved with a reminder every ${everyHours()} hours` : 'Saved for later');
   const before = later[job.id];
   loadMine();
   render();
-  toast(on ? `Reminder set, every ${everyHours()} hours` : 'Reminder removed', () => { keep('later', job.id, before); loadMine(); render() });
+  toast(!reminds ? (on ? 'Saved for later' : 'No longer marked for later') : on ? `Reminder set, every ${everyHours()} hours` : 'Reminder removed', () => { keep('later', job.id, before); loadMine(); render() });
 }
 /** The small button for it. Only for jobs that can still be applied to. */
 function laterButton(job){
@@ -833,7 +834,7 @@ function laterButton(job){
   const on = isLater(job), b = make('button', {type:'button', className:'later'}, icon('bell'), on ? 'Apply Later' : '');
   b.setAttribute('aria-label', 'Apply Later');
   b.setAttribute('aria-pressed', on);
-  b.dataset.why = on ? `Apply Later is on. A reminder is sent every ${everyHours()} hours until the job is marked as applied or hidden.` : `Apply Later: saves the job and sends a reminder by email every ${everyHours()} hours`;
+  b.dataset.why = !reminds ? 'Apply Later: saves the job. The filter “Show Apply Later” lists all of them.' : on ? `Apply Later is on. A reminder is sent every ${everyHours()} hours until the job is marked as applied or hidden.` : `Apply Later: saves the job and sends a reminder by email every ${everyHours()} hours`;
   b.addEventListener('click', () => setLater(job, !on));
   return b;
 }
@@ -1525,7 +1526,7 @@ function loadMine(){
   for (const job of feed){ const own = !marks[job.id] && !notes[job.id] && !later[job.id] && job.twins?.find(id => marks[id] || notes[id] || later[id]); if (own){ job.twins = [...job.twins.filter(id => id !== own), job.id]; job.id = own } }
   const online = new Set(feed.map(j => j.id));
   // Jobs you saved or applied to stay listed after their ad has left the feed.
-  const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.gone || updated || new Date().toISOString()}));
+  const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.own ? null : m.job.gone || updated || new Date().toISOString()})); // own: saved by the extension from another website, so it was never in the feed
   jobs = feedReady ? [...feed, ...kept] : [];
   measure();
 }
@@ -1620,7 +1621,7 @@ if (window.jobx) helper = startAssistant({make, icon, stateOf, show, mark, findJ
 addEventListener('storage', e => { if (e.key === KEY){ loadMine(); render() } });
 addEventListener('jobx-changed', () => { loadMine(); render() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ loadJobs(); askSent() } });
-setInterval(loadJobs, 5 * 60 * 1000);
+setInterval(() => document.hidden || loadJobs(), 5 * 60 * 1000); // a tab in the background asks when it is opened again
 render();
 loadJobs().then(askSent, () => {}); // on a phone the page is often loaded again after the visit
 }
