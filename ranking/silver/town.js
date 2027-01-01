@@ -7,8 +7,8 @@ const HALVES = {'Ransbach Baumbach': 'Ransbach-Baumbach'};
 /** The town without what only the site needs. What lies abroad keeps its country. null if there is none. */
 export function townOf(name){
   let town = (name || '').replace(/\s+/g, ' ').trim();
-  if (!town) return null;
-  if (!ABROAD.test(town)) town = town.replace(/,.*$/, '').replace(/ bei .*$/, '').replace(/ am Rhein$/, '').replace(/ \((?!Saale\)).*\)$/, '').trim() || town;
+  if (!town || /^(?:bundesweit|deutschlandweit|diverse|verschiedene)\b/i.test(town)) return null;
+  if (!ABROAD.test(town)) town = town.replace(/,.*$/, '').replace(/ bei .*$/, '').replace(/ am Rhein$/, '').replace(/ \((?!Saale\)).*$/, '').replace(/ \/ .*$/, '').trim() || town;
   town = town.replace(/(^|-)(\p{Ll}+)/gu, (all, before, word) => SMALL.test(word) ? all : before + word[0].toUpperCase() + word.slice(1));
   return HALVES[town] || town;
 }
