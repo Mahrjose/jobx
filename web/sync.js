@@ -3,7 +3,7 @@
 (() => {
 const {board, github, linkedin, email} = window.JOBX_PUBLIC, root = document.documentElement, KOBLENZ = {lat: 50.3569, lon: 7.589};
 root.classList.add('online', 'public');
-const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }, write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const read = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }, write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* full or blocked: the page still works */ } };
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e };
 const sign = d => { const box = document.createElement('span'); box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return box.firstChild };
 const LOCK = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3';
@@ -196,6 +196,6 @@ function legal(){
   if (row) row.append(...links); else document.querySelector('main').after(make('footer', {className: 'wrap legal'}, ...links));
 }
 document.addEventListener('DOMContentLoaded', () => { lockPage(); invite(); legal(); });
-window.jobx = {public: true, gate, note, mark, api, drafts, file, ready: Promise.resolve(), cached: async () => null, list: all, texts: async () => {}, text: async () => ({sections: null}), one: async id => (await all()).find(j => j.id === id) || null,
+window.jobx = {public: true, without: ['data', 'backup'], gate, note, mark, api, drafts, file, ready: Promise.resolve(), cached: async () => null, list: all, texts: async () => {}, text: async () => ({sections: null}), one: async id => (await all()).find(j => j.id === id) || null,
   recall: none.get, remember: () => {}, outreach: {wrote: async () => {}, change: locked('contacts'), remove: locked('contacts')}, extension: {state: async () => ({keys: [], files: []}), create: locked('extension'), remove: locked('extension'), files: async () => {}}};
 })();

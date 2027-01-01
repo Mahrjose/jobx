@@ -614,7 +614,7 @@ await window.jobx?.ready; // with a database: first log in and fetch everything
 {
 const $ = id => document.getElementById(id);
 const KEY = 'jobx-settings', MINE = ['jobx-mine', 'jobx-filters-4', 'jobx-home', 'jobx-view', 'jobx-cvs', 'jobx-files', 'jobx-imports', KEY];
-const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['llm','LLM'],['notifications','Notifications'],['extension','Extension'],['data','Data'],['backup','Backup']];
+const TABS = [['profile','Profile'],['matching','Matching'],['scanning','Scanning'],['sources','Sources'],['llm','LLM'],['notifications','Notifications'],['extension','Extension'],['data','Data'],['backup','Backup']].filter(([key]) => !window.jobx?.without?.includes(key));
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const START = {
   active: false, searches: [], sources: {}, details: {}, own: [], // nothing is scanned until you switch it on

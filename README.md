@@ -59,7 +59,7 @@ Each factor has an adjustable weight. Jobs that break a deal-breaker move to the
 | Folder | Content |
 |---|---|
 | `web/` | Pages and scripts of the site |
-| `web/board-data/` | Sample jobs and a sample review, all fictional |
+| `web/board-data/` | Sample jobs, all fictional |
 | `ranking/` | Fact extraction and scoring, bundled into `web/rank.js` |
 
 ## Run locally
