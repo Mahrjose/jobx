@@ -2,6 +2,7 @@
 // Most of it comes from topics.js and costs nothing. Only the personal guide is written by a model, or by Claude for free while the pause of the automatic AI lasts.
 import {CODING, LEVELS, PHRASES, PRACTICE, SQL_TASKS, gapsOf, knownFrom, planOf} from '/topics.js';
 import {shortCompany} from '/apply.js';
+import {abilities, feedback, listen, quiet, speak} from '/mock.js';
 import {and, checklistOf, shortOf, verdictOf} from '/verdict.js';
 
 export const STEPS = [['gaps', 'Knowledge Check', 'M12 3l9 5-9 5-9-5zM6 11v5c3 3 9 3 12 0v-5M21 8v6'], ['study', 'Study Plan', 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6'], ['day', 'Interview Day', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4']];
@@ -153,6 +154,56 @@ export function preparation(kit){
     const all = bank(), known = mine().known || {}, pool = all.filter(x => which === 'open' ? known[x.key] === false : which === 'mix' ? true : x.kind === which), fresh = [...pool].sort((a, b) => (known[a.key] === true) - (known[b.key] === true) || a.key.startsWith('p') - b.key.startsWith('p') || Math.random() - .5);
     drill = {items: fresh.slice(0, which === 'open' ? 20 : 8), i: 0, shown: false, right: 0, started: Date.now()}; kit.draw(); kit.show();
   }
+  // ---- The mock interview: questions are asked aloud and answered aloud ----
+  let talk = null; // {items, i, step: 'ask' | 'listen' | 'result', mic, result, all, error}
+  const stopTalk = () => { quiet(); talk?.mic?.stop().catch(() => {}); for (const r of talk?.all || []) if (r.audio) URL.revokeObjectURL(r.audio); talk = null };
+  kit.root().addEventListener('close', () => { if (talk) stopTalk() });
+  function beginTalk(){
+    const known = mine().known || {}, all = bank(), pick = (kind, n) => [...all.filter(x => x.kind === kind)].sort((a, b) => b.key.startsWith('g') - a.key.startsWith('g') || (known[a.key] === true) - (known[b.key] === true) || Math.random() - .5).slice(0, n);
+    const personal = pick('personal', 4), technical = pick('technical', 2);
+    talk = {items: [...personal.slice(0, 2), ...technical, ...personal.slice(2)], i: 0, step: 'ask', all: []}; kit.draw(); kit.show(); askAloud();
+  }
+  // Questions of a German guide have a translation. The others are always in English.
+  const langOf = x => x?.english ? 'de' : 'en';
+  function askAloud(){ const x = talk?.items[talk.i]; if (x) speak(x.q, langOf(x)) }
+  async function startAnswer(){
+    const mine_ = talk, x = talk.items[talk.i]; quiet(); talk.error = '';
+    try {
+      const mic = await listen(langOf(x), text => { const e = kit.root().querySelector('.pheard'); if (e) e.textContent = text });
+      if (talk !== mine_) return void mic.stop();
+      talk.mic = mic; talk.step = 'listen'; talk.began = Date.now();
+    } catch { if (talk !== mine_) return; talk.error = 'The microphone is not available. Allow it in the browser, or type the answer.'; talk.typed = true; talk.step = 'listen'; talk.began = Date.now() }
+    kit.draw();
+  }
+  async function endAnswer(typed = ''){
+    const mine_ = talk, x = talk.items[talk.i], byHand = !talk.mic, {audio = null, text = '', seconds} = talk.mic ? await talk.mic.stop() : {text: typed, seconds: (Date.now() - talk.began) / 1000};
+    if (talk !== mine_) return;
+    talk.mic = null; talk.typed = false; talk.step = 'result'; talk.result = {x, audio, text, seconds, ...feedback({text, seconds, typed: byHand, points: list(x.a), lang: langOf(x), kind: x.kind})}; kit.draw(); kit.show();
+  }
+  const factsLine = facts => make('ul', {className: 'pmeters'}, ...facts.map(([name, value, look]) => make('li', {className: look}, make('small', {}, name), make('b', {}, value))));
+  function talkView(){
+    const x = talk.items[talk.i], end = () => { stopTalk(); kit.draw() }, bar = make('div', {className: 'pbar', ariaHidden: 'true'}, make('i')); bar.firstChild.style.width = `${talk.i / talk.items.length * 100}%`;
+    if (!x){
+      const n = talk.all.length, sum = talk.all.reduce((s, r) => s + r.seconds, 0), warn = name => talk.all.filter(r => r.facts.find(f => f[0].startsWith(name))?.[2] === 'warn').length, heard = talk.all.some(r => r.text), missed = talk.all.flatMap(r => r.points.filter(p => p[1] === false)).length;
+      const notes = [warn('Length') && `${warn('Length')} of ${n} answers were too short or too long.`, warn('Speed') && `The speed was off in ${warn('Speed')} ${warn('Speed') === 1 ? 'answer' : 'answers'}.`, warn('Filler words') && `Filler words stood out in ${warn('Filler words')} ${warn('Filler words') === 1 ? 'answer' : 'answers'}.`, heard && missed > 0 && `${missed} ${missed === 1 ? 'point of the sample answers was' : 'points of the sample answers were'} not heard.`].filter(Boolean);
+      return make('div', {className: 'prep'}, card('kdrill', make('small', {}, 'Mock Interview'), make('b', {}, n ? `${n} ${n === 1 ? 'answer' : 'answers'}, ${long(Math.max(1, Math.round(sum / 60)))} of speaking` : 'No answers were given'), notes.length ? make('ul', {className: 'ptips'}, ...notes.map(t => make('li', {}, t))) : n > 0 && make('p', {}, 'Length, speed and wording were fine in every answer.'),
+        ...talk.all.map(r => make('details', {className: 'ptalked'}, make('summary', {}, r.x.q), factsLine(r.facts), r.audio && make('audio', {controls: true, src: r.audio}), r.text && make('p', {className: 'ksay'}, r.text))), make('p', {className: 'psoft'}, 'The recordings are deleted when this page is closed.'), make('div', {className: 'kdo'}, button('New Interview', 'again', () => { stopTalk(); beginTalk() }, {className: 'main'}), button('Back to Interview Day', null, end))));
+    }
+    const can = abilities(), next = known => { if (known != null) save(p => { p.known[x.key] = known }); if (talk.result) talk.all.push(talk.result); Object.assign(talk, {i: talk.i + 1, step: 'ask', result: null, error: ''}); kit.draw(); kit.show(); askAloud() };
+    const top = [bar, make('small', {}, `Question ${talk.i + 1} of ${talk.items.length} · ${x.name}`), make('b', {lang: langOf(x)}, x.q), x.english && make('p', {className: 'ksay'}, x.english)];
+    if (talk.step === 'listen'){
+      const time = make('b', {}, '0:00'), count = setInterval(() => { if (!time.isConnected && Date.now() - talk?.began > 900) return clearInterval(count); const s = talk?.began ? Math.floor((Date.now() - talk.began) / 1000) : 0; time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }, 250);
+      const typed = (talk.typed || !talk.mic) && make('textarea', {rows: 6, maxLength: 4000, ariaLabel: 'Answer', placeholder: 'The answer in full sentences'});
+      return make('div', {className: 'prep'}, card('kdrill', ...top, talk.error && make('p', {className: 'pbad'}, talk.error), typed || make('div', {className: 'prec', role: 'status'}, make('i', {ariaHidden: 'true'}), time, make('span', {}, 'Recording')), !typed && can.listen && make('p', {className: 'pheard'}), make('div', {className: 'kdo'}, button('Finish Answer', null, () => endAnswer(typed ? typed.value : ''), {className: 'main'}), button('End Interview', null, end))));
+    }
+    if (talk.step === 'result'){
+      const r = talk.result;
+      return make('div', {className: 'prep'}, card('kdrill', ...top, factsLine(r.facts), r.tips.length > 0 && make('ul', {className: 'ptips'}, ...r.tips.map(t => make('li', {}, t))), make('div', {className: 'panswer'}, make('h4', {}, 'A Good Answer Has'), make('ul', {}, ...r.points.map(([p, said]) => make('li', {className: said == null ? '' : said ? 'said' : 'not'}, p, said != null && make('small', {}, said ? 'mentioned' : 'not heard'))))),
+        r.audio && make('audio', {controls: true, src: r.audio}), r.text ? make('details', {className: 'ptalked'}, make('summary', {}, 'What Was Heard'), make('p', {className: 'ksay'}, r.text)) : r.audio && make('p', {className: 'psoft'}, 'This browser cannot turn speech into text, so only the length is measured. Chrome can.'),
+        make('div', {className: 'kdo'}, button('Next Question', null, () => next(true), {className: 'main'}), button('Try Again', 'again', () => { if (r.audio) URL.revokeObjectURL(r.audio); talk.step = 'ask'; talk.result = null; kit.draw(); askAloud() }), button('Repeat Later', null, () => next(false)))));
+    }
+    return make('div', {className: 'prep'}, card('kdrill', ...top, make('div', {className: 'kdo'}, button(can.record || can.listen ? 'Start Answer' : 'Type Answer', null, startAnswer, {className: 'main'}), can.speak && button('Hear Again', 'again', askAloud), button('Skip', null, () => next(null)), button('End Interview', null, end))));
+  }
   function drillView(){
     const x = drill.items[drill.i], end = () => { drill = null; kit.draw() };
     if (!x){
@@ -167,6 +218,7 @@ export function preparation(kit){
   }
   function dayView(){
     if (!kit.reached('day')) return locked('day', 'Opens With the Interview', 'Once the interview is noted on the board, this page turns into the plan for the day.', ['The way from home, with bus and train', 'What to bring and what to remember', 'Practice with the questions of this job', 'Tests and mock interviews elsewhere', 'One page to read right before']);
+    if (talk) return talkView();
     if (drill) return drillView();
     const when = kit.when(), left = countdown(when), g = doc(), plan = planOf(job(), kit.profile()), remote = !!job().remote, person = kit.person(), low = !/^(?:B2|C|native)/i.test(list(kit.profile().languages).find(l => /german|deutsch/i.test(l.name))?.level || ''), german = low && (kit.german() || !plan.tech);
     const items = checklistOf({remote, tech: plan.tech, german, food: !plan.tech && /küche|bäcker|bakery|food|restaurant|gastro|lebensmittel|imbiss|fleisch/i.test([job().title, job().company, job().text].join(' '))}), known = mine().known || {}, all = bank(), ready = all.filter(x => known[x.key]).length, open = all.filter(x => known[x.key] === false).length;
@@ -177,13 +229,13 @@ export function preparation(kit){
       hero('day', 'Interview', shortCompany(job().company) || 'The Day', intro, left && partRing(1, left[0], left[1]), make('dl', {className: 'pdl'}, ...facts.flatMap(([n, v]) => [make('dt', {}, n), make('dd', {}, v)]))),
       !remote && way(),
       card('', head('To Bring and to Remember', items.map(i => `day.${i[0]}`)), ...items.map(([k, t]) => tick(`day.${k}`, t))),
-      card('', head('Practice', `${ready} of ${all.length} questions ready`), make('p', {className: 'psoft'}, 'Eight questions a round, about ten minutes. Answer out loud, then compare.'), make('div', {className: 'pdo'}, button('Mixed Round', 'make', () => begin('mix'), {className: 'main'}), plan.questions.length > 0 && button('Technical', null, () => begin('technical')), button('Personal', null, () => begin('personal')), open > 0 && button(`Repeat ${open}`, 'again', () => begin('open')))),
+      card('', head('Practice', `${ready} of ${all.length} questions ready`), make('p', {className: 'psoft'}, 'Eight questions a round, about ten minutes. Answer out loud, then compare. In the mock interview, six questions are read aloud and the answers are recorded. The recording stays on this device. Chrome sends the sound to Google to write it down.'), make('div', {className: 'pdo'}, button('Mixed Round', 'make', () => begin('mix'), {className: 'main'}), button('Mock Interview', null, beginTalk), plan.questions.length > 0 && button('Technical', null, () => begin('technical')), button('Personal', null, () => begin('personal')), open > 0 && button(`Repeat ${open}`, 'again', () => begin('open')))),
       card('', head('Tests and Mock Interviews', 'Other websites'), make('div', {className: 'pouts'}, ...[...(plan.coding ? PRACTICE.coding : []), ...(plan.tech && plan.study.some(r => /Data/.test(r.topic.area)) ? PRACTICE.data : []), ...PRACTICE.talk, ...(german ? PRACTICE.german : [])].map(out))),
       card('plast', head('The Last Page', 'To read on the way'), g?.focus && make('p', {className: 'pbig'}, g.focus), ...last.map(([n, l]) => make('div', {}, make('h4', {}, n), make('ul', {}, ...l.map(t => make('li', {}, t))))), german && make('div', {}, make('h4', {}, 'German Sentences'), make('dl', {className: 'pdl phrases'}, ...[...list(g?.phrases).map(p => [p.german, p.english]), ...PHRASES].slice(0, 10).flatMap(([de, en]) => [make('dt', {lang: 'de'}, de), make('dd', {}, en)])))));
   }
   return {
     view: step => ({gaps: gapsView, study: studyView, day: dayView})[step](),
-    reset: () => { route = null; asking = false; drill = null; openTopic = null },
+    reset: () => { stopTalk(); route = null; asking = false; drill = null; openTopic = null },
     async open(){ if (free === null){ free = false; const until = (await kit.api('by-claude').catch(() => null))?.until; free = until && new Date(until) > new Date() ? until : false; if (free) kit.draw() } },
     /** For "Copy": the guide as text. */
     text(){ const g = doc(); return g && [g.focus, 'LIKELY QUESTIONS', ...list(g.questions).map(q => [q.question, q.english && `(${q.english})`, ...list(q.points).map(p => `- ${p}`)].filter(Boolean).join('\n')), list(g.gaps).length && ['GAPS', ...g.gaps.map(x => `- ${x.topic}: ${x.say}`)].join('\n'), list(g.ask).length && ['QUESTIONS TO ASK', ...g.ask.map(a => `- ${a}`)].join('\n')].filter(Boolean).join('\n\n') }
