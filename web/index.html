@@ -1470,8 +1470,11 @@ if (window.jobx){
 }
 $('toast').lastElementChild.addEventListener('click', () => { $('toast').hidden = true; undo?.() });
 $('filters').addEventListener('submit', e => { e.preventDefault(); if (matchMedia('(hover: none)').matches) $('q').blur() }); // puts the keyboard of a phone away
-$('filters').addEventListener('input', () => {
+let typing = null;
+$('filters').addEventListener('input', event => {
   page = 0;
+  clearTimeout(typing);
+  if (event.target === $('q') && $('q').value) return void (typing = setTimeout(() => render(true), 150)); // the list waits for a short pause, so the letters appear at once
   render(true);
   try { localStorage.setItem('jobx-filters-4', JSON.stringify(Object.fromEntries(FIELDS.filter(i => i !== 'q').map(i => [i, read($(i))])))) } catch {}
 });
