@@ -14,8 +14,9 @@ export function townOf(name){
 }
 
 /** "Reinigungskraft (m/w/d) in Löf gesucht": some agencies give the address of their office, and the place of the job only in the title. null if the title names no other town. */
-export function townInTitle(title, town){
-  const named = (title || '').match(/\sin\s+(\p{Lu}[\p{L}-]+(?:[ /](?:am |an der |bei )?\p{Lu}[\p{L}-]+)?)\s+gesucht\W*$/u)?.[1], own = townOf(town);
+export function townInTitle(title, town, text = ''){
+  const place = text.match(/(?<!\p{L})(?:Arbeits|Einsatz)ort\s*:?[ \t]+((?:Bad |Sankt |St\. )?\p{Lu}[\p{L}-]{3,})/u)?.[1]; // the text says it, and the title too: then there is no doubt
+  const named = place && (title || '').includes(place) ? place : (title || '').match(/\sin\s+(\p{Lu}[\p{L}-]+(?:[ /](?:am |an der |bei )?\p{Lu}[\p{L}-]+)?)\s+gesucht\W*$/u)?.[1], own = townOf(town);
   return named && !/^(?:Teilzeit|Vollzeit|Festanstellung|Minijob|Dauerstellung)/i.test(named) && own && !named.includes(own) && !own.includes(named) ? named : null;
 }
 

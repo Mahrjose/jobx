@@ -25,6 +25,7 @@ export function printOf(text){
   return print.map(n => n | 0);
 }
 const differ = (a, b) => a != null && b != null && a !== b, apart = (a, b, name) => a[name + '_min'] != null && b[name + '_min'] != null && (+a[name + '_max'] < +b[name + '_min'] || +b[name + '_max'] < +a[name + '_min']);
+const COPIES = new Set(['linkedin', 'indeed', 'xing', 'adzuna']); // they mostly repeat what is on the page of the employer or on another board
 const street = job => (job.places || []).find(p => !p.startsWith('|'))?.split('|')[0] ?? null;
 /** Are two ads about the same job? Returns the reason, or null. Rather two cards for one job than one card for two jobs. */
 export function sameJob(a, b){
@@ -37,13 +38,13 @@ export function sameJob(a, b){
   if (a.kinds?.length && b.kinds?.length && !a.kinds.some(k => b.kinds.includes(k))) return null; // the same work as a mini-job and as a full-time job are two jobs
   const text = alike(a.print, b.print), company = companyOf(a) && companyOf(a) === companyOf(b) || title >= .8 && shorter(a, b), translated = a.language && b.language && a.language !== b.language;
   if (title >= .6 && text >= .7) return 'nearly the same text';
+  if (title === 1 && company && a.town && a.town === b.town && a.source_id === b.source_id && COPIES.has(a.source_id) && text >= .25) return 'same company, title and town'; // posted again there, sometimes with half of it translated
   if (title >= .6 && company && a.town && a.town === b.town && (a.source_id !== b.source_id || text >= .4 || translated && title >= .8)) return 'same company, title and town'; // two ads on one site are more likely two jobs
   if (street(a) && street(a) === street(b) && a.pay_min != null && +a.pay_min === +b.pay_min && a.hours_min != null && +a.hours_min === +b.hours_min) return 'same title, address, pay and hours'; // an agency writes its own text
   return null;
 }
 const FACTS = ['company', 'town', 'street', 'pay_min', 'hours_min', 'german', 'workplace', 'posted_on', 'apply_until'];
 const id = j => `${j.source_id}/${j.ad_key}`;
-const COPIES = new Set(['linkedin', 'indeed', 'xing', 'adzuna']); // they mostly repeat what is on the page of the employer or on another board
 /** Who stands for the group: an ad that is online, not from an agency, not from one of the three large sites, that says the most, and was there first. */
 const order = (a, b) => b.online - a.online || a.agency - b.agency || COPIES.has(a.source_id) - COPIES.has(b.source_id) || FACTS.filter(f => b[f] != null).length - FACTS.filter(f => a[f] != null).length || String(a.first_seen).localeCompare(String(b.first_seen)) || id(a).localeCompare(id(b));
 /** [{source_id, ad_key, same_source, same_ad, why}] for every ad that another one stands for. */
