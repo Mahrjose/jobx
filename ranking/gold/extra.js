@@ -2,6 +2,7 @@
 // Which group a job belongs to, licences and degrees stay with the rules alone. Without an extra a job goes through unchanged.
 import {skillsIn} from '../silver/skills.js';
 import {SOFT, dateOf} from '../silver/text.js';
+import {neutral} from './neutral.js';
 
 const plain = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), short = t => t && t.length <= 45 ? t : null, unique = list => [...new Set(list)];
 const MARK = /^(?:zwingend )?(?:erforderlich|wünschenswert|von vorteil|nice to have|required)(?:\s*[:,(].{0,40})?$/i; // a sub-heading that looks like a line
@@ -29,7 +30,7 @@ export function withExtra(job){
 const SURE = /\s*[([]?\b(?:very\s+)?(?:high|medium|medium-high|low)\s+(?:confidence|certainty)\b[^.)\]]*[)\]]?\.?|\s*confidence(?:\s+is)?:?\s*(?:high|medium|medium-high|low)\b\.?/gi, numbers = t => (t || '').match(/\d+(?:[.,]\d+)*/g) || [];
 /** What to check before applying: the catches the Reader is sure of, at most two. One with a number the ad does not name is left out, the model may have made it up. */
 export function checksOf(job){
-  const inAd = new Set(numbers(`${job.title} ${job.text}`)), out = (job.extra?.insights || []).filter(i => i.kind === 'hidden_catch' && i.sure === 'high' && numbers(i.text).every(n => inAd.has(n))).map(i => i.text.replace(SURE, '').trim()).filter(Boolean).slice(0, 2);
+  const inAd = new Set(numbers(`${job.title} ${job.text}`)), out = (job.extra?.insights || []).filter(i => i.kind === 'hidden_catch' && i.sure === 'high' && numbers(i.text).every(n => inAd.has(n))).map(i => neutral(i.text.replace(SURE, '').trim())).filter(Boolean).slice(0, 2);
   if (job.proof?.mandatory && !out.some(t => /mandatory|pflichtpraktik/i.test(t))) out.unshift('Only for a mandatory internship, so the study plan has to ask for one');
   return out;
 }
@@ -50,7 +51,7 @@ export function extraDetails(job, sections){
     else if (covered * 2 >= line.length && !(x.required || []).some(q => touches(text, q.quote))) plus.push(text);
   }
   const start = fact('start'), names = needed => unique((x.skills || []).filter(s => !!s.needed === needed).map(s => s.name)).join(', '), out = {
-    summary: x.daily_work || '', must: wants.length ? wants.filter(line => !plus.includes(line) && !marks.includes(line)) : (x.required || []).map(q => q.what), nice: unique([...plus, ...(x.nice || []).filter(n => ![...plus, ...stays].some(line => touches(line, n.quote))).map(n => n.what)]),
+    summary: neutral(x.daily_work || ''), must: wants.length ? wants.filter(line => !plus.includes(line) && !marks.includes(line)) : (x.required || []).map(q => q.what), nice: unique([...plus, ...(x.nice || []).filter(n => ![...plus, ...stays].some(line => touches(line, n.quote))).map(n => n.what)]),
     skills: [names(true), names(false) && `A plus: ${names(false)}`].filter(Boolean), glance: {}
   };
   if (!lines('tasks').length && x.tasks?.length) out.tasks = x.tasks;
