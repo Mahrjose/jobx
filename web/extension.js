@@ -3,8 +3,6 @@
 import {press} from '/busy.js';
 
 export const REPO = 'https://github.com/Mahrjose/jobx-extension';
-/** The page in the Chrome Web Store, which Brave uses too. Empty until it is published, then the ZIP file is no longer offered. */
-const STORE = '';
 const YES = [['', '–'], ['yes', 'Yes'], ['no', 'No']];
 /** [title, note, fields]. A field: [key, label, type or list, hint in the field]. The extension knows the same keys (src/match.js there). */
 export const GROUPS = [
@@ -76,7 +74,7 @@ export function extension({$, make, say, get, set, cloud, contact, home}){
   /** The signed file and its version lie next to the pages. */
   async function drawInstall(){
     const list = await fetch('/extension/updates.json').then(r => r.ok ? r.json() : null).catch(() => null), last = Object.values(list?.addons || {})[0]?.updates?.at(-1);
-    $('xinstall').replaceChildren(last ? make('a', {className: 'main', href: new URL(last.update_link).pathname}, 'Install in Firefox') : make('p', {className: 'hint'}, 'The installation file is not available yet.'), ...last ? [make('span', {className: 'hint'}, `Version ${last.version}. Updates are installed automatically.`), STORE ? make('a', {className: 'main', href: STORE, target: '_blank', rel: 'noopener'}, 'Install in Brave or Chrome') : make('p', {className: 'hint'}, 'For Brave and Chrome: ', make('a', {href: '/extension/jobx.zip'}, 'download the ZIP file'), ', unpack it, switch on developer mode on the extensions page and select “Load unpacked”.')] : []);
+    $('xinstall').replaceChildren(last ? make('a', {className: 'main', href: new URL(last.update_link).pathname}, 'Install in Firefox') : make('p', {className: 'hint'}, 'The installation file is not available yet.'), ...last ? [make('span', {className: 'hint'}, `Version ${last.version}. Updates are installed automatically.`), make('p', {className: 'hint'}, 'For Brave and Chrome: ', make('a', {href: '/extension/jobx.zip'}, 'download the ZIP file'), ', unpack it, switch on developer mode on the extensions page and select “Load unpacked”.')] : []);
   }
   return {draw(){ drawKeys(); drawForms() }, load(){ drawInstall(); return load() }};
 }
