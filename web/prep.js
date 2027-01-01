@@ -1,5 +1,5 @@
 // The preparation for one job, in three steps: what is known and what is missing (before applying), what to study (after applying), and the day itself (once there is a date).
-// Most of it comes from topics.js and costs nothing. Only the personal guide is written by a model, or by Claude for free while the pause of the automatic AI lasts.
+// Most of it comes from topics.js and costs nothing. Only the personal guide is written by a model.
 import {CODING, LEVELS, PHRASES, PRACTICE, SQL_TASKS, gapsOf, knownFrom, planOf} from '/topics.js';
 import {shortCompany} from '/apply.js';
 import {abilities, feedback, listen, quiet, speak} from '/mock.js';
@@ -15,7 +15,7 @@ const RIDES = {WALK: 'Walk', BUS: 'Bus', TRAM: 'Tram', SUBWAY: 'U-Bahn', SUBURBA
 /** kit: what the window around it offers, see kit.js. Returns {view(step), foot(step)}. */
 export function preparation(kit){
   const {make, pic, button, link, field, mark} = kit;
-  let route = null, asking = false, drill = null, openTopic = null, free = null; // free: until when Claude writes the guide without a cost
+  let route = null, asking = false, drill = null, openTopic = null, free = null; // free: until when the guide is written without a cost
   const data = () => { const d = kit.draft() || kit.start({}); d.progress ||= {}; for (const k of ['done', 'known', 'answers']) d.progress[k] ||= {}; return d };
   const mine = () => kit.draft()?.progress || {}, done = key => !!mine().done?.[key], doc = () => kit.draft()?.doc || null;
   const save = change => { change(data().progress); kit.keep() };

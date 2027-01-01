@@ -1,12 +1,12 @@
-// What he saved, applied for and hid says what he likes. Jobs that share something with these move a little up or down, never more than LIMIT points, and the card says why.
+// Saved, applied and hidden jobs show preferences. Jobs that share something with these move a little up or down, never more than LIMIT points, and the card says why.
 // One click proves nothing: a word, a skill or a company only counts once it was there twice, and mostly on the same side.
 import {fieldOf} from './card.js';
 
 const LIMIT = 8, LIKES = {saved: 1, applied: 2}, OFTEN = 2, SIDE = .7;
-const GONE = ['declined', 'withdrawn']; // he turned it down himself
+const GONE = ['declined', 'withdrawn']; // turned down by the applicant
 // Words that stand in every title and say nothing about the work.
 const EMPTY = new Set('und oder für mit von der die das den dem des ein eine einen im in am an auf bei zur zum als the and for with from our your job jobs stelle werkstudent werkstudentin werkstudenten working student students studentische studentischer studentin hilfskraft aushilfe aushilfen praktikum praktikant praktikantin internship intern mitarbeiter mitarbeiterin mitarbeitende minijob teilzeit vollzeit gesucht bereich all genders gender assistant assistenz team support junior senior remote germany deutschland koblenz learning machine engineer engineering manager management entwicklung unpaid paid'.split(' '));
-const EVERYWHERE = new Set(['Excel', 'Jira', 'Git', 'SAP', 'databases']); // in so many ads that they say nothing about what he likes
+const EVERYWHERE = new Set(['Excel', 'Jira', 'Git', 'SAP', 'databases']); // in so many ads that they say nothing about preferences
 const wordsOf = title => [...new Set((title || '').toLowerCase().replace(/\([^)]*\)/g, ' ').match(/[\p{L}+#]{4,}|\b(?:ai|ki|it|ml|ux|ui|sql|sap)\b/gu) || [])].filter(w => !EMPTY.has(w));
 /** What a job is made of, as [key, name]. */
 function traits(job){

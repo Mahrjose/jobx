@@ -1,8 +1,8 @@
 // What to take from a source: the filter that is set for it on the Manage page. {kinds, students, groups, german, km, only, never, abroad}, all optional.
 // abroad: false is for companies that list their jobs of all countries. The page connector writes the country behind a town that is not in Germany.
-// For the large sites there are two more, only in the database. tech_hours: jobs of his own field are taken up to so many hours by train, even if the ad doesn't say how often the office is needed. The ranking then says how far it is.
+// For the large sites there are two more, only in the database. tech_hours: jobs of the own field are taken up to so many hours by train, even if the ad doesn't say how often the office is needed. The ranking then says how far it is.
 // located: a job in a town that isn't on the map yet waits until it is. Their ads come from all of Germany, and an unknown distance would let everything in.
-// placed: a job that names no place and is not remote is left out. For Adzuna, which often only knows the country.
+// placed: a job that names no place and is not remote is left out. For boards that often only know the country.
 // What an ad doesn't say is no reason to leave it out. Only "for students" needs a clear sign.
 import {reach, trainHours} from './gold/reach.js';
 import {LEVELS} from './silver/levels.js';

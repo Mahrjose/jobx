@@ -2,7 +2,7 @@
 import {quote, rx, tame} from '../silver/text.js';
 
 const r = String.raw;
-/** [what it means for him, pattern]. Each of them alone is reason enough to be careful. */
+/** [what it means, pattern]. Each of them alone is reason enough to be careful. */
 const STRONG = [
   ['Money is asked for before the job starts', rx(r`(?:bearbeitungs|registrierungs|anmelde|vermittlungs|schulungs|aufnahme)gebühr\w*[^.\n]{0,60}(?:\d|bezahl|zahl|überweis|fällig)|(?:registration|processing|application|training) fee[^.\n]{0,60}(?:\d|pay|required|due)|vorkasse|(?:startpaket|starter ?kit|erstausstattung)[^.\n]{0,40}(?:kaufen|erwerben|bezahlen|selbst zahlen|purchase|buy)|eigenkapital (?:erforderlich|nötig|notwendig)`)],
   ['The own bank account is to be used for payments of others', rx(r`(?:über|auf) (?:ihr|dein|das eigene|ein eigenes)\w* (?:privat\w* )?(?:bank)?konto[^.\n]{0,60}(?:weiterleit|weiterüberweis|empfang|transfer)|finanzagent\w*|(?:zahlungen|gelder|geld)\s+(?:\w+\s+){0,3}(?:weiterleiten|weiterüberweisen)|(?:receive|forward)\w* (?:payments|funds|money) (?:\w+ ){0,4}(?:your|own|personal) (?:bank )?account|bitcoin[^.\n]{0,40}(?:kaufen|überweisen|weiterleiten|buy|send)|(?:bank)?konto (?:zur verfügung stellen|eröffnen[^.\n]{0,40}(?:test|prüf))`)],

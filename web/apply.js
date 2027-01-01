@@ -79,7 +79,7 @@ export const shortCompany = name => { const all = String(name || '').replace(/\s
 const search = {linkedin: words => `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(words)}`, xing: words => `https://www.xing.com/search/members?keywords=${encodeURIComponent(words)}`};
 /** Finds the named person, or recruiters of the company. It is only a search: nobody checked whether it finds the right one. */
 export const peopleSearch = (where, person, company) => search[where]([person?.name || 'Recruiter', shortCompany(company)].filter(Boolean).join(' '));
-/** LinkedIn's own search: people of the company who name a school or an employer, and his own connections there with the people they know. It needs a login there. */
+/** LinkedIn's own search: people of the company who name a school or an employer, and own connections there with the people they know. It needs a login there. */
 export const sharedSearch = (same, company) => search.linkedin(`${shortCompany(company)} "${same}"`);
 export const networkSearch = company => `${search.linkedin(shortCompany(company))}&network=${encodeURIComponent('["F","S"]')}`;
 export const CHANNELS = [['whatsapp', 'WhatsApp'], ['linkedin', 'LinkedIn'], ['xing', 'XING'], ['sms', 'SMS'], ['other', 'Other']];

@@ -1,4 +1,4 @@
-// How far is too far. Every day only as far as the limit in the Matching tab. If the office is only needed on a few days, up to three hours by regional train. The same for a job of his own field that doesn't say how often: then he has to ask.
+// How far is too far. Every day only as far as the limit in the Matching tab. If the office is only needed on a few days, up to three hours by regional train. The same for a job of the own field that doesn't say how often: then it has to be asked.
 import {officeDays} from '../silver/office.js';
 import {townOf} from '../silver/town.js';
 
@@ -16,7 +16,7 @@ export function trainHours({town, city, km}){
   return Object.hasOwn(TRAIN, name) ? TRAIN[name] : Object.hasOwn(TRAIN, next) ? Math.max(TRAIN[next] + .5, km ? km / 90 : 0) : km == null ? null : .5 + km / 60;
 }
 const hours = h => `${Math.max(.5, Math.round(h * 2) / 2)} h by train`, often = days => days >= 4 ? 'about 1 day a week' : days < 2 ? 'about 1 day a month' : `about ${Math.round(days)} days a month`;
-/** {far, why, few, ask}. ask: far, his own field, and the ad says nothing about the days in the office. far: he would never get there as often as needed. few: far, but only on a few days, so it works. Only for work that is done at home for the rest: a job of one day a week in a shop is not worth three hours. */
+/** {far, why, few, ask}. ask: far, the own field, and the ad says nothing about the days in the office. far: the way is too long for how often it is needed. few: far, but only on a few days, so it works. Only for work that is done at home for the rest: a job of one day a week in a shop is not worth three hours. */
 export function reach(job, limit){
   const {workplace: at, km} = job, told = officeDays(job.office || job.proof?.office), office = ['hybrid', 'remote'].includes(at) ? told : null, days = office && office.days * (office.share && job.kinds?.includes('werkstudent') ? .5 : 1); // a Werkstudent works half a week
   if (!+limit || km == null || +km <= +limit || (at === 'remote' && !office)) return {far: false};

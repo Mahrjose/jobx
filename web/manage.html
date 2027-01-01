@@ -608,6 +608,7 @@ import {knowledge} from '/knowledge.js';
 import {intelligence, resultText, stepText} from '/intelligence.js';
 import {fitOf, orderOf} from '/score.js';
 import {PAGE, drawPages, onPage} from '/pager.js';
+import {BUILT_IN, BY_SERVICE} from '/sources.js';
 import {KINDS_LLM, LLM_START, ROLES, aboutMe, matchOf, WEIGHTS, LEVELS, JOB_KINDS, withAllSteps, jobValue, JOB_FIELDS} from '/llm-defaults.js';
 await window.jobx?.ready; // with a database: first log in and fetch everything
 {
@@ -715,25 +716,6 @@ function times(){
 const KINDS = [['any','Any type'],['mini','Mini-job'],['part','Part-time']];
 let editing = null;
 // Sources that are there from the start. What you change is in settings.details, what you add yourself in settings.own.
-// Not connected: sites with jobs in or around Koblenz, checked in December 2026.
-const BUILT_IN = [
-  {id: 'test', name: 'Test', url: 'https://jobs.meherabhosen.com/test/', about: '14 sample ads for testing.', type: 'file', feed: 'https://jobs.meherabhosen.com/test/jobs.json', connected: true},
-  {id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'The general job board of the German state, for everyone.', type: 'search'},
-  {id: 'sidejobs', name: 'Side Jobs Koblenz', url: 'https://www.arbeitsagentur.de/jobsuche/', about: 'Mini-jobs, warehouses, parcels, cleaning, shops and hotels within 20 km, also DHL, DPD, GLS, Hermes and agencies like Tempton and STUDENTpartout. Read from the Arbeitsagentur.', type: 'page'},
-  {id: 'arbeitnow', name: 'Arbeitnow', url: 'https://www.arbeitnow.com/', about: 'Many jobs in English. Student jobs and internships that are remote or around Koblenz, plus all jobs of Zenjob, Wolt, Lieferando and Uber.', type: 'page'},
-  {id: 'getinit', name: 'get in IT: Debeka', url: 'https://www.get-in-it.de/jobsuche?company=137', about: 'IT jobs of the Debeka in Koblenz. Student positions only.', type: 'page'},
-  {id: 'wolt-office', name: 'Wolt Jobs', url: 'https://careers.wolt.com/en/jobs', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
-  {id: 'lieferando-office', name: 'Lieferando Jobs', url: 'https://careers.justeattakeaway.com/de/de/germany', about: 'One employer. All jobs in Germany from its career page.', type: 'page'},
-  {id: 'careers', name: 'Company Career Pages', url: 'https://jobs.meherabhosen.com/insights/companies', about: 'Student jobs, internships and theses from the career pages of selected employers, and side jobs around Koblenz.', type: 'page'},
-  {id: 'zenjob', name: 'Zenjob', url: 'https://www.zenjob.com/de/jobs/koblenz/', about: 'Students only. Shifts are booked in their app, in Koblenz mostly warehouse work.', type: 'hand'},
-  {id: 'studierendenwerk', name: 'Studierendenwerk Koblenz', url: 'https://www.arbeiten-beim-studierendenwerk.de/studierendenwerk-vor-ort/studierendenwerk-koblenz', about: 'One employer. Jobs in the canteens, dorms and offices on campus.'},
-  {id: 'asta', name: 'AStA Newsletter', url: 'https://www.uni-koblenz.de/asta-newsletter', about: 'The newsletter of the student council, with student assistant jobs of the university. The university only lets known networks in, so its jobs have to be imported.', type: 'hand'},
-  {id: 'ubereats', name: 'Uber Eats', url: 'https://www.uber.com/de/de/deliver/', about: 'Food delivery through fleet partners, also in Koblenz. No public job ads.', type: 'hand'},
-  {id: 'wolt', name: 'Wolt', url: 'https://wolt.com/de/deu/koblenz', about: 'Food delivery, also in Koblenz. Couriers sign up directly, without job ads.', type: 'hand'},
-  {id: 'lieferando', name: 'Lieferando Koblenz', url: 'https://www.lieferando.de/fahrer/koblenz', about: 'One employer. Food delivery as a mini-job or student job. The site refuses automatic visitors.', type: 'hand'},
-  {id: 'amazon', name: 'Amazon', url: 'https://www.amazon.jobs/', about: 'One employer. The warehouse in Kobern-Gondorf, near Koblenz.', type: 'file', feed: 'https://www.amazon.jobs/en/search.json?loc_query=Koblenz%2C+Germany&latitude=50.35357&longitude=7.57883&radius=50km&city=Koblenz&country=DEU&result_limit=100'}
-];
-const BY_SERVICE = ['linkedin', 'indeed', 'xing', 'adzuna']; // read through a service, so there is no address to connect and nothing to look at again
 const TYPES = [['', 'Detect automatically'], ['file', 'File'], ['page', 'Web page'], ['search', 'Search'], ['hand', 'By hand']];
 const TYPE_HINTS = {'': 'The address is opened to detect the type.', file: 'The address of a JSON, CSV or RSS file with all jobs.', page: 'The page that lists the jobs, with a link to each one.',
   search: 'Every site searches differently, so this type needs its own connector.', hand: 'Not scannable, for example because of a login or an app. Its ads can be imported in the Data tab.'};

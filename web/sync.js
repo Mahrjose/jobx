@@ -83,7 +83,7 @@ async function rankedJobs(){
   // Without skills in the profile they can't count, and a wider circle shows what is there. What the visitor sets wins.
   const own = set.match?.tech || {}, match = set.profile?.skills?.length ? set.match : {...set.match, tech: {...own, km: own.km && own.km !== '50' ? own.km : '100', weights: {...own.weights, skills: 0}}};
   const me = person({profile: set.profile, match, marks}, berlin());
-  const off = new Set(read(OFF) || []), from = job => Object.keys(SOURCES).find(id => job.id.startsWith(id + '-'));
+  const off = new Set(read(OFF) || []), from = job => SOURCES.find(id => job.id.startsWith(id + '-'));
   return jobs.filter(job => set.sources?.[from(job)] !== false && !off.has((job.company || '').toLowerCase())).map(job => {
     const at = job.lat != null ? job : job.near && {lat: job.near[0], lon: job.near[1]}, far = job.remote || !at ? null : km(home, at), {facts} = job;
     // The train times in the ranking start in Koblenz. From another home the distance decides.
@@ -139,7 +139,7 @@ async function api(path, body){
     const {jobs: every} = await jobsFile(), off = new Set(read(OFF) || []), own = every.filter(j => j.id.startsWith('careers-') && j.company), known = new Map((await jobsFile()).companies.map(c => [c.key, c]));
     return {board: own.length, companies: count(own, j => j.company).map(([name, jobs]) => ({key: name.toLowerCase(), name, jobs, online: jobs, state: off.has(name.toLowerCase()) ? 'off' : 'read', listed: jobs, system: 'website', site: known.get(name.toLowerCase())?.site || '', towns: []}))};
   }
-  if (path === 'sources' && !body){ const {jobs} = await jobsFile(), of = id => jobs.filter(j => j.id.startsWith(id + '-')).length; return Object.fromEntries(Object.keys(SOURCES).map(id => [id, {board: of(id), online: of(id), left: [], unread: 0}])) }
+  if (path === 'sources' && !body){ const {jobs} = await jobsFile(), of = id => jobs.filter(j => j.id.startsWith(id + '-')).length; return Object.fromEntries(SOURCES.map(id => [id, {board: of(id), online: of(id), left: [], unread: 0}])) }
   if (!body && Object.hasOwn(QUIET, path)) return structuredClone(QUIET[path]);
   if (path === 'careers' && body.key && Object.keys(body).join() === 'key,read'){ const off = new Set(read(OFF) || []); if (body.read) off.delete(body.key); else off.add(body.key); write(OFF, [...off]); return {} }
   if (path === 'contacts' && !body?.referrals) return {people: [], searched: true, company: null};
@@ -151,11 +151,9 @@ const locked = what => async () => { gate(what); throw new Error('Available afte
 const none = {get: async () => null};
 
 // ---------- What is shown but can't be changed ----------
-/** The Sources page lists what the private version reads. */
-const source = (name, url, about) => ({name, url, about, type: 'page', connected: true});
-const SOURCES = {test: {...source('Test', '', ''), removed: true}, careers: source('Company Career Pages', '', 'Career pages of more than 900 employers.'), arbeitsagentur: source('Arbeitsagentur', 'https://www.arbeitsagentur.de/jobsuche/', 'Student jobs and internships.'), sidejobs: source('Side Jobs Koblenz', 'https://www.arbeitsagentur.de/jobsuche/', 'Mini-jobs and part-time positions in and around Koblenz.'),
-  arbeitnow: source('Arbeitnow', 'https://www.arbeitnow.com/', 'Jobs in Germany, including remote positions.')};
-if (location.pathname.startsWith('/manage')){ const set = read('jobx-settings') || {}; write('jobx-settings', {...set, active: true, searches: [{on: true, words: 'Werkstudent', kind: 'any', remote: false, place: 'Koblenz', radius: 25}, {on: true, words: 'Praktikum', kind: 'any', remote: false, place: 'Koblenz', radius: 25}], details: SOURCES, sources: Object.fromEntries(Object.keys(SOURCES).map(id => [id, id !== 'test' && set.sources?.[id] !== false]))}) }
+/** The ids of sources.js. A job's own id starts with that of its source. */
+const SOURCES = ['careers', 'arbeitsagentur', 'sidejobs', 'arbeitnow'];
+if (location.pathname.startsWith('/manage')){ const set = read('jobx-settings') || {}; write('jobx-settings', {...set, active: true, searches: [{on: true, words: 'Werkstudent', kind: 'any', remote: false, place: 'Koblenz', radius: 25}, {on: true, words: 'Praktikum', kind: 'any', remote: false, place: 'Koblenz', radius: 25}], details: {}, sources: Object.fromEntries(SOURCES.map(id => [id, set.sources?.[id] !== false]))}) }
 const LOCKED = {scanning: 'settings', sources: 'source', notifications: 'settings'};
 const OPENS = /^(?:Edit|Done|Close|Cancel|Preview|Editing)\b/, SWITCHES = '#connected .switch,#firms .switch,#firmsoff .switch';
 /** Everything can be opened and tried. Saving leads to the login. Sources can be switched off, which hides their jobs in this browser. */

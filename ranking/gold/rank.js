@@ -1,4 +1,4 @@
-// Silver -> gold: how well a job fits the profile. Plain arithmetic, no LLM. It takes one job and his settings and returns the ranking, and knows no source and no database.
+// Silver -> gold: how well a job fits a profile. Plain arithmetic, no model. It takes one job and the settings and returns the ranking, and knows no source and no database.
 // Every question ("factor") gets a value from 0 to 1, or null if the ad doesn't say. The weights of the Matching tab decide how much each one counts.
 // Nothing is ever left out: what breaks a rule of "Never Suggest" or "Looking For" sinks to the bottom, with the reason.
 import {doubtOf} from './doubt.js';
@@ -12,7 +12,7 @@ import {wordIn} from '../take.js';
 
 /** Raise this after changing a rule here: every job is then ranked again. */
 export const RANKING = 37;
-const TALK = .7, OPEN = .85, ASK = .75; // what is left of the fit if the work needs far more German than he speaks, if a side job names neither its type nor its hours, and if a far job doesn't say how often the office is needed
+const TALK = .7, OPEN = .85, ASK = .75; // what is left of the fit if the work needs far more German than the profile shows, if a side job names neither its type nor its hours, and if a far job doesn't say how often the office is needed
 const TOP = 50, SUNK = .2, UNKNOWN = .4, PRIORITY = [0, 10, 20]; // the fit of a top match, what is left of a sunk one, what an unknown answer counts, and what a job from a board with a high or the highest priority gets on top in the order
 /** What is left of a job in the order after so many days. Two days are free, in between it is a straight line. Early applications have the best chances. */
 const AGE = [[2, 1], [7, .75], [14, .5], [30, .25], [90, .15]];
@@ -30,7 +30,7 @@ const berlin = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Berlin'}); //
 const between = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), mean = list => list.reduce((a, b) => a + b, 0) / list.length, euro = n => `${n % 1 ? n.toFixed(2) : n} €`;
 const level = l => LEVELS.indexOf(l), days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 
-/** What the ranking needs to know about him, worked out once per run. */
+/** What the ranking needs to know about the applicant, worked out once per run. */
 export function person({profile = {}, match = {}, marks = []}, today){
   const month = s => { const [y, m = 1] = String(s).split('-').map(Number); return y * 12 + m }, spans = (profile.experience || []).filter(e => e.from && (e.now || e.to)).map(e => [month(e.from), e.now ? month(today) : month(e.to) + 1]).sort((a, b) => a[0] - b[0]);
   let worked = 0, until = 0;
@@ -46,7 +46,7 @@ export function person({profile = {}, match = {}, marks = []}, today){
 
 // ---- The factors: [value, what to say about it, false if that is nothing good even with a high value] ----
 const PART = {mornings: [360, 720], afternoons: [720, 1080], evenings: [1080, 1320], nights: [1320, 1440]};
-/** How free he is in a part of the day: 1 available, .6 not marked (possible, but not preferred), 0 class or busy. The best three days count, or the best day of a weekend. */
+/** Availability in a part of the day: 1 available, .6 not marked (possible, but not preferred), 0 class or busy. The best three days count, or the best day of a weekend. */
 function freeIn(part, {free, uni, busy}){
   const [from, to] = PART[part] || [600, 1200], day = d => { const minutes = days => (days[d] || []).reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0) / (to - from), taken = between(minutes(uni) + minutes(busy)), liked = between(minutes(free), 0, 1 - taken); return liked + .6 * (1 - taken - liked) };
   const all = (part === 'weekends' ? [5, 6] : [0, 1, 2, 3, 4]).map(day).sort((a, b) => b - a);
@@ -132,7 +132,7 @@ const TOO_MUCH = {A2: .9, B1: .75, good: .5, B2: .5, 'very good': .35, C1: .35, 
 const badness = (job, rules) => (reach(job, rules.km).far ? Math.max(.15, rules.km / job.km) : 1) * (rules.german && level(job.german) > level(rules.german) ? TOO_MUCH[job.german] ?? 1 : 1);
 
 const SIDE = /aushilf|student|mini-?job|neben(?:job|tätigkeit)|ferienjob|teilzeit|part.?time|wochenend/i; // a title that already says it is no full-time job
-/** One job of silver, ranked. fit: how well it matches (0–100), however old it is. shown: the same, but low if it breaks a rule, this is the number on the page. score: only the order. There the fit counts less with every day, and boards he prefers a little more. */
+/** One job of silver, ranked. fit: how well it matches (0–100), however old it is. shown: the same, but low if it breaks a rule, this is the number on the page. score: only the order. There the fit counts less with every day, and preferred boards a little more. */
 export function rank(job, me){
   job = filled(job, job.others);
   job = {...job, ...Object.fromEntries(['km', 'pay_min', 'pay_max', 'hours_min', 'hours_max', 'experience_years'].map(k => [k, job[k] == null ? null : +job[k]])), kinds: job.kinds || []};
@@ -150,7 +150,7 @@ export function rank(job, me){
   const {few, ask} = reach(job, rules.km);
   if (ask) bad.push([3, ask]);
   if (few) good.push([1, few]);
-  // Bad news is told even if this question counts nothing for him. It costs points only by its weight.
+  // Bad news is told even if this question has no weight. It costs points only by its weight.
   const free = !!job.proof?.unpaid, length = job.proof?.length || job.extra?.facts?.length;
   if (free && !rules.weights.pay) bad.push([2, UNPAID]);
   if ((free || job.kinds.includes('internship')) && job.hours_min == null && !job.load && !length) bad.push([1, 'The time commitment is unclear: neither the hours nor the length are in the ad']);
