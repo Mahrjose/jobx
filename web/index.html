@@ -129,6 +129,9 @@ a.self{color:inherit;text-decoration:none}
 .do button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .turn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .acts .turn,.do .turn{flex:none;width:44px;padding:0;color:var(--blue)}
+.acts .later,.do .later{flex:none;width:44px;padding:0;gap:7px;color:var(--blue)}
+.acts .later[aria-pressed=true],.do .later[aria-pressed=true]{width:auto;padding:0 13px;background:light-dark(#e3ecfd,#1f2c47);border-color:var(--blue);color:var(--blue);font-weight:700}
+.pending{color:var(--blue);font-weight:700;white-space:nowrap}
 .turn[aria-pressed=true]{background:var(--blue)!important;border-color:var(--blue)!important;color:var(--onblue)!important}
 button.turn .ring{margin:0;font-size:18px}
 .late{grid-column:1/-1;margin:14px 0 0;color:var(--soft)}
@@ -392,7 +395,7 @@ const $ = id => document.getElementById(id);
 const TABS = [['new','New'],['saved','Saved'],['applied','Applied'],['interview','Interview'],['rejected','Rejected'],['declined','Declined'],['hidden','Hidden'],['gone','Expired']];
 const FIELDS = ['q','where','type','field','pay','source','sort','kind','noqual','nolic','nonight','noweekend'];
 const DEFAULTS = Object.fromEntries(FIELDS.map(id => [id, read($(id))]));
-let jobs = [], marks = {}, notes = {}, tab = 'new', page = 0, seen = [], undo = null, timer;
+let jobs = [], marks = {}, notes = {}, later = {}, tab = 'new', page = 0, seen = [], undo = null, timer;
 let feedReady = false, updated = null, version = null;
 
 function read(e){ return e.type === 'checkbox' ? e.checked : e.value }
@@ -810,6 +813,26 @@ function detailView(job){
 const more = job => make('div', {className:'more'}, ...detailView(job));
 // The picture on each button. A button that is not in the list has none.
 const SIGNS = {'Save': 'mark', 'Saved': 'marked', 'Mark as Applied': 'send', 'Prepare Application': 'kit', 'Prepare Interview': 'kit', 'Applied': 'check', 'Hide': 'hide', 'Hidden': 'hide', 'Details': 'list', 'Mark Followed Up': 'bell', 'Interview Scheduled': 'weekend', 'Offer Received': 'star', 'Accept': 'check', 'Rejected': 'close', 'Declined': 'close', 'Reopen': 'back'};
+// ---- Apply Later: the job stays where it is, and an email asks for the application every few hours ----
+const everyHours = () => { try { return JSON.parse(localStorage.getItem('jobx-settings')).notify.messages.later.when || 12 } catch { return 12 } };
+const isLater = job => !!later[job.id] && ['new', 'saved'].includes(stateOf(job));
+function setLater(job, value, text){
+  try { keep('later', job.id, value) } catch { return toast('The browser blocked saving', null, true) }
+  const before = later[job.id];
+  loadMine();
+  render();
+  if (text) toast(text, () => setLater(job, before, null));
+}
+/** The small button for it. Only for jobs that can still be applied to. */
+function laterButton(job){
+  if (!window.jobx || !['new', 'saved'].includes(stateOf(job)) || job.gone && !isLater(job)) return '';
+  const on = isLater(job), b = make('button', {type:'button', className:'later'}, icon('bell'), on ? 'Apply Later' : '');
+  b.setAttribute('aria-label', 'Apply Later');
+  b.setAttribute('aria-pressed', on);
+  b.dataset.why = on ? `Apply Later is on. A reminder is sent every ${everyHours()} hours until the job is marked as applied or hidden.` : `Apply Later: a reminder by email every ${everyHours()} hours`;
+  b.addEventListener('click', () => on ? setLater(job, null, 'Reminder removed') : setLater(job, {at: new Date().toISOString(), job}, `Reminder set, every ${everyHours()} hours`));
+  return b;
+}
 function button(text, onClick, main){
   const b = make('button', {type:'button', className: main ? 'main' : ''}, ...(SIGNS[text] ? [icon(SIGNS[text])] : []), text);
   b.addEventListener('click', onClick);
@@ -909,10 +932,10 @@ function prepareButton(job){
 function finish(li, acts, job, content, inBox){
   acts.append(prepareButton(job));
   li.append(acts);
-  if (inBox){ li.append(content(job)); return li }
+  if (inBox){ acts.append(laterButton(job)); li.append(content(job)); return li }
   const d = button('Details', () => show(job));
   d.setAttribute('aria-haspopup', 'dialog');
-  acts.append(d, turnButton(job));
+  acts.append(d, laterButton(job), turnButton(job));
   li.dataset.id = job.id;
   li.addEventListener('click', event => { if (!event.target.closest('a,button,input,textarea,label,[data-why]') && !String(getSelection())) show(job) });
   return li;
@@ -1142,7 +1165,7 @@ function label(job, inButton){
 }
 /** A job in one or two lines. open: what a click does, otherwise the window opens. */
 function runner(job, n, open){
-  const b = make('button', {type:'button', className:'open'}, ...[make('span', {className:'n'}, String(n)), make('span', {className:'line'}, make('b', {lang: langOf(job)}, titleOf(job)), posted(job)), make('span', {className:'line'}, label(job, true) || '', make('small', {}, ...whereOf(job, true))), make('span', {className:'why'}, reasonOf(job))]);
+  const b = make('button', {type:'button', className:'open'}, ...[make('span', {className:'n'}, String(n)), make('span', {className:'line'}, make('b', {lang: langOf(job)}, titleOf(job)), posted(job)), make('span', {className:'line'}, label(job, true) || '', isLater(job) ? make('small', {className:'pending'}, 'Apply Later') : '', make('small', {}, ...whereOf(job, true))), make('span', {className:'why'}, reasonOf(job))]);
   if (!open) b.setAttribute('aria-haspopup', 'dialog');
   b.addEventListener('click', () => open ? open() : show(job));
   const li = make('li', {}, b, turnButton(job, 'off'), hide(job));
@@ -1156,7 +1179,7 @@ function lead(job, n){
   open.addEventListener('click', () => show(job));
   return make('div', {className:'lead'}, ...[make('div', {className:'top'}, make('span', {className:'n'}, String(n)), label(job) || '', posted(job)), make('div', {className:'who'}, logoOf(job), make('div', {}, make('h4', {}, linkTo(job)), make('p', {className:'where'}, ...whereOf(job), crowd(job) ? ' · ' : '', crowd(job)))),
     known.length && make('ul', {className:'facts'}, ...known.map(t => tag(t))), reasonBox('fits', 'check', 'Why It Fits', reasonOf(job), 'why'), reasonBox('check', 'bell', 'Before Applying', job.judge?.careful, 'ask'),
-    make('div', {className:'do'}, open, prepareButton(job), button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), turnButton(job))].filter(Boolean));
+    make('div', {className:'do'}, open, prepareButton(job), button('Save', () => mark(job, 'saved')), button('Hide', () => mark(job, 'hidden')), laterButton(job), turnButton(job))].filter(Boolean));
 }
 const full = (job, n) => { const li = make('li', {className:'full'}, lead(job, n)); li.dataset.job = job.id; return li };
 const opened = {}, tall = {}; // group -> the job that is shown in full (the first one unless another was clicked), and how high its card is then
@@ -1391,12 +1414,12 @@ function askSent(){
 }
 // Saves the new mark, shows a message with Undo, and slides the card out if it leaves this list.
 async function setMark(job, value, text){
-  const own = ++turn, before = marks[job.id];
+  const own = ++turn, before = marks[job.id], reminded = ['applied', 'hidden'].includes(value?.state) && later[job.id];
   // A copy of the job stays with your saved jobs and applications, so they survive the ad going offline.
-  try { keep('marks', job.id, value && (value.state === 'hidden' ? value : {...value, job})) }
+  try { keep('marks', job.id, value && (value.state === 'hidden' ? value : {...value, job})); if (reminded) keep('later', job.id, null) }
   catch { return toast('The browser blocked saving', null, true) }
   loadMine();
-  if (text) toast(text, () => setMark(job, before, null));
+  if (text) toast(text, () => { if (reminded) keep('later', job.id, reminded); setMark(job, before, null) });
   if (value?.state === 'hidden' && box.open) box.close();
   const li = $('list').querySelector(`[data-id="${CSS.escape(job.id)}"]`);
   if (li && stateOf(job) !== tab && !matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -1470,7 +1493,7 @@ $('q').addEventListener('focus', () => { everyText = true; loadTexts() }); // so
 
 // Your choices live in this browser only.
 const KEY = 'jobx-mine';
-const mine = () => { try { return {marks:{}, notes:{}, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch { return {marks:{}, notes:{}} } };
+const mine = () => { try { return {marks:{}, notes:{}, later:{}, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch { return {marks:{}, notes:{}, later:{}} } };
 function keep(kind, id, value){
   const all = mine();
   if (value) all[kind][id] = value; else delete all[kind][id];
@@ -1481,11 +1504,13 @@ function loadMine(){
   const all = mine();
   marks = all.marks;
   notes = all.notes;
+  later = all.later;
   // The same job can be in several ads, and which one is shown can change. The one you marked or wrote about stays.
-  for (const job of feed){ const own = !marks[job.id] && !notes[job.id] && job.twins?.find(id => marks[id] || notes[id]); if (own){ job.twins = [...job.twins.filter(id => id !== own), job.id]; job.id = own } }
+  for (const job of feed){ const own = !marks[job.id] && !notes[job.id] && !later[job.id] && job.twins?.find(id => marks[id] || notes[id] || later[id]); if (own){ job.twins = [...job.twins.filter(id => id !== own), job.id]; job.id = own } }
   const online = new Set(feed.map(j => j.id));
   // Jobs you saved or applied to stay listed after their ad has left the feed.
   const kept = Object.values(marks).filter(m => m.job && !online.has(m.job.id)).map(m => ({...m.job, gone: m.job.gone || updated || new Date().toISOString()}));
+  for (const {job} of Object.values(later)) if (job && !marks[job.id] && !online.has(job.id)) kept.push({...job}); // what the database says about its end counts
   jobs = feedReady ? [...feed, ...kept] : [];
   measure();
 }
