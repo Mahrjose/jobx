@@ -2,7 +2,7 @@
 import {quote} from './text.js';
 
 const ABROAD = /,\s*(?:Netherlands|Belgium|Luxembourg|France|Austria|Switzerland|Poland|Denmark|Czechia|Italy|Spain|Portugal|Sweden|Norway|Finland|Ireland|United Kingdom|Canada|United States|Israel)$/i, SMALL = /^(?:am|an|auf|bei|der|dem|den|im|in|ob|vor|und)$/;
-const HALVES = {'Ransbach Baumbach': 'Ransbach-Baumbach'};
+const HALVES = {'Ransbach Baumbach': 'Ransbach-Baumbach', 'Walldor': 'Walldorf' /* the career pages of SAP cut it off */};
 
 /** The town without what only the site needs. What lies abroad keeps its country. null if there is none. */
 export function townOf(name){
