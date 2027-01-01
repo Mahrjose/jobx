@@ -1353,7 +1353,7 @@ function render(enter){
   const located = onMap ? rows.filter(onStreet) : [];
   if (onMap) drawMap(located, tab + JSON.stringify({...f, sort:''}));
   const ready = feedReady;
-  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : looked ? `${rows.length} of ${inTab.length} jobs found` : `${rows.length} of ${inTab.length} jobs match your filters`) + (looked?.instead ? ` for “${looked.instead}”` : '') : '';
+  $('counttext').textContent = onMap ? `${located.length} ${located.length === 1 ? 'job' : 'jobs'} with an address` : ready && inTab.length ? (rows.length === inTab.length ? `${rows.length} ${TRACKED.includes(tab) ? 'application' : 'job'}${rows.length === 1 ? '' : 's'}` : looked ? `${rows.length} of ${inTab.length} jobs found` : `${rows.length} of ${inTab.length} jobs match the filters`) + (looked?.instead ? ` for “${looked.instead}”` : '') : '';
   if (looked && feed.some(waits)) $('counttext').append(' · ', waiting('still searching the full texts'));
   $('kinds').hidden = tab !== 'new';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.kind === $('kind').value);

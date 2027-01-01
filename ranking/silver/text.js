@@ -21,6 +21,8 @@ export function rx(source, flags = 'i'){
   if (!pattern.global) built.set(`${flags}:${source}`, pattern); // a global one remembers where it stopped
   return pattern;
 }
+/** A text that no pattern can choke on. An ad may hold a picture as one endless word, or thousands of blanks, and a pattern would try every part of them: seconds instead of a thousandth. */
+export const tame = text => text.slice(0, 500000).replace(/[^\S\n]{3,}/g, '  ').replace(/\n{4,}/g, '\n\n\n').replace(/\S{400,}/g, word => word.slice(0, 200)).slice(0, 50000);
 // Lengths count letters, so an emoji is one and is never cut in half.
 export const length = text => /[\ud800-\udfff]/.test(text) ? [...text].length : text.length;
 export const part = (text, from, to) => /[\ud800-\udfff]/.test(text) ? [...text].slice(from, to).join('') : text.slice(from, to);

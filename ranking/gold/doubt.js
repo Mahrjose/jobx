@@ -1,5 +1,5 @@
 // Is this a real job? What fraud looks like in ads, as rules. One strong sign is enough, weak ones only count together, because honest ads have them too.
-import {quote, rx} from '../silver/text.js';
+import {quote, rx, tame} from '../silver/text.js';
 
 const r = String.raw;
 /** [what it means for him, pattern]. Each of them alone is reason enough to be careful. */
@@ -19,7 +19,7 @@ const FREE_MAIL = /[\w.+-]+@(?:gmail|googlemail|outlook|hotmail|yahoo|gmx|web|pr
 const hourly = job => job.pay_unit === 'hour' ? +job.pay_max : job.pay_unit === 'day' ? job.pay_max / 8 : 0;
 /** {level: 'high' | 'some', why: [reasons]} or null. job: a job of silver. Text of the ad is only searched, never believed. */
 export function doubtOf(job){
-  const text = `${job.title || ''}\n${job.text || ''}`, hits = list => list.flatMap(([why, pattern]) => { const all = [...text.matchAll(new RegExp(pattern, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g'))].map(m => quote(text, m, 160)).filter(q => !NOT_THEM.test(q)); return all.length ? [{why, quote: all[0]}] : [] });
+  const text = `${job.title || ''}\n${tame(job.text || '')}`, hits = list => list.flatMap(([why, pattern]) => { const all = [...text.matchAll(new RegExp(pattern, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g'))].map(m => quote(text, m, 160)).filter(q => !NOT_THEM.test(q)); return all.length ? [{why, quote: all[0]}] : [] });
   const strong = hits(STRONG), weak = hits(WEAK);
   if (!job.company) weak.push({why: 'No employer is named'});
   else if (FREE_MAIL.test(job.text || '') && /\b(?:gmbh|ag|se|ug|ltd|inc|kg)\b/i.test(job.company)) weak.push({why: 'The contact address is a private mailbox'});

@@ -36,7 +36,7 @@ export function contactPerson(text){
 
 /** {ways: ['whatsapp', 'email', 'online', 'phone', 'post', 'visit'] in the order of the ad, only, refused, said: its own words, questions: where it takes questions, byMail: it asks for an email, even if it names no address, mailAsked: the address is there for applications and not only as a contact, email, whatsapp, phone, person, links} */
 export function howToApply(text){
-  const raw = String(text ?? ''), clean = plain(raw).replace(/https?:\/\/[^\s)\]>"'<]+/gi, address => { const chat = address.match(/(?:wa\.me\/|whatsapp\.com\/send\/?\?phone=)\+?(\d+)/i)?.[1]; return chat ? `WhatsApp +${chat}` : address.replace(/\d/g, '') }) /* the number of an ad in its address is no phone number */, said = [], ways = [], questions = [], numbers = s => s?.match(new RegExp(PHONE, 'g'))?.map(n => n.trim()).map(n => n.includes(')') ? n : n.replace(/^\(/, '')) || [], number = s => numbers(s)[0] || '';
+  const raw = String(text ?? '').slice(0, 500000).replace(/\S{400,}/g, word => word.slice(0, 200)).slice(0, 50000), clean = plain(raw).replace(/https?:\/\/[^\s)\]>"'<]+/gi, address => { const chat = address.match(/(?:wa\.me\/|whatsapp\.com\/send\/?\?phone=)\+?(\d+)/i)?.[1]; return chat ? `WhatsApp +${chat}` : address.replace(/\d/g, '') }) /* the number of an ad in its address is no phone number */, said = [], ways = [], questions = [], numbers = s => s?.match(new RegExp(PHONE, 'g'))?.map(n => n.trim()).map(n => n.includes(')') ? n : n.replace(/^\(/, '')) || [], number = s => numbers(s)[0] || '';
   const add = (way, sentence) => { if (!ways.includes(way)) ways.push(way); if (sentence && !said.includes(sentence)) said.push(sentence) };
   const first = s => { if (said.includes(s)) said.splice(said.indexOf(s), 1); said.unshift(s) }; // the strict sentences stand on top
   let whatsapp = '', only = '', noMail = false, byMail = false;
@@ -75,7 +75,7 @@ export const nearby = people => { const here = people.filter(p => !ABROAD.test(p
 
 // ---- Where to go ----
 const LEGAL = /\s*(?:(?:GmbH|AG|SE|KGaA|KG|oHG|OHG|UG|mbH|gGmbH|e\.\s?V\.|e\.\s?K\.|Ltd\.?|Inc\.?|B\.V\.|\(haftungsbeschränkt\)|&\s*Co\.?|Co\.)(?=[\s,.]|$)[\s,.]*)+.*$/;
-export const shortCompany = name => String(name || '').replace(LEGAL, '').trim() || String(name || '').trim();
+export const shortCompany = name => { const all = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 200); return all.replace(LEGAL, '').trim() || all };
 const search = {linkedin: words => `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(words)}`, xing: words => `https://www.xing.com/search/members?keywords=${encodeURIComponent(words)}`};
 /** Finds the named person, or recruiters of the company. It is only a search: nobody checked whether it finds the right one. */
 export const peopleSearch = (where, person, company) => search[where]([person?.name || 'Recruiter', shortCompany(company)].filter(Boolean).join(' '));
