@@ -18,12 +18,15 @@ export const isMobile = phone => /^491[567]\d{7,9}$/.test(international(phone));
 
 // ---- The person to write to ----
 const WORD = String.raw`\p{Lu}[\p{Ll}’']+(?:-(?:\p{Lu}[\p{Ll}’']+|\p{Lu}\.))?`, TITLE = String.raw`(?:(?:Prof|Dr|Dipl|Ing|jur|med)\.[ -]*)*`, NAME = String.raw`${WORD}(?: \p{Lu}\.)?(?: (?:von|van|de|der|zu)){0,2}(?: +${WORD}){1,2}`;
-const ROLE = String.raw`(?:Ansprech(?:partner|person)(?:[*:/_]?in(?:nen)?)?|Kontaktperson|Contact person|Your contact|Hiring Manager|Recruiter(?:in)?)`;
+const ROLE = String.raw`(?:Ansprech(?:partner|person)(?:[*:/_]?in(?:nen)?)?|Kontaktperson|Contact person|Your contact|Hiring Manager|Recruiter(?:in)?|HR[ -]Contact|HR[ -]Kontakt|(?:Contact|Kontakt) (?:HR|Recruiting|Human Resources)(?=[ ]?[:*]))(?: (?:HR|Recruiting))?`;
 const NO_NAME = /^(?:(?:Unsere?|Ihre?|Deine?|Das|Die|Der|Wir|Bei|Für|Mit|Auf|Your|Our|The|What|Haben)$|Weiter|Über|Jetzt|Telefon|Personal|Abteilung|Team|Human|Resources|Recruiting|Online|Bitte|Bewerbung|Fragen|Individuell|Flexib|Attraktiv|Kontakt|Email|Mail|Senden|Mobil|Zentral|Filial|Standort|Kollege|Kundin|Kunde|Stadt|Kaufland|Edeka|Rewe)/i;
+const simple = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFKD').replace(/[^a-z]/g, '');
 export function contactPerson(text){
   const clean = plain(text), named = clean.match(new RegExp(String.raw`(?<![\p{L}/])(?:Frau|Herrn?|Mrs?\.?|Ms\.?)\s+${TITLE}(${NAME}|${WORD})(?![\p{L}])`, 'u'));
   const listed = [...clean.matchAll(new RegExp(String.raw`(?<!\p{L})${ROLE}(?:[ ]?(?:ist|is|:|\*+))*\s*\n?\s*(${NAME})(?=\s*(?:$|[\n,.(|&–-]|(?:freut|und|steht|Tel|E-Mail|gerne)))`, 'gmu'))].find(m => !m[1].split(' ').some(w => NO_NAME.test(w) || /(?:ung|heit|keit|schaft|ungen|keiten|zeiten)$/.test(w)));
-  const name = named && !NO_NAME.test(named[1]) ? named[1].split(' ').filter((w, i) => !i || !NO_NAME.test(w)).join(' ') : listed?.[1];
+  // "Contact: Erika Muster, e.muster@...": only if the address is hers, the word alone stands before anything.
+  const plainly = clean.match(new RegExp(String.raw`(?<!\p{L})(?:Contact|Kontakt)[ ]?:[ *]*(${NAME})[ ]*[,(|–-]?[ ]*([\w.+-]+)@`, 'u')), hers = plainly && simple(plainly[2]).includes(simple(plainly[1].split(' ').at(-1))) ? plainly[1] : '';
+  const name = named && !NO_NAME.test(named[1]) ? named[1].split(' ').filter((w, i) => !i || !NO_NAME.test(w)).join(' ') : listed?.[1] || hers;
   if (!name) return null;
   const last = name.split(' ').at(-1).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace('ß', 'ss'), alt = name.split(' ').at(-1).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
   // "Erika Muster & Max Beispiel": the second one right behind the first.
