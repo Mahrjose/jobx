@@ -5,12 +5,13 @@ import {fieldOf} from './card.js';
 const LIMIT = 8, LIKES = {saved: 1, applied: 2}, OFTEN = 2, SIDE = .7;
 const GONE = ['declined', 'withdrawn']; // he turned it down himself
 // Words that stand in every title and say nothing about the work.
-const EMPTY = new Set('und oder für mit von der die das den dem des ein eine einen im in am an auf bei zur zum als the and for with from our your job jobs stelle werkstudent werkstudentin werkstudenten working student students studentische studentischer studentin hilfskraft aushilfe aushilfen praktikum praktikant praktikantin internship intern mitarbeiter mitarbeiterin mitarbeitende minijob teilzeit vollzeit gesucht bereich all genders gender assistant assistenz team support junior senior remote germany deutschland koblenz'.split(' '));
+const EMPTY = new Set('und oder für mit von der die das den dem des ein eine einen im in am an auf bei zur zum als the and for with from our your job jobs stelle werkstudent werkstudentin werkstudenten working student students studentische studentischer studentin hilfskraft aushilfe aushilfen praktikum praktikant praktikantin internship intern mitarbeiter mitarbeiterin mitarbeitende minijob teilzeit vollzeit gesucht bereich all genders gender assistant assistenz team support junior senior remote germany deutschland koblenz learning machine engineer engineering manager management entwicklung unpaid paid'.split(' '));
+const EVERYWHERE = new Set(['Excel', 'Jira', 'Git', 'SAP', 'databases']); // in so many ads that they say nothing about what he likes
 const wordsOf = title => [...new Set((title || '').toLowerCase().replace(/\([^)]*\)/g, ' ').match(/[\p{L}+#]{4,}|\b(?:ai|ki|it|ml|ux|ui|sql|sap)\b/gu) || [])].filter(w => !EMPTY.has(w));
 /** What a job is made of, as [key, name]. */
 function traits(job){
   const field = fieldOf({title: job.title || '', company: job.company}), company = (job.company || '').toLowerCase().trim();
-  return [...wordsOf(job.title).map(w => ['word ' + w, w]), ...(job.skills || []).map(s => ['skill ' + s, s]), ...(company ? [['company ' + company, job.company]] : []), ...(field ? [['field ' + field, field]] : [])];
+  return [...wordsOf(job.title).map(w => ['word ' + w, w]), ...(job.skills || []).filter(s => !EVERYWHERE.has(s)).map(s => ['skill ' + s, s]), ...(company ? [['company ' + company, job.company]] : []), ...(field ? [['field ' + field, field]] : [])];
 }
 /** marks: the jobs with a mark. Returns what to like and to avoid, for tech jobs and for the rest: Map(key -> {name, lean}) with lean from -1 to 1. */
 export function tasteOf(marks){
