@@ -9,5 +9,6 @@ const SKILLS = [
   ['AWS', r`AWS|Amazon Web Services`], ['Azure', 'Azure'], ['Google Cloud', r`Google Cloud|GCP`], 'Docker', ['Kubernetes', r`Kubernetes|\bK8s`], 'Terraform', ['CI/CD', r`CI\/CD|Jenkins|GitHub Actions`], ['Git', r`Git(?:Hub|Lab)?`], 'Linux',
   'Django', ['Flask/FastAPI', r`Flask|FastAPI`], ['React', r`React(?:\.?js)?`], ['Angular', 'Angular'], ['Vue', r`Vue(?:\.?js)?`], ['Node.js', r`Node\.?js`], ['Spring', r`Spring\s?Boot|Spring Framework`], ['HTML/CSS', r`HTML5?|CSS3?`], ['REST APIs', r`REST(?:ful)?[\s-]?(?:APIs?|Schnittstellen)`], ['networks', r`Netzwerktechnik|TCP\/IP`], ['cybersecurity', r`cyber\s?security|IT-?Sicherheit|penetration test\w*`], ['Jira', r`Jira|Confluence`],
   'WordPress', ['SEO', r`\bSEO\b`], 'Figma', ['Excel', r`Excel`], ['SAP', r`SAP`]
-].map(s => typeof s === 'string' ? [s, s.replace(/[.+]/g, '\\$&')] : s).map(([name, p]) => [name, rx(r`(?:\b|(?<=\s|^))(?:${p})(?!\w)`)]);
-export const skillsIn = text => SKILLS.filter(([, p]) => p.test(text || '')).map(([name]) => name);
+// Most ads name few of them. The simple pattern rules out the rest, because looking at the edges of every word takes most of the time.
+].map(s => typeof s === 'string' ? [s, s.replace(/[.+]/g, '\\$&')] : s).map(([name, p]) => [name, rx(r`(?:\b|(?<=\s|^))(?:${p})(?!\w)`), new RegExp(p.replaceAll('\\b', ''), 'i')]);
+export const skillsIn = text => SKILLS.filter(([, p, simple]) => simple.test(text || '') && p.test(text || '')).map(([name]) => name);

@@ -1,7 +1,10 @@
 // Helpers for finding things in German and English ads.
 const LETTER = '\\p{L}\\p{N}_';
 /** A pattern where \w, \W and \b also know letters like ä and ß. Needs String.raw. */
+const built = new Map(); // building a pattern takes longer than using it, and every ad asks for the same ones
 export function rx(source, flags = 'i'){
+  const known = built.get(`${flags}:${source}`);
+  if (known) return known;
   let out = '', inside = false;
   for (let i = 0; i < source.length; i++){
     const c = source[i];
@@ -14,7 +17,9 @@ export function rx(source, flags = 'i'){
     if (c === ']') inside = false;
     out += c;
   }
-  return new RegExp(out, [...new Set(flags + 'u')].join(''));
+  const pattern = new RegExp(out, [...new Set(flags + 'u')].join(''));
+  if (!pattern.global) built.set(`${flags}:${source}`, pattern); // a global one remembers where it stopped
+  return pattern;
 }
 // Lengths count letters, so an emoji is one and is never cut in half.
 export const length = text => /[\ud800-\udfff]/.test(text) ? [...text].length : text.length;
@@ -27,7 +32,8 @@ export function quote(text, match, limit = 180){
   return ((start ? '…' : '') + all.slice(start, start + limit).join('') + (start + limit < all.length ? '…' : '')).replace(/^[\s\-–*,;:]+|[\s\-–*,;:]+$/g, '');
 }
 /** Every match of a pattern with its sentence. */
-export const matches = (text, pattern) => [...text.matchAll(new RegExp(pattern, [...new Set(pattern.flags + 'g')].join('')))].map(m => ({m, quote: quote(text, m, 500)}));
+const everywhere = new WeakMap(), all = pattern => everywhere.get(pattern) ?? (everywhere.set(pattern, new RegExp(pattern, [...new Set(pattern.flags + 'g')].join(''))), everywhere.get(pattern));
+export const matches = (text, pattern) => [...text.matchAll(all(pattern))].map(m => ({m, quote: quote(text, m, 500)}));
 export const SOFT = rx(String.raw`von Vorteil|wünschenswert|idealerweise|gerne?\b|optional|kein Muss|keine Voraussetzung|nicht (?:erforderlich|nötig|notwendig)|ein Plus|bevorzugt|nice to have|a plus|a bonus|beneficial|(?:an? )?(?:clear |real )?(?:advantage|asset)\b|desirable|preferabl|ist aber nicht`);
 
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
