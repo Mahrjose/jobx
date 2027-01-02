@@ -2,7 +2,7 @@
 
 A job board for students. jobx collects job ads from job boards and company career pages, extracts pay, hours, language level and location, and ranks every job against a personal profile.
 
-**Website:** [jobx.meherabhosen.com](https://jobx.meherabhosen.com)
+**Website:** [jobx.meherab.dev](https://jobx.meherab.dev)
 
 ![The board with sample jobs](docs/board.png)
 

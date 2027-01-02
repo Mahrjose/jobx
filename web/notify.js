@@ -1,6 +1,6 @@
 // The notifications: which there are, their start values, and how each email looks.
 // The page and the Worker that sends use the same file, so a preview is exactly what arrives.
-export const SENDER = 'jobx', FROM = 'notify@jobs.meherabhosen.com', SITE = 'https://jobs.meherabhosen.com';
+export const SENDER = 'jobx', FROM = 'notify@jobs.meherab.dev', SITE = 'https://jobs.meherab.dev';
 
 const LIMITS = [1, 2, 3, 5, 8].map(n => [n, `${n} Message${n > 1 ? 's' : ''} / Day`]).concat([[0, 'Unlimited']]);
 const EVERY = [['now', 'Immediately'], ...[8, 12, 19].map(h => [String(h), `Daily at ${h}:00`]), ['mon', 'Mondays at 8:00']];
